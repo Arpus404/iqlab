@@ -151,7 +151,7 @@ async function callWorkersAI(env, prompt) {
     return parseModelJson(text);
   } catch (error) {
     throw new Error(
-      `Réponse Cloudflare inexploitable. Structure : ${JSON.stringify(Object.keys(result || {}))}. Contenu reçu : ${String(text).slice(0, 500)}`
+      `Réponse Cloudflare inexploitable. Choix : ${JSON.stringify(result?.choices?.[0] || null).slice(0, 1500)}`
     );
   }
 }

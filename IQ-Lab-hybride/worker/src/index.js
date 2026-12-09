@@ -44,7 +44,22 @@ function validateExercise(value, type, requested) {
   const prompt = cleanText(value.prompt, "", MAX_TEXT);
   const hint = cleanText(value.hint, "", MAX_TEXT);
   const solution = cleanText(value.solution, "", MAX_TEXT);
-  const diff = cleanText(value.diff, requested.diff, 30);
+  const rawDiff = cleanText(value.diff, requested.diff, 30);
+
+const difficultyMap = {
+    "Beginner": "Débutant",
+    "Easy": "Débutant",
+    "Débutant": "Débutant",
+    "Medium": "Intermédiaire",
+    "Intermediate": "Intermédiaire",
+    "Moyen": "Intermédiaire",
+    "Medium/Hard": "Expert",
+    "Hard": "Expert",
+    "Advanced": "Expert",
+    "Difficile": "Expert",
+    "Expert": "Expert"
+};
+const diff = difficultyMap[rawDiff] || rawDiff;
   if (!prompt || !hint || !solution) throw new Error("Exercice incomplet.");
   if (!["Débutant", "Intermédiaire", "Expert"].includes(diff)) throw new Error("Difficulté invalide.");
   if (requested.diff !== "Toutes" && diff !== requested.diff) throw new Error("La difficulté générée ne correspond pas au filtre.");

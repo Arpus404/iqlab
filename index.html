@@ -160,6 +160,25 @@
         .timer-pill { font-family: var(--mono); color: var(--warn); border-color: rgba(251,191,36,.35); }
         .alert-bar { margin-bottom: 13px; }
         .alert-box { padding: 8px 12px; border-radius: 9px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.3); color: var(--warn); font-size: .8rem; }
+
+        /* Simulateur WampServer / phpMyAdmin */
+        .wamp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--bd); margin-bottom: 15px; box-shadow: var(--shadow); }
+        .wamp-led { width: 11px; height: 11px; border-radius: 3px; background: var(--ok); box-shadow: 0 0 8px var(--ok); display: inline-block; flex-shrink: 0; }
+        .wamp-led.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+        .wamp-led.off { background: var(--ko); box-shadow: 0 0 8px var(--ko); }
+        .pma-shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 15px; align-items: start; }
+        @media (max-width: 960px) { .pma-shell { grid-template-columns: 1fr; } }
+        .pma-tree-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 7px; font-family: var(--mono); font-size: .78rem; cursor: pointer; border: 1px solid transparent; color: var(--tx2); }
+        .pma-tree-item:hover { background: var(--elev); color: var(--tx); }
+        .pma-tree-item.active { background: var(--code-bg); border-color: var(--sky); color: var(--sky); font-weight: 700; }
+        .pma-sub { padding-left: 16px; display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; border-left: 1px dashed var(--bd-hi); }
+        .pma-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--bd); padding-bottom: 10px; margin-bottom: 12px; }
+        .pma-tab { padding: 6px 11px; border-radius: 8px; border: 1px solid var(--bd); background: var(--elev); color: var(--tx2); font-size: .79rem; font-weight: 700; cursor: pointer; }
+        .pma-tab.active { border-color: var(--sky); background: var(--code-bg); color: var(--sky); }
+        .wamp-in { width: 100%; padding: 6px 8px; border-radius: 7px; background: var(--input); border: 1px solid var(--bd-hi); color: var(--tx); font-family: var(--mono); font-size: .79rem; }
+        .col-builder-row { display: grid; grid-template-columns: 1.2fr 1fr .65fr auto auto 1.1fr auto; gap: 6px; align-items: center; padding: 6px; border-radius: 8px; background: var(--elev); border: 1px solid var(--bd); margin-bottom: 6px; }
+        @media (max-width: 820px) { .col-builder-row { grid-template-columns: 1fr 1fr; } }
+
         @keyframes spin { to { transform: rotate(360deg); } }
         .spin { display: inline-block; animation: spin .8s linear infinite; }
     </style>
@@ -196,6 +215,7 @@
                 <button type="button" id="miniSqlBtn" class="btn mini-icon-btn active" title="Requêtes SQL (IoT)">⚡</button>
                 <button type="button" id="miniDdlBtn" class="btn mini-icon-btn" title="Création & Modification (CREATE / ALTER / UPDATE)">🛠️</button>
                 <button type="button" id="miniModelBtn" class="btn mini-icon-btn" title="Modélisation MCD → MLD → SQL">📐</button>
+                <button type="button" id="miniWampBtn" class="btn mini-icon-btn" title="Serveur Wamp / phpMyAdmin">🖥️</button>
                 <button type="button" id="miniCourseBtn" class="btn mini-icon-btn" title="Cours & Exemples (Débutant / Intermédiaire / Expert)">📚</button>
             </div>
 
@@ -205,6 +225,7 @@
                     <button type="button" class="domain-btn active" id="tabSqlBtn"><span>⚡ Requêtes SQL (IoT)</span></button>
                     <button type="button" class="domain-btn" id="tabDdlBtn"><span>🛠️ Création & Modif.</span></button>
                     <button type="button" class="domain-btn" id="tabModelBtn"><span>📐 MCD → MLD → SQL</span></button>
+                    <button type="button" class="domain-btn" id="tabWampBtn"><span>🖥️ Serveur Wamp</span></button>
                     <button type="button" class="domain-btn" id="tabCourseBtn"><span>📚 Cours & Exemples</span></button>
                 </div>
             </div>
@@ -257,6 +278,15 @@
                     <option value="Intermédiaire">🟡 Seuil 2 : Intermédiaire</option>
                     <option value="Expert">🔴 Seuil 3 : Expert</option>
                 </select>
+            </div>
+
+            <div id="wampFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Instance WampServer</span>
+                <div class="chip" style="display:flex;align-items:center;gap:7px;">
+                    <span class="wamp-led" id="sbWampLed"></span>
+                    <span id="sbWampDbLbl" class="mono">iot_capteurs</span>
+                </div>
+                <button type="button" id="sbExportSqlBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">💾 Exporter dump .sql</button>
             </div>
 
             <div class="sb-sec sb-full" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--bd);">
@@ -439,6 +469,60 @@
                 </section>
                 <div id="courseCardsBox" class="course-grid"></div>
             </main>
+
+            <!-- VUE 5 : SERVEUR LOCAL WAMP / PHPMYADMIN VIRTUEL -->
+            <main id="wampView" class="hidden">
+                <div class="wamp-bar">
+                    <div class="row">
+                        <span class="wamp-led" id="wampMainLed"></span>
+                        <strong style="font-size:.94rem;">WampServer 3.3.5 — <span class="mono" style="color:var(--sky);">localhost:3306</span></strong>
+                        <span class="pill ai">Apache 2.4 · MariaDB 10.11 · PHP 8.3</span>
+                    </div>
+                    <div class="row">
+                        <button type="button" id="wampRestartBtn" class="btn">🔄 Redémarrer services</button>
+                        <button type="button" id="wampSyncSqlBtn" class="btn" title="Utiliser cette BDD dans l'éditeur Requêtes SQL">🔗 Tester dans Requêtes SQL</button>
+                        <button type="button" id="wampDumpBtn" class="btn btn-primary">💾 Export .SQL</button>
+                    </div>
+                </div>
+
+                <div class="pma-shell">
+                    <!-- Arborescence des bases de données façon phpMyAdmin -->
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--bd);">
+                            <strong style="font-size:.88rem;">🗄️ Bases de données</strong>
+                            <span id="wampDbCount" class="pill">1</span>
+                        </div>
+                        <div class="row" style="margin-bottom:10px;flex-wrap:nowrap;">
+                            <input type="text" id="newDbInput" class="wamp-in" maxlength="32" placeholder="nouvelle_bdd">
+                            <button type="button" id="createDbBtn" class="btn btn-ok" style="flex-shrink:0;">+ Créer</button>
+                        </div>
+                        <div id="pmaTree"></div>
+                    </section>
+
+                    <!-- Espace de travail phpMyAdmin (Tables / Créer table / Structure / Parcourir / SQL / Insérer) -->
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:10px;">
+                            <div class="row">
+                                <span class="pill">Serveur: localhost</span>
+                                <span id="pmaActiveDbPill" class="pill ai">BDD: iot_capteurs</span>
+                                <span id="pmaActiveTblPill" class="pill hidden">Table: —</span>
+                            </div>
+                            <button type="button" id="dropDbBtn" class="btn btn-warn" title="Supprimer la base sélectionnée">🗑️ Supprimer BDD</button>
+                        </div>
+
+                        <div class="pma-tabs" role="tablist">
+                            <button type="button" class="pma-tab active" data-pmatab="overview">📋 Tables & Nouvelle table</button>
+                            <button type="button" class="pma-tab" data-pmatab="browse">🔍 Parcourir</button>
+                            <button type="button" class="pma-tab" data-pmatab="structure">🧱 Structure (PK / FK)</button>
+                            <button type="button" class="pma-tab" data-pmatab="insert">➕ Insérer</button>
+                            <button type="button" class="pma-tab" data-pmatab="sql">⚡ Console SQL</button>
+                        </div>
+
+                        <div id="pmaPanel"></div>
+                        <div id="pmaFeedback" class="hidden" style="margin-top:12px;"></div>
+                    </section>
+                </div>
+            </main>
         </div>
     </div>
 
@@ -558,23 +642,26 @@
         }
 
         /* =====================================================================
-           1. BASE IOT & SCHÉMA VISUEL
+           1. DONNÉES DE RÉFÉRENCE, ÉTAT GLOBAL & PARAMÈTRES UI
            ===================================================================== */
+        const ST_API = 'sql_rev_gemini_key';
+        const ST_STATS = 'sql_rev_stats_v2';
+        const ST_UI = 'sql_rev_ui_v2';
+        const API_KEY_RX = /^AIza[0-9A-Za-z_-]{20,}$/;
+        const VALID_THEMES = ['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'];
+
         const DB_ROWS = {
             capteurs: [
                 { num_Capteur: 1, nom_Capteur: 'BMP280', emplacement: 'Salon' },
                 { num_Capteur: 2, nom_Capteur: 'DHT22', emplacement: 'Cuisine' },
                 { num_Capteur: 3, nom_Capteur: 'DS18B20', emplacement: 'Bureau' },
-                { num_Capteur: 4, nom_Capteur: 'BME680', emplacement: 'Garage' },
-                { num_Capteur: 5, nom_Capteur: 'SHT31', emplacement: 'Chambre' }
+                { num_Capteur: 4, nom_Capteur: 'BME680', emplacement: 'Garage' }
             ],
             mesure: [
                 { id_mesure: 14, num_Capteur: 1, num_Mesure: 1, date_Mesure: '2026-12-09 14:00', val_Mesure: 21.5 },
                 { id_mesure: 27, num_Capteur: 1, num_Mesure: 2, date_Mesure: '2026-12-09 14:05', val_Mesure: 1013.0 },
                 { id_mesure: 42, num_Capteur: 2, num_Mesure: 1, date_Mesure: '2026-12-09 14:10', val_Mesure: 18.0 },
-                { id_mesure: 68, num_Capteur: 3, num_Mesure: 1, date_Mesure: '2026-12-09 14:15', val_Mesure: 25.4 },
-                { id_mesure: 79, num_Capteur: 2, num_Mesure: 3, date_Mesure: '2026-12-09 14:20', val_Mesure: 54.0 },
-                { id_mesure: 84, num_Capteur: 4, num_Mesure: 1, date_Mesure: '2026-12-09 14:25', val_Mesure: 16.2 }
+                { id_mesure: 68, num_Capteur: 3, num_Mesure: 1, date_Mesure: '2026-12-09 14:15', val_Mesure: 25.4 }
             ],
             mesurandes: [
                 { num_Mesure: 1, lib_Mesure: 'Temperature', unite_Mesurandes: '°C' },
@@ -583,199 +670,45 @@
             ]
         };
 
-        const SCHEMA = [
-            { name: 'capteurs', cls: 'c-cap', color: 'var(--sky)', keys: [['PK: num_Capteur', '']], meta: 'num_Capteur (INT), nom_Capteur (VARCHAR), emplacement (VARCHAR)', cols: ['num_Capteur', 'nom_Capteur', 'emplacement'], rows: DB_ROWS.capteurs.slice(0, 4).map(r => [r.num_Capteur, `'${r.nom_Capteur}'`, `'${r.emplacement}'`]) },
-            { name: 'mesure', cls: 'c-mes', color: 'var(--ok)', keys: [['PK: id_mesure', ''], ['FK: num_Capteur, num_Mesure', 'fk']], meta: 'id_mesure (INT), num_Capteur (INT), num_Mesure (INT), date_Mesure (DATETIME), val_Mesure (FLOAT)', cols: ['id_mesure', 'num_Capteur', 'num_Mesure', 'date_Mesure', 'val_Mesure'], rows: DB_ROWS.mesure.slice(0, 4).map(r => [r.id_mesure, r.num_Capteur, r.num_Mesure, r.date_Mesure, r.val_Mesure]) },
-            { name: 'mesurandes', cls: 'c-mnd', color: 'var(--warn)', keys: [['PK: num_Mesure', '']], meta: 'num_Mesure (INT), lib_Mesure (VARCHAR), unite_Mesurandes (VARCHAR)', cols: ['num_Mesure', 'lib_Mesure', 'unite_Mesurandes'], rows: DB_ROWS.mesurandes.map(r => [r.num_Mesure, `'${r.lib_Mesure}'`, `'${r.unite_Mesurandes}'`]) }
+        const SCHEMA_META = [
+            { name: 'capteurs', cls: 'c-cap', pk: 'PK: num_Capteur', fk: '', sig: 'num_Capteur (INT), nom_Capteur (VARCHAR), emplacement (VARCHAR)' },
+            { name: 'mesure', cls: 'c-mes', pk: 'PK: id_mesure', fk: 'FK: num_Capteur, num_Mesure', sig: 'id_mesure (INT), num_Capteur (INT), num_Mesure (INT), date_Mesure (DATETIME), val_Mesure (FLOAT)' },
+            { name: 'mesurandes', cls: 'c-mnd', pk: 'PK: num_Mesure', fk: '', sig: 'num_Mesure (INT), lib_Mesure (VARCHAR), unite_Mesurandes (VARCHAR)' }
         ];
 
-        function buildSchemaUI() {
-            const box = $('schemaBody');
-            SCHEMA.forEach(t => {
-                const card = document.createElement('div');
-                card.className = `tbl-card ${t.cls}`;
-                const top = document.createElement('div');
-                top.className = 'flex-bt';
-                const title = document.createElement('strong');
-                title.className = 'mono';
-                title.style.cssText = `font-size:.87rem;color:${t.color}`;
-                title.textContent = t.name;
-                top.appendChild(title);
-                const kRow = document.createElement('div');
-                kRow.className = 'row';
-                t.keys.forEach(([txt, extra]) => {
-                    const tag = document.createElement('span');
-                    tag.className = `key-tag ${extra}`.trim();
-                    tag.textContent = txt;
-                    kRow.appendChild(tag);
-                });
-                top.appendChild(kRow);
-                const meta = document.createElement('div');
-                meta.className = 'meta';
-                meta.textContent = t.meta;
-                const wrap = document.createElement('div');
-                wrap.className = 'tbl-wrap';
-                const tbl = document.createElement('table');
-                const hr = tbl.createTHead().insertRow();
-                t.cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr.appendChild(th); });
-                const tbody = tbl.createTBody();
-                t.rows.forEach(r => {
-                    const tr = tbody.insertRow();
-                    r.forEach(v => {
-                        const td = tr.insertCell();
-                        td.textContent = String(v);
-                        if (typeof v === 'number') td.style.color = 'var(--warn)';
-                        else if (String(v).startsWith("'")) td.style.color = 'var(--ok)';
-                    });
-                });
-                wrap.appendChild(tbl);
-                card.append(top, meta, wrap);
-                box.appendChild(card);
-            });
-        }
-
-        /* =====================================================================
-           2. MOTEUR DE GÉNÉRATION REQUÊTES SQL (35 GABARITS)
-           ===================================================================== */
-        const P = {
-            lieux: ['Salon', 'Cuisine', 'Bureau', 'Garage', 'Chambre', 'Cave', 'Serre'],
-            caps: ['BMP280', 'DHT22', 'DS18B20', 'BME680', 'SHT31'],
-            ids: [1, 2, 3, 4], seuils: [18, 20, 21.5, 23, 25, 1000], lims: [3, 5, 10, 15],
-            grands: [['Temperature', '°C'], ['Pression', 'hPa'], ['Humidite', '%'], ['Luminosite', 'lux'], ['CO2', 'ppm']]
-        };
-        const pick = (a) => a[Math.floor(Math.random() * a.length)];
-        const pair = (a) => { const x = pick(a); let y = pick(a); while (y === x) y = pick(a); return [x, y]; };
-
-        const GENERATORS = [
-            ['SELECT', 'Débutant', () => { const t = pick(['capteurs', 'mesure', 'mesurandes']); return [`Affiche toutes les colonnes et lignes de la table \`${t}\`.`, `SELECT * FROM ${t};`, [], `Utilise \`SELECT * FROM ${t};\`.`]; }],
-            ['SELECT', 'Débutant', () => { const [a, b] = pick([['nom_Capteur', 'emplacement'], ['num_Capteur', 'nom_Capteur']]); return [`Dans \`capteurs\`, affiche uniquement \`${a}\` et \`${b}\`.`, `SELECT ${a}, ${b} FROM capteurs;`, [], `Sépare \`${a}\` et \`${b}\` par une virgule.`]; }],
-            ['SELECT', 'Débutant', () => { const [a, b] = pick([['date_Mesure', 'val_Mesure'], ['id_mesure', 'val_Mesure']]); return [`Dans \`mesure\`, récupère uniquement \`${a}\` et \`${b}\`.`, `SELECT ${a}, ${b} FROM mesure;`, [], `Écris \`SELECT ${a}, ${b} FROM mesure;\`.`]; }],
-            ['SELECT', 'Débutant', () => [`Dans \`mesurandes\`, affiche uniquement \`lib_Mesure\` et \`unite_Mesurandes\`.`, `SELECT lib_Mesure, unite_Mesurandes FROM mesurandes;`, [], `Liste les deux colonnes après \`SELECT\`.`]],
-            ['SELECT', 'Intermédiaire', () => { const [t, c] = pick([['capteurs', 'emplacement'], ['mesure', 'num_Capteur']]); return [`Affiche les valeurs distinctes (sans doublon) de \`${c}\` dans \`${t}\`.`, `SELECT DISTINCT ${c} FROM ${t};`, [], `Place \`DISTINCT\` juste après \`SELECT\`.`]; }],
-            ['WHERE', 'Débutant', () => { const l = pick(P.lieux); return [`Dans \`capteurs\`, affiche les capteurs situés dans \`'${l}'\`.`, `SELECT * FROM capteurs WHERE emplacement = '${l}';`, [], `Entoure \`'${l}'\` de guillemets simples.`]; }],
-            ['WHERE', 'Débutant', () => { const l = pick(P.lieux); return [`Dans \`capteurs\`, affiche les capteurs qui ne sont pas dans \`'${l}'\`.`, `SELECT * FROM capteurs WHERE emplacement != '${l}';`, [`SELECT * FROM capteurs WHERE emplacement <> '${l}';`], `Utilise \`!=\` ou \`<>\`.`]; }],
-            ['WHERE', 'Débutant', () => { const id = pick(P.ids); return [`Dans \`mesure\`, affiche toutes les mesures du capteur \`num_Capteur = ${id}\`.`, `SELECT * FROM mesure WHERE num_Capteur = ${id};`, [], `Pas de guillemets autour du nombre \`${id}\`.`]; }],
-            ['WHERE', 'Débutant', () => { const s = pick(P.seuils); const [op, txt] = pick([['>', 'strictement supérieure à'], ['>=', 'supérieure ou égale à'], ['<', 'strictement inférieure à'], ['<=', 'inférieure ou égale à']]); return [`Dans \`mesure\`, affiche les mesures dont \`val_Mesure\` est ${txt} \`${s}\`.`, `SELECT * FROM mesure WHERE val_Mesure ${op} ${s};`, [], `Utilise l'opérateur \`${op}\`.`]; }],
-            ['WHERE', 'Débutant', () => { const [a, b] = pick([[18, 24], [15, 22], [20, 26]]); return [`Dans \`mesure\`, affiche les mesures dont \`val_Mesure\` est entre \`${a}\` et \`${b}\` inclus.`, `SELECT * FROM mesure WHERE val_Mesure BETWEEN ${a} AND ${b};`, [`SELECT * FROM mesure WHERE val_Mesure >= ${a} AND val_Mesure <= ${b};`], `Syntaxe : \`BETWEEN ${a} AND ${b}\`.`]; }],
-            ['WHERE', 'Intermédiaire', () => { const [a, b] = pair(P.lieux); return [`Dans \`capteurs\`, affiche les capteurs situés dans \`'${a}'\` ou \`'${b}'\` avec \`IN\`.`, `SELECT * FROM capteurs WHERE emplacement IN ('${a}', '${b}');`, [`SELECT * FROM capteurs WHERE emplacement IN ('${b}', '${a}');`], `Utilise \`WHERE emplacement IN ('${a}', '${b}')\`.`]; }],
-            ['WHERE', 'Intermédiaire', () => { const p = pick(['BMP', 'BM', 'DS', 'DH']); return [`Dans \`capteurs\`, affiche les capteurs dont \`nom_Capteur\` commence par \`${p}\`.`, `SELECT * FROM capteurs WHERE nom_Capteur LIKE '${p}%';`, [], `Utilise \`LIKE '${p}%'\`.`]; }],
-            ['WHERE', 'Intermédiaire', () => { const id = pick(P.ids); const s = pick([18, 20, 22]); return [`Dans \`mesure\`, affiche les mesures de \`num_Capteur = ${id}\` avec \`val_Mesure > ${s}\`.`, `SELECT * FROM mesure WHERE num_Capteur = ${id} AND val_Mesure > ${s};`, [`SELECT * FROM mesure WHERE val_Mesure > ${s} AND num_Capteur = ${id};`], `Relie les deux critères avec \`AND\`.`]; }],
-            ['WHERE', 'Intermédiaire', () => { const [a, b] = pair(P.lieux); return [`Dans \`capteurs\`, affiche les capteurs dans \`'${a}'\` ou \`'${b}'\` en utilisant \`OR\`.`, `SELECT * FROM capteurs WHERE emplacement = '${a}' OR emplacement = '${b}';`, [`SELECT * FROM capteurs WHERE emplacement = '${b}' OR emplacement = '${a}';`], `Répète \`emplacement =\` de chaque côté de \`OR\`.`]; }],
-            ['ORDER BY', 'Débutant', () => [`Dans \`capteurs\`, affiche toutes les colonnes triées par \`nom_Capteur\` de A à Z.`, `SELECT * FROM capteurs ORDER BY nom_Capteur ASC;`, [`SELECT * FROM capteurs ORDER BY nom_Capteur;`], `Ajoute \`ORDER BY nom_Capteur ASC\`.`]],
-            ['ORDER BY', 'Débutant', () => { const c = pick(['val_Mesure', 'id_mesure', 'date_Mesure']); return [`Dans \`mesure\`, affiche toutes les colonnes triées par \`${c}\` décroissant.`, `SELECT * FROM mesure ORDER BY ${c} DESC;`, [], `Ajoute \`ORDER BY ${c} DESC\`.`]; }],
-            ['ORDER BY', 'Intermédiaire', () => { const n = pick(P.lims); return [`Dans \`mesure\`, affiche les \`${n}\` dernières mesures (triées par \`id_mesure\` décroissant).`, `SELECT * FROM mesure ORDER BY id_mesure DESC LIMIT ${n};`, [], `Combine \`ORDER BY id_mesure DESC\` et \`LIMIT ${n}\`.`]; }],
-            ['ORDER BY', 'Intermédiaire', () => { const id = pick(P.ids); return [`Dans \`mesure\`, affiche la mesure ayant la plus haute \`val_Mesure\` pour \`num_Capteur = ${id}\` (\`ORDER BY\` + \`LIMIT\`).`, `SELECT * FROM mesure WHERE num_Capteur = ${id} ORDER BY val_Mesure DESC LIMIT 1;`, [], `Ordre SQL : \`WHERE\` puis \`ORDER BY ... DESC LIMIT 1\`.`]; }],
-            ['Agrégation', 'Débutant', () => { const t = pick(['capteurs', 'mesure', 'mesurandes']); return [`Affiche le nombre total de lignes de la table \`${t}\`.`, `SELECT COUNT(*) FROM ${t};`, [], `Utilise \`SELECT COUNT(*) FROM ${t};\`.`]; }],
-            ['Agrégation', 'Débutant', () => { const [fn, lbl] = pick([['MIN', 'plus petite'], ['MAX', 'plus grande']]); return [`Dans \`mesure\`, affiche uniquement la ${lbl} valeur de \`val_Mesure\`.`, `SELECT ${fn}(val_Mesure) FROM mesure;`, [], `Utilise \`${fn}(val_Mesure)\`.`]; }],
-            ['Agrégation', 'Débutant', () => [`Dans \`mesure\`, calcule la moyenne (\`AVG\`) de \`val_Mesure\`.`, `SELECT AVG(val_Mesure) FROM mesure;`, [], `Utilise \`SELECT AVG(val_Mesure) FROM mesure;\`.`]],
-            ['Agrégation', 'Intermédiaire', () => { const id = pick(P.ids); return [`Dans \`mesure\`, calcule la moyenne de \`val_Mesure\` pour le capteur \`num_Capteur = ${id}\`.`, `SELECT AVG(val_Mesure) FROM mesure WHERE num_Capteur = ${id};`, [], `Combine \`AVG(val_Mesure)\` et \`WHERE num_Capteur = ${id}\`.`]; }],
-            ['Agrégation', 'Intermédiaire', () => { const m = pick([1, 2, 3]); return [`Dans \`mesure\`, compte le nombre de mesures de type \`num_Mesure = ${m}\`.`, `SELECT COUNT(*) FROM mesure WHERE num_Mesure = ${m};`, [], `Utilise \`COUNT(*)\` avec \`WHERE num_Mesure = ${m}\`.`]; }],
-            ['JOIN', 'Intermédiaire', () => [`Affiche \`nom_Capteur\` et \`val_Mesure\` en joignant \`mesure\` et \`capteurs\` sur \`num_Capteur\`.`, `SELECT nom_Capteur, val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`, [`SELECT capteurs.nom_Capteur, mesure.val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`, `SELECT nom_Capteur, val_Mesure FROM capteurs INNER JOIN mesure ON capteurs.num_Capteur = mesure.num_Capteur;`, `SELECT nom_Capteur, val_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`], `Utilise \`INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur\`.`]],
-            ['JOIN', 'Intermédiaire', () => { const l = pick(P.lieux); return [`Affiche \`nom_Capteur\` et \`val_Mesure\` pour les capteurs situés dans \`'${l}'\` (jointure \`mesure\` / \`capteurs\`).`, `SELECT nom_Capteur, val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur WHERE emplacement = '${l}';`, [`SELECT nom_Capteur, val_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur WHERE emplacement = '${l}';`], `Ajoute \`WHERE emplacement = '${l}'\` après le \`ON\`.`]; }],
-            ['JOIN', 'Intermédiaire', () => [`Affiche \`lib_Mesure\`, \`val_Mesure\` et \`unite_Mesurandes\` en joignant \`mesure\` et \`mesurandes\`.`, `SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;`, [`SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesurandes INNER JOIN mesure ON mesurandes.num_Mesure = mesure.num_Mesure;`, `SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;`], `Joins sur \`mesure.num_Mesure = mesurandes.num_Mesure\`.`]],
-            ['JOIN', 'Intermédiaire', () => { const g = pick(['Temperature', 'Pression', 'Humidite']); return [`Affiche \`date_Mesure\` et \`val_Mesure\` pour \`lib_Mesure = '${g}'\` (jointure \`mesure\` / \`mesurandes\`).`, `SELECT date_Mesure, val_Mesure FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure WHERE lib_Mesure = '${g}';`, [`SELECT date_Mesure, val_Mesure FROM mesure JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure WHERE lib_Mesure = '${g}';`], `Filtre avec \`WHERE lib_Mesure = '${g}'\` après la jointure.`]; }],
-            ['GROUP BY', 'Intermédiaire', () => [`Dans \`mesure\`, affiche chaque \`num_Capteur\` et son nombre de relevés (\`COUNT(*)\`).`, `SELECT num_Capteur, COUNT(*) FROM mesure GROUP BY num_Capteur;`, [], `Termine par \`GROUP BY num_Capteur\`.`]],
-            ['GROUP BY', 'Intermédiaire', () => [`Dans \`mesure\`, affiche pour chaque \`num_Mesure\` la moyenne \`AVG(val_Mesure)\`.`, `SELECT num_Mesure, AVG(val_Mesure) FROM mesure GROUP BY num_Mesure;`, [], `Utilise \`GROUP BY num_Mesure\`.`]],
-            ['GROUP BY', 'Intermédiaire', () => [`Dans \`capteurs\`, affiche chaque \`emplacement\` et le nombre de capteurs (\`COUNT(*)\`) associés.`, `SELECT emplacement, COUNT(*) FROM capteurs GROUP BY emplacement;`, [], `Regroupe par \`GROUP BY emplacement\`.`]],
-            ['DML', 'Débutant', () => { const c = pick(P.caps), l = pick(P.lieux); return [`Dans \`capteurs\` (\`nom_Capteur\`, \`emplacement\`), ajoute \`'${c}'\` dans \`'${l}'\`.`, `INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${c}', '${l}');`, [`INSERT INTO capteurs (emplacement, nom_Capteur) VALUES ('${l}', '${c}');`], `Syntaxe : \`INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${c}', '${l}');\``]; }],
-            ['DML', 'Débutant', () => { const [lib, u] = pick(P.grands); return [`Dans \`mesurandes\` (\`lib_Mesure\`, \`unite_Mesurandes\`), ajoute \`'${lib}'\` (\`'${u}'\`).`, `INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${lib}', '${u}');`, [], `Utilise \`INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${lib}', '${u}');\``]; }],
-            ['DML', 'Débutant', () => { const id = pick(P.ids), l = pick(P.lieux); return [`Dans \`capteurs\`, passe l'\`emplacement\` du capteur \`num_Capteur = ${id}\` à \`'${l}'\`.`, `UPDATE capteurs SET emplacement = '${l}' WHERE num_Capteur = ${id};`, [], `N'oublie pas \`WHERE num_Capteur = ${id}\`.`]; }],
-            ['DML', 'Intermédiaire', () => { const id = pick([14, 27, 42, 68]), v = pick([19.5, 22.0, 24.1]); return [`Dans \`mesure\`, corrige \`val_Mesure\` à \`${v}\` pour \`id_mesure = ${id}\`.`, `UPDATE mesure SET val_Mesure = ${v} WHERE id_mesure = ${id};`, [], `Utilise \`UPDATE mesure SET val_Mesure = ${v} WHERE id_mesure = ${id};\``]; }],
-            ['DML', 'Débutant', () => { const id = pick([14, 27, 42, 68]); return [`Dans \`mesure\`, supprime uniquement la ligne \`id_mesure = ${id}\`.`, `DELETE FROM mesure WHERE id_mesure = ${id};`, [], `Syntaxe : \`DELETE FROM mesure WHERE id_mesure = ${id};\``]; }]
+        const BADGES = [
+            { id: 'b1', label: '🌱 Premier pas SQL (1 requête)', check: s => s.ok >= 1 },
+            { id: 'b2', label: '🔥 Série de 5 réussites', check: s => s.streak >= 5 },
+            { id: 'b3', label: '📐 Architecte MCD (1 modèle)', check: s => s.mcdDone >= 1 },
+            { id: 'b4', label: '🧱 Maître DDL (2 tables créées)', check: s => s.ddlDone >= 2 }
         ];
 
-        /* =====================================================================
-           3. ÉTAT, STOCKAGE SÉCURISÉ & API GEMINI
-           ===================================================================== */
-        const ST_THEME = 'sql_rev_theme', ST_STATS = 'sql_rev_stats', ST_API = 'sql_rev_gemini_session', ST_UI = 'sql_rev_ui_prefs';
-        const API_KEY_RX = /^AIza[0-9A-Za-z_-]{20,}$/;
-        const VALID_THEMES = new Set(['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux']);
-        let cur = null, lastPrompt = '', solved = false, lastApiCall = 0;
         let stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 };
-        let uiPrefs = { scale: 100, font: 15, sidebarCollapsed: false, examMode: false };
-        let examTimer = null, examLeft = 90;
-
-        function applyTheme(id) {
-            const safeId = VALID_THEMES.has(id) ? id : 'nuit-ardoise';
-            if (safeId === 'nuit-ardoise') document.documentElement.removeAttribute('data-theme');
-            else document.documentElement.setAttribute('data-theme', safeId);
-            $('themeSel').value = safeId;
-            try { localStorage.setItem(ST_THEME, safeId); } catch (_) {}
-        }
-
-        function applyUiPrefs() {
-            const safeScale = Math.max(85, Math.min(120, Number(uiPrefs.scale) || 100));
-            const safeFont = Math.max(13, Math.min(18, Number(uiPrefs.font) || 15));
-            uiPrefs.scale = safeScale;
-            uiPrefs.font = safeFont;
-            document.documentElement.style.setProperty('--ui-scale', String(safeScale / 100));
-            document.documentElement.style.setProperty('--font-size', `${safeFont}px`);
-            document.documentElement.style.setProperty('--code-size', `${Math.max(11.5, safeFont - 1.5)}px`);
-            $('scaleRange').value = String(safeScale);
-            $('scaleVal').textContent = `${safeScale}%`;
-            $('fontRange').value = String(safeFont);
-            $('fontVal').textContent = `${safeFont}px`;
-            $('examChk').checked = Boolean(uiPrefs.examMode);
-            $('leftSidebar').classList.toggle('collapsed', Boolean(uiPrefs.sidebarCollapsed));
-            $('sbToggleBtn').textContent = uiPrefs.sidebarCollapsed ? '»' : '«';
-            $('sbToggleBtn').setAttribute('aria-expanded', String(!uiPrefs.sidebarCollapsed));
-            try { localStorage.setItem(ST_UI, JSON.stringify(uiPrefs)); } catch (_) {}
-        }
-
-        function startExamTimer() {
-            clearInterval(examTimer);
-            if (!uiPrefs.examMode || $('sqlView').classList.contains('hidden')) {
-                $('timerPill').classList.add('hidden');
-                return;
-            }
-            examLeft = 90;
-            const upd = () => {
-                $('timerPill').textContent = `⏱️ ${String(Math.floor(examLeft / 60)).padStart(2, '0')}:${String(examLeft % 60).padStart(2, '0')}`;
-            };
-            upd();
-            $('timerPill').classList.remove('hidden');
-            examTimer = setInterval(() => {
-                if (solved) return clearInterval(examTimer);
-                if (--examLeft <= 0) {
-                    clearInterval(examTimer);
-                    stats.streak = 0; saveStats();
-                    showFeedback('ko', '⏱️ Temps écoulé !', 'Le chronomètre de 90 secondes est terminé. Voici la solution attendue :', cur.solution);
-                } else upd();
-            }, 1000);
-        }
-
-        function loadState() {
-            const saved = localStorage.getItem(ST_THEME);
-            applyTheme(saved === 'light' ? 'clair-papier' : saved);
-            try {
-                const u = JSON.parse(localStorage.getItem(ST_UI) || '{}');
-                uiPrefs.scale = u.scale ?? 100;
-                uiPrefs.font = u.font ?? 15;
-                uiPrefs.sidebarCollapsed = Boolean(u.sidebarCollapsed);
-                uiPrefs.examMode = Boolean(u.examMode);
-            } catch (_) {}
-            applyUiPrefs();
-            try {
-                const s = JSON.parse(localStorage.getItem(ST_STATS) || '{}');
-                stats.ok = Math.max(0, Math.min(99999, Number(s.ok) || 0));
-                stats.tot = Math.max(stats.ok, Math.min(99999, Number(s.tot) || 0));
-                stats.streak = Math.max(0, Math.min(9999, Number(s.streak) || 0));
-                stats.xp = Math.max(0, Math.min(999999, Number(s.xp) || 0));
-                stats.mcdDone = Math.max(0, Math.min(9999, Number(s.mcdDone) || 0));
-                stats.ddlDone = Math.max(0, Math.min(9999, Number(s.ddlDone) || 0));
-            } catch (_) {}
-            updateHeader();
-        }
+        let uiPrefs = { theme: 'nuit-ardoise', scale: 100, font: 15, examMode: false, sidebarCollapsed: false };
+        let cur = null, solved = false, lastSig = '', examTimer = null, examLeft = 90;
 
         function updateHeader() {
+            const lvl = Math.floor(stats.xp / 100) + 1;
+            $('lvlDisp').textContent = String(lvl);
+            $('xpDisp').textContent = `${stats.xp} XP`;
             $('scoreDisp').textContent = `${stats.ok} / ${stats.tot}`;
             $('streakDisp').textContent = `${stats.streak} 🔥`;
-            $('xpDisp').textContent = `${stats.xp} XP`;
-            $('lvlDisp').textContent = String(Math.floor(stats.xp / 100) + 1);
-            const hasKey = API_KEY_RX.test(sessionStorage.getItem(ST_API) || '');
-            $('modePill').textContent = hasKey ? '✨ Mode IA Infini (Gemini)' : '⚡ Mode Local (35 gabarits)';
-            $('modePill').classList.toggle('ai', hasKey);
-            renderBadges();
+            const hasKey = Boolean(sessionStorage.getItem(ST_API));
+            const pill = $('modePill');
+            pill.textContent = hasKey ? '✨ Mode IA Infini (Gemini)' : '⚡ Mode Local (35 gabarits)';
+            pill.className = `pill hide-md ${hasKey ? 'ai' : ''}`;
+            const bList = $('badgeList');
+            bList.replaceChildren();
+            let unlockedCount = 0;
+            BADGES.forEach(b => {
+                const ok = b.check(stats);
+                if (ok) unlockedCount++;
+                const sp = document.createElement('span');
+                sp.className = `bdg ${ok ? 'unlocked' : ''}`;
+                sp.textContent = b.label;
+                bList.appendChild(sp);
+            });
+            $('badgeCount').textContent = `${unlockedCount} / ${BADGES.length}`;
         }
 
         function saveStats() {
@@ -783,106 +716,765 @@
             updateHeader();
         }
 
-        const BADGES = [
-            ['🌱 Première requête', () => stats.ok >= 1],
-            ['🔥 Série de 5', () => stats.streak >= 5],
-            ['📐 Architecte MCD', () => stats.mcdDone >= 1],
-            ['🗄️ Maître DDL/ALTER', () => stats.ddlDone >= 2]
+        function applyTheme(t) {
+            const safe = VALID_THEMES.includes(t) ? t : 'nuit-ardoise';
+            uiPrefs.theme = safe;
+            if (safe === 'nuit-ardoise') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', safe);
+            $('themeSel').value = safe;
+            try { localStorage.setItem(ST_UI, JSON.stringify(uiPrefs)); } catch (_) {}
+        }
+
+        function applyUiPrefs() {
+            document.documentElement.style.setProperty('--ui-scale', String(uiPrefs.scale / 100));
+            document.documentElement.style.setProperty('--font-size', `${uiPrefs.font}px`);
+            document.documentElement.style.setProperty('--code-size', `${Math.max(12, uiPrefs.font - 1.5)}px`);
+            $('scaleRange').value = String(uiPrefs.scale);
+            $('scaleVal').textContent = `${uiPrefs.scale}%`;
+            $('fontRange').value = String(uiPrefs.font);
+            $('fontVal').textContent = `${uiPrefs.font}px`;
+            $('examChk').checked = Boolean(uiPrefs.examMode);
+            const sb = $('leftSidebar');
+            sb.classList.toggle('collapsed', Boolean(uiPrefs.sidebarCollapsed));
+            $('sbToggleBtn').textContent = uiPrefs.sidebarCollapsed ? '»' : '«';
+            $('sbToggleBtn').setAttribute('aria-expanded', String(!uiPrefs.sidebarCollapsed));
+            try { localStorage.setItem(ST_UI, JSON.stringify(uiPrefs)); } catch (_) {}
+        }
+
+        function loadState() {
+            try {
+                const s = JSON.parse(localStorage.getItem(ST_STATS) || 'null');
+                if (s && typeof s === 'object') Object.assign(stats, s);
+                const u = JSON.parse(localStorage.getItem(ST_UI) || 'null');
+                if (u && typeof u === 'object') Object.assign(uiPrefs, u);
+            } catch (_) {}
+            applyTheme(uiPrefs.theme);
+            applyUiPrefs();
+            updateHeader();
+        }
+
+        function startExamTimer() {
+            clearInterval(examTimer);
+            const pill = $('timerPill');
+            const onSql = !$('sqlView').classList.contains('hidden');
+            if (!uiPrefs.examMode || !onSql || solved) { pill.classList.add('hidden'); return; }
+            examLeft = 90;
+            pill.classList.remove('hidden');
+            const tick = () => {
+                const mm = String(Math.floor(examLeft / 60)).padStart(2, '0');
+                const ss = String(examLeft % 60).padStart(2, '0');
+                pill.textContent = `⏱️ ${mm}:${ss}`;
+                if (examLeft <= 0) {
+                    clearInterval(examTimer);
+                    showFeedback('ko', '⏱️ Temps écoulé !', 'Le chronomètre de 90s est terminé. Regarde la solution ou régénère une question.', cur?.solution);
+                }
+                examLeft--;
+            };
+            tick();
+            examTimer = setInterval(tick, 1000);
+        }
+
+        function buildSchemaUI() {
+            const body = $('schemaBody');
+            body.replaceChildren();
+            SCHEMA_META.forEach(meta => {
+                const card = document.createElement('div');
+                card.className = `tbl-card ${meta.cls}`;
+                const top = document.createElement('div');
+                top.className = 'flex-bt';
+                const title = document.createElement('strong');
+                title.className = 'mono';
+                title.style.fontSize = '.85rem';
+                title.textContent = meta.name;
+                const tags = document.createElement('div');
+                tags.className = 'row';
+                const pk = document.createElement('span'); pk.className = 'key-tag'; pk.textContent = meta.pk; tags.appendChild(pk);
+                if (meta.fk) { const fk = document.createElement('span'); fk.className = 'key-tag fk'; fk.textContent = meta.fk; tags.appendChild(fk); }
+                top.append(title, tags);
+
+                const sig = document.createElement('div');
+                sig.className = 'meta';
+                sig.textContent = meta.sig;
+
+                const wrap = document.createElement('div');
+                wrap.className = 'tbl-wrap';
+                const tbl = document.createElement('table');
+                const rows = DB_ROWS[meta.name] || [];
+                const cols = Object.keys(rows[0] || {});
+                const hr = tbl.createTHead().insertRow();
+                cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                rows.forEach(r => {
+                    const tr = tb.insertRow();
+                    cols.forEach(c => {
+                        const td = tr.insertCell();
+                        const v = r[c];
+                        td.textContent = typeof v === 'string' && !/^\d{4}-/.test(v) ? `'${v}'` : String(v);
+                        if (typeof v === 'number') td.style.color = 'var(--warn)';
+                        else if (typeof v === 'string' && !/^\d{4}-/.test(v)) td.style.color = 'var(--ok)';
+                    });
+                });
+                wrap.appendChild(tbl);
+                card.append(top, sig, wrap);
+                body.appendChild(card);
+            });
+        }
+
+        /* =====================================================================
+           2. MOTEUR LOCAL DE 35 GABARITS COMBINATOIRES + API GEMINI
+           ===================================================================== */
+        const pick = (a) => a[Math.floor(Math.random() * a.length)];
+        const LIEUX = ['Salon', 'Cuisine', 'Bureau', 'Garage', 'Chambre', 'Cave', 'Serre'];
+        const NOMS_CAP = ['BMP280', 'DHT22', 'DS18B20', 'BME680', 'SHT31'];
+        const LOCAL_TEMPLATES = [
+            () => { const t = pick(['capteurs', 'mesure', 'mesurandes']); return { concept: 'SELECT', diff: 'Débutant', prompt: `Affiche toutes les colonnes et toutes les lignes de la table \`${t}\`.`, hint: `Utilise \`SELECT * FROM ${t};\`.`, solution: `SELECT * FROM ${t};` }; },
+            () => { const [c1, c2] = pick([['nom_Capteur', 'emplacement'], ['num_Capteur', 'nom_Capteur'], ['num_Capteur', 'emplacement']]); return { concept: 'SELECT', diff: 'Débutant', prompt: `Dans \`capteurs\`, affiche uniquement \`${c1}\` et \`${c2}\`.`, hint: `Sépare les colonnes par une virgule : \`SELECT ${c1}, ${c2} FROM capteurs;\`.`, solution: `SELECT ${c1}, ${c2} FROM capteurs;` }; },
+            () => { const [c1, c2] = pick([['date_Mesure', 'val_Mesure'], ['id_mesure', 'val_Mesure'], ['num_Capteur', 'val_Mesure']]); return { concept: 'SELECT', diff: 'Débutant', prompt: `Dans \`mesure\`, affiche uniquement \`${c1}\` et \`${c2}\`.`, hint: `Écris \`SELECT ${c1}, ${c2} FROM mesure;\`.`, solution: `SELECT ${c1}, ${c2} FROM mesure;` }; },
+            () => ({ concept: 'SELECT', diff: 'Intermédiaire', prompt: 'Dans `capteurs`, affiche la liste des `emplacement` sans aucun doublon.', hint: 'Place `DISTINCT` juste après `SELECT`.', solution: 'SELECT DISTINCT emplacement FROM capteurs;' }),
+            () => { const l = pick(LIEUX); return { concept: 'WHERE', diff: 'Débutant', prompt: `Dans \`capteurs\`, affiche les capteurs situés dans \`'${l}'\`.`, hint: `Entoure le texte de guillemets simples : \`WHERE emplacement = '${l}'\`.`, solution: `SELECT * FROM capteurs WHERE emplacement = '${l}';` }; },
+            () => { const l = pick(LIEUX); return { concept: 'WHERE', diff: 'Débutant', prompt: `Dans \`capteurs\`, affiche les capteurs qui ne sont pas dans \`'${l}'\`.`, hint: `Utilise \`!=\` ou \`<>\` : \`WHERE emplacement != '${l}'\`.`, solution: `SELECT * FROM capteurs WHERE emplacement != '${l}';`, alts: [`SELECT * FROM capteurs WHERE emplacement <> '${l}';`] }; },
+            () => { const op = pick(['>', '>=', '<', '<=']), v = pick([18, 20, 22, 25, 1000]); return { concept: 'WHERE', diff: 'Débutant', prompt: `Dans \`mesure\`, affiche les lignes où \`val_Mesure\` \`${op}\` \`${v}\`.`, hint: `Les nombres s'écrivent sans guillemets : \`WHERE val_Mesure ${op} ${v}\`.`, solution: `SELECT * FROM mesure WHERE val_Mesure ${op} ${v};` }; },
+            () => { const id = pick([1, 2, 3]), v = pick([15, 18, 20, 22]); return { concept: 'WHERE', diff: 'Intermédiaire', prompt: `Dans \`mesure\`, affiche les mesures du capteur \`num_Capteur = ${id}\` avec \`val_Mesure > ${v}\`.`, hint: `Relie les deux conditions avec \`AND\`.`, solution: `SELECT * FROM mesure WHERE num_Capteur = ${id} AND val_Mesure > ${v};`, alts: [`SELECT * FROM mesure WHERE val_Mesure > ${v} AND num_Capteur = ${id};`] }; },
+            () => { const [lo, hi] = pick([[15, 22], [18, 25], [20, 30]]); return { concept: 'WHERE', diff: 'Débutant', prompt: `Dans \`mesure\`, affiche les mesures dont \`val_Mesure\` est comprise entre \`${lo}\` et \`${hi}\` inclus.`, hint: `Utilise \`BETWEEN ${lo} AND ${hi}\`.`, solution: `SELECT * FROM mesure WHERE val_Mesure BETWEEN ${lo} AND ${hi};` }; },
+            () => { const p = pick(['BMP%', 'BME%', 'DS%']); return { concept: 'WHERE', diff: 'Intermédiaire', prompt: `Dans \`capteurs\`, affiche les capteurs dont \`nom_Capteur\` commence par \`${p.replace('%', '')}\`.`, hint: `Utilise \`LIKE '${p}'\`.`, solution: `SELECT * FROM capteurs WHERE nom_Capteur LIKE '${p}';` }; },
+            () => { const [a, b] = pick([[1, 2], [1, 3], [2, 3]]); return { concept: 'WHERE', diff: 'Débutant', prompt: `Dans \`mesure\`, affiche les mesures des capteurs \`${a}\` ou \`${b}\` avec \`IN\`.`, hint: `Écris \`WHERE num_Capteur IN (${a}, ${b})\`.`, solution: `SELECT * FROM mesure WHERE num_Capteur IN (${a}, ${b});`, alts: [`SELECT * FROM mesure WHERE num_Capteur IN (${b}, ${a});`] }; },
+            () => { const col = pick(['val_Mesure', 'id_mesure']), dir = pick(['ASC', 'DESC']); return { concept: 'ORDER BY', diff: 'Débutant', prompt: `Dans \`mesure\`, affiche toutes les colonnes triées par \`${col}\` en ordre \`${dir}\`.`, hint: `Ajoute \`ORDER BY ${col} ${dir}\` en fin de requête.`, solution: `SELECT * FROM mesure ORDER BY ${col} ${dir};`, alts: dir === 'ASC' ? [`SELECT * FROM mesure ORDER BY ${col};`] : [] }; },
+            () => { const n = pick([1, 2, 3]); return { concept: 'ORDER BY', diff: 'Intermédiaire', prompt: `Dans \`mesure\`, affiche les \`${n}\` mesure(s) ayant la plus grande \`val_Mesure\`.`, hint: `Combine \`ORDER BY val_Mesure DESC\` et \`LIMIT ${n}\`.`, solution: `SELECT * FROM mesure ORDER BY val_Mesure DESC LIMIT ${n};` }; },
+            () => { const t = pick(['capteurs', 'mesure', 'mesurandes']); return { concept: 'Agrégation', diff: 'Débutant', prompt: `Compte le nombre total de lignes dans la table \`${t}\`.`, hint: `Utilise \`SELECT COUNT(*) FROM ${t};\`.`, solution: `SELECT COUNT(*) FROM ${t};` }; },
+            () => { const fn = pick(['MIN', 'MAX', 'AVG']); return { concept: 'Agrégation', diff: 'Débutant', prompt: `Calcule \`${fn}(val_Mesure)\` sur l'ensemble de la table \`mesure\`.`, hint: `Écris \`SELECT ${fn}(val_Mesure) FROM mesure;\`.`, solution: `SELECT ${fn}(val_Mesure) FROM mesure;` }; },
+            () => { const id = pick([1, 2, 3]); return { concept: 'Agrégation', diff: 'Intermédiaire', prompt: `Calcule la moyenne \`AVG(val_Mesure)\` pour le capteur \`num_Capteur = ${id}\`.`, hint: `Ajoute \`WHERE num_Capteur = ${id}\` après \`FROM mesure\`.`, solution: `SELECT AVG(val_Mesure) FROM mesure WHERE num_Capteur = ${id};` }; },
+            () => ({ concept: 'JOIN', diff: 'Intermédiaire', prompt: 'Affiche `nom_Capteur`, `val_Mesure` et `date_Mesure` en joignant `mesure` et `capteurs`.', hint: 'Utilise `INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur`.', solution: 'SELECT nom_Capteur, val_Mesure, date_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;', alts: ['SELECT nom_Capteur, val_Mesure, date_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;'] }),
+            () => ({ concept: 'JOIN', diff: 'Intermédiaire', prompt: 'Affiche `lib_Mesure`, `val_Mesure` et `unite_Mesurandes` en joignant `mesure` et `mesurandes`.', hint: 'Relie `mesure.num_Mesure = mesurandes.num_Mesure`.', solution: 'SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;', alts: ['SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;'] }),
+            () => ({ concept: 'GROUP BY', diff: 'Intermédiaire', prompt: 'Dans `mesure`, affiche pour chaque `num_Capteur` le nombre de mesures `COUNT(*)`.', hint: 'Regroupe avec `GROUP BY num_Capteur`.', solution: 'SELECT num_Capteur, COUNT(*) FROM mesure GROUP BY num_Capteur;' }),
+            () => ({ concept: 'GROUP BY', diff: 'Intermédiaire', prompt: 'Dans `mesure`, affiche pour chaque `num_Mesure` la moyenne `AVG(val_Mesure)`.', hint: 'Regroupe avec `GROUP BY num_Mesure`.', solution: 'SELECT num_Mesure, AVG(val_Mesure) FROM mesure GROUP BY num_Mesure;' }),
+            () => { const nom = pick(NOMS_CAP), lieu = pick(LIEUX); return { concept: 'DML', diff: 'Débutant', prompt: `Dans \`capteurs (nom_Capteur, emplacement)\`, ajoute \`'${nom}'\` dans \`'${lieu}'\`.`, hint: `Syntaxe : \`INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');\`.`, solution: `INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');` }; },
+            () => { const id = pick([1, 2, 3, 4]), lieu = pick(LIEUX); return { concept: 'DML', diff: 'Débutant', prompt: `Dans \`capteurs\`, déplace le capteur \`num_Capteur = ${id}\` vers \`'${lieu}'\`.`, hint: `Utilise \`UPDATE capteurs SET emplacement = '${lieu}' WHERE num_Capteur = ${id};\`.`, solution: `UPDATE capteurs SET emplacement = '${lieu}' WHERE num_Capteur = ${id};` }; },
+            () => { const id = pick([14, 27, 42, 68]); return { concept: 'DML', diff: 'Débutant', prompt: `Dans \`mesure\`, supprime la ligne où \`id_mesure = ${id}\`.`, hint: `N'oublie pas le \`WHERE\` : \`DELETE FROM mesure WHERE id_mesure = ${id};\`.`, solution: `DELETE FROM mesure WHERE id_mesure = ${id};` }; }
         ];
 
-        function renderBadges() {
-            const box = $('badgeList');
-            if (!box) return;
-            box.replaceChildren();
-            let count = 0;
-            BADGES.forEach(([label, fn]) => {
-                const ok = fn();
-                if (ok) count++;
-                const span = document.createElement('span');
-                span.className = `bdg ${ok ? 'unlocked' : ''}`;
-                span.textContent = ok ? label : `🔒 ${label.replace(/^[^\s]+\s/, '')}`;
-                box.appendChild(span);
+        async function fetchGeminiExercise(diff, concept) {
+            const key = sessionStorage.getItem(ST_API);
+            if (!key) return null;
+            const sys = `Tu es un générateur d'exercices SQL MySQL sur 3 tables: capteurs(num_Capteur, nom_Capteur, emplacement), mesure(id_mesure, num_Capteur, num_Mesure, date_Mesure, val_Mesure), mesurandes(num_Mesure, lib_Mesure, unite_Mesurandes). Réponds UNIQUEMENT en JSON valide: {"concept":"...","diff":"...","prompt":"...","hint":"...","solution":"..."}. Difficulté souhaitée: ${diff}. Notion: ${concept}.`;
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                body: JSON.stringify({ contents: [{ parts: [{ text: sys }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } })
             });
-            $('badgeCount').textContent = `${count} / ${BADGES.length}`;
-        }
-
-        function buildLocal(diff, concept) {
-            let pool = GENERATORS.filter(([c, d]) => (diff === 'Toutes' || d === diff) && (concept === 'Toutes' || c === concept));
-            if (!pool.length) pool = GENERATORS.filter(([c]) => concept === 'Toutes' || c === concept);
-            if (!pool.length) pool = GENERATORS;
-            let ex, tries = 0;
-            do {
-                const [c, d, fn] = pick(pool);
-                const [prompt, solution, alts, hint] = fn();
-                ex = { concept: c, diff: d, prompt, solution, alts, hint, engine: 'Local' };
-            } while (ex.prompt === lastPrompt && ++tries < 25);
-            lastPrompt = ex.prompt;
-            return ex;
-        }
-
-        async function fetchGemini(apiKey, diff, concept) {
-            const now = Date.now();
-            if (now - lastApiCall < 1500) throw new Error('Patiente 1 seconde avant de régénérer.');
-            lastApiCall = now;
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 12000);
-            const cTxt = concept === 'Toutes' ? 'SELECT, WHERE, ORDER BY, Agrégation, JOIN, GROUP BY ou DML' : concept;
-            const dTxt = diff === 'Toutes' ? 'Débutant ou Intermédiaire' : diff;
-            try {
-                const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-                    method: 'POST', signal: ctrl.signal,
-                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: `Génère UN exercice SQL (MySQL, sans QCM) sur ce schéma exact :
-capteurs(num_Capteur INT PK, nom_Capteur VARCHAR, emplacement VARCHAR)
-mesure(id_mesure INT PK, num_Capteur INT FK, num_Mesure INT FK, date_Mesure DATETIME, val_Mesure FLOAT)
-mesurandes(num_Mesure INT PK, lib_Mesure VARCHAR, unite_Mesurandes VARCHAR)
-Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents graves \`...\` dans prompt et hint.` }] }],
-                        generationConfig: {
-                            temperature: 1.0, responseMimeType: 'application/json',
-                            responseSchema: {
-                                type: 'OBJECT',
-                                properties: { prompt: { type: 'STRING' }, solution: { type: 'STRING' }, alternatives: { type: 'ARRAY', items: { type: 'STRING' } }, hint: { type: 'STRING' }, concept: { type: 'STRING' }, diff: { type: 'STRING' } },
-                                required: ['prompt', 'solution', 'alternatives', 'hint', 'concept', 'diff']
-                            }
-                        }
-                    })
-                });
-                if (!res.ok) throw new Error(`Erreur API (${res.status})`);
-                const json = await res.json();
-                const data = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-                if (typeof data.prompt !== 'string' || typeof data.solution !== 'string' || data.prompt.length > 600 || data.solution.length > 400) throw new Error('Réponse IA invalide.');
-                return { prompt: data.prompt, solution: data.solution, alts: Array.isArray(data.alternatives) ? data.alternatives.filter(x => typeof x === 'string') : [], hint: typeof data.hint === 'string' ? data.hint : 'Vérifie la syntaxe SQL.', concept: String(data.concept || cTxt).slice(0, 30), diff: String(data.diff || dTxt).slice(0, 20), engine: '✨ Gemini' };
-            } finally { clearTimeout(timer); }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = JSON.parse(txt);
+            if (!parsed.prompt || !parsed.solution) throw new Error('JSON incomplet');
+            return { ...parsed, engine: 'Gemini IA' };
         }
 
         async function regenerate() {
             const diff = $('diffSel').value, concept = $('conceptSel').value;
-            const key = sessionStorage.getItem(ST_API) || '';
             $('regenBtn').disabled = true;
             $('regenIcon').classList.add('spin');
-            if (API_KEY_RX.test(key)) {
-                $('regenLbl').textContent = 'Génération IA...';
-                try { cur = await fetchGemini(key, diff, concept); $('alertBar').classList.add('hidden'); }
-                catch (e) { $('alertTxt').textContent = `⚠️ Bascule en mode local : ${e.name === 'AbortError' ? 'délai dépassé' : e.message}`; $('alertBar').classList.remove('hidden'); cur = buildLocal(diff, concept); }
-            } else cur = buildLocal(diff, concept);
-
+            let ex = null;
+            if (sessionStorage.getItem(ST_API)) {
+                try { ex = await fetchGeminiExercise(diff, concept); } catch (_) {
+                    $('alertTxt').textContent = 'API Gemini indisponible ou quota atteint : bascule automatique sur le moteur local.';
+                    $('alertBar').classList.remove('hidden');
+                }
+            }
+            if (!ex) {
+                let tries = 0;
+                do {
+                    const candidate = pick(LOCAL_TEMPLATES)();
+                    if ((diff === 'Toutes' || candidate.diff === diff) && (concept === 'Toutes' || candidate.concept === concept)) ex = candidate;
+                    tries++;
+                } while ((!ex || ex.prompt === lastSig) && tries < 60);
+                if (!ex) ex = pick(LOCAL_TEMPLATES)();
+                ex.engine = 'Local';
+            }
+            cur = ex;
+            lastSig = ex.prompt;
             solved = false;
-            $('bConcept').textContent = cur.concept;
-            $('bEngine').textContent = cur.engine;
-            $('bDiff').textContent = cur.diff;
-            $('bDiff').className = 'pill ' + (cur.diff.toLowerCase().includes('débutant') ? 'ai' : '');
-            $('bDiff').style.color = cur.diff.toLowerCase().includes('débutant') ? '' : 'var(--warn)';
-            renderRichText($('promptBox'), cur.prompt);
+            $('bConcept').textContent = ex.concept;
+            $('bDiff').textContent = ex.diff;
+            $('bEngine').textContent = ex.engine;
+            renderRichText($('promptBox'), ex.prompt);
             $('statusLbl').textContent = 'À résoudre';
             $('statusLbl').style.color = 'var(--tx2)';
             $('hintBox').classList.add('hidden');
             $('fbBox').classList.add('hidden');
             $('editor').value = '';
-            $('editor').focus();
             $('regenBtn').disabled = false;
             $('regenIcon').classList.remove('spin');
-            $('regenLbl').textContent = 'Régénérer une question';
+            startExamTimer();
+        }
+
+        /* =====================================================================
+           7.5 SIMULATEUR WAMPSERVER / PHPMYADMIN (BASES VIRTUELLES EN MÉMOIRE)
+           ===================================================================== */
+        const WAMP_STORAGE = 'sql_rev_wamp_dbs';
+        const cloneIoTDb = () => ({
+            capteurs: {
+                cols: [
+                    { name: 'num_Capteur', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                    { name: 'nom_Capteur', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' },
+                    { name: 'emplacement', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' }
+                ],
+                rows: DB_ROWS.capteurs.map(r => ({ ...r }))
+            },
+            mesure: {
+                cols: [
+                    { name: 'id_mesure', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                    { name: 'num_Capteur', type: 'INT', len: '', pk: false, ai: false, fk: 'capteurs.num_Capteur' },
+                    { name: 'num_Mesure', type: 'INT', len: '', pk: false, ai: false, fk: 'mesurandes.num_Mesure' },
+                    { name: 'date_Mesure', type: 'DATETIME', len: '', pk: false, ai: false, fk: '' },
+                    { name: 'val_Mesure', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' }
+                ],
+                rows: DB_ROWS.mesure.map(r => ({ ...r }))
+            },
+            mesurandes: {
+                cols: [
+                    { name: 'num_Mesure', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                    { name: 'lib_Mesure', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' },
+                    { name: 'unite_Mesurandes', type: 'VARCHAR', len: '15', pk: false, ai: false, fk: '' }
+                ],
+                rows: DB_ROWS.mesurandes.map(r => ({ ...r }))
+            }
+        });
+
+        let wampState = {
+            dbs: { iot_capteurs: cloneIoTDb() },
+            activeDb: 'iot_capteurs',
+            activeTbl: 'capteurs',
+            pmaTab: 'overview',
+            builderCols: [
+                { name: 'id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                { name: 'libelle', type: 'VARCHAR', len: '60', pk: false, ai: false, fk: '' }
+            ]
+        };
+
+        function loadWampState() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(WAMP_STORAGE) || 'null');
+                if (raw && raw.dbs && typeof raw.dbs === 'object' && Object.keys(raw.dbs).length) {
+                    wampState.dbs = raw.dbs;
+                    wampState.activeDb = wampState.dbs[raw.activeDb] ? raw.activeDb : Object.keys(wampState.dbs)[0];
+                    const tbls = Object.keys(wampState.dbs[wampState.activeDb] || {});
+                    wampState.activeTbl = tbls.includes(raw.activeTbl) ? raw.activeTbl : (tbls[0] || '');
+                }
+            } catch (_) {}
+        }
+
+        function saveWampState() {
+            try { localStorage.setItem(WAMP_STORAGE, JSON.stringify({ dbs: wampState.dbs, activeDb: wampState.activeDb, activeTbl: wampState.activeTbl })); } catch (_) {}
+        }
+
+        function showPmaFeedback(type, title, msg, sqlText = '') {
+            const box = $('pmaFeedback');
+            box.replaceChildren();
+            box.className = `fb ${type}`;
+            const st = document.createElement('strong');
+            st.style.color = type === 'ok' ? 'var(--ok)' : (type === 'ko' ? 'var(--ko)' : 'var(--sky)');
+            st.textContent = title;
+            const p = document.createElement('p');
+            p.style.marginTop = '4px';
+            renderRichText(p, msg);
+            box.append(st, p);
+            if (sqlText) {
+                const pre = document.createElement('pre');
+                pre.className = 'sol-pre mono';
+                renderHighlightedSQL(pre, sqlText);
+                box.appendChild(pre);
+            }
+            box.classList.remove('hidden');
+        }
+
+        function sanitizeIdent(raw) {
+            return String(raw || '').trim().replace(/[^a-zA-Z0-9_]/g, '').slice(0, 32);
+        }
+
+        function getAllFkTargets(dbObj, excludeTbl = '') {
+            const out = [''];
+            for (const [tName, tDef] of Object.entries(dbObj || {})) {
+                if (tName === excludeTbl) continue;
+                (tDef.cols || []).filter(c => c.pk).forEach(c => out.push(`${tName}.${c.name}`));
+            }
+            return out;
+        }
+
+        function renderWampTree() {
+            const tree = $('pmaTree');
+            tree.replaceChildren();
+            const dbNames = Object.keys(wampState.dbs);
+            $('wampDbCount').textContent = String(dbNames.length);
+            $('sbWampDbLbl').textContent = wampState.activeDb;
+            $('pmaActiveDbPill').textContent = `BDD: ${wampState.activeDb}`;
+            $('dropDbBtn').classList.toggle('hidden', wampState.activeDb === 'iot_capteurs');
+
+            if (wampState.activeTbl && wampState.dbs[wampState.activeDb]?.[wampState.activeTbl]) {
+                $('pmaActiveTblPill').textContent = `Table: ${wampState.activeTbl}`;
+                $('pmaActiveTblPill').classList.remove('hidden');
+            } else {
+                $('pmaActiveTblPill').classList.add('hidden');
+            }
+
+            dbNames.forEach(dbName => {
+                const isCurDb = dbName === wampState.activeDb;
+                const dbRow = document.createElement('div');
+                dbRow.className = `pma-tree-item ${isCurDb ? 'active' : ''}`;
+                const left = document.createElement('span');
+                left.textContent = `${isCurDb ? '📂' : '📁'} ${dbName}`;
+                const cnt = document.createElement('span');
+                cnt.className = 'soon-tag';
+                cnt.textContent = `${Object.keys(wampState.dbs[dbName]).length} tbl`;
+                dbRow.append(left, cnt);
+                dbRow.onclick = () => {
+                    wampState.activeDb = dbName;
+                    const tList = Object.keys(wampState.dbs[dbName]);
+                    wampState.activeTbl = tList[0] || '';
+                    $('pmaFeedback').classList.add('hidden');
+                    saveWampState();
+                    renderWampAll();
+                };
+                tree.appendChild(dbRow);
+
+                if (isCurDb) {
+                    const sub = document.createElement('div');
+                    sub.className = 'pma-sub';
+                    const tNames = Object.keys(wampState.dbs[dbName]);
+                    if (!tNames.length) {
+                        const empty = document.createElement('span');
+                        empty.style.cssText = 'font-size:.73rem;color:var(--tx2);padding:3px 6px;';
+                        empty.textContent = '(Aucune table)';
+                        sub.appendChild(empty);
+                    }
+                    tNames.forEach(tName => {
+                        const tRow = document.createElement('div');
+                        tRow.className = `pma-tree-item ${wampState.activeTbl === tName ? 'active' : ''}`;
+                        const tl = document.createElement('span');
+                        tl.textContent = `📄 ${tName}`;
+                        const rc = document.createElement('span');
+                        rc.style.fontSize = '.68rem';
+                        rc.textContent = `(${wampState.dbs[dbName][tName].rows.length})`;
+                        tRow.append(tl, rc);
+                        tRow.onclick = () => {
+                            wampState.activeTbl = tName;
+                            if (wampState.pmaTab === 'overview') wampState.pmaTab = 'browse';
+                            $('pmaFeedback').classList.add('hidden');
+                            saveWampState();
+                            renderWampAll();
+                        };
+                        sub.appendChild(tRow);
+                    });
+                    tree.appendChild(sub);
+                }
+            });
+        }
+
+        function executeWampSql(rawSql) {
+            const clean = rawSql.trim().replace(/;+\s*$/, '');
+            if (!clean) return showPmaFeedback('ko', 'Console vide', 'Saisis une requête SQL (`CREATE DATABASE`, `CREATE TABLE`, `ALTER TABLE`, `INSERT INTO`, `UPDATE`, `DELETE`, `SELECT`, `DROP TABLE`).');
+            const dbObj = wampState.dbs[wampState.activeDb];
+
+            // 1. CREATE DATABASE
+            let m = clean.match(/^CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)$/i);
+            if (m) {
+                const name = sanitizeIdent(m[1]);
+                if (!name) return showPmaFeedback('ko', 'Nom invalide', 'Utilise uniquement lettres, chiffres et underscores.');
+                if (wampState.dbs[name]) return showPmaFeedback('ko', 'Base existante', `La base \`${name}\` existe déjà sur localhost.`);
+                wampState.dbs[name] = {};
+                wampState.activeDb = name;
+                wampState.activeTbl = '';
+                saveWampState();
+                renderWampAll();
+                return showPmaFeedback('ok', '✅ Base de données créée (+15 XP)', `Base \`${name}\` créée et sélectionnée dans WampServer.`, `CREATE DATABASE ${name};`);
+            }
+
+            // 2. DROP TABLE
+            m = clean.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)$/i);
+            if (m) {
+                const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+                if (!t) return showPmaFeedback('ko', 'Table introuvable', `La table \`${m[1]}\` n'existe pas dans \`${wampState.activeDb}\`.`);
+                delete dbObj[t];
+                wampState.activeTbl = Object.keys(dbObj)[0] || '';
+                saveWampState();
+                renderWampAll();
+                return showPmaFeedback('ok', '🗑️ Table supprimée', `La table \`${t}\` a été supprimée de \`${wampState.activeDb}\`.`, clean + ';');
+            }
+
+            // 3. CREATE TABLE
+            m = clean.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s*\((.+)\)$/is);
+            if (m) {
+                const tName = sanitizeIdent(m[1]);
+                if (!tName) return showPmaFeedback('ko', 'Nom de table invalide', 'Nom de table non valide.');
+                if (dbObj[tName]) return showPmaFeedback('ko', 'Table existante', `La table \`${tName}\` existe déjà dans \`${wampState.activeDb}\`.`);
+                const defs = []; let depth = 0, buf = '';
+                for (const ch of m[2]) { if (ch === '(') depth++; else if (ch === ')') depth--; if (ch === ',' && depth === 0) { defs.push(buf.trim()); buf = ''; } else buf += ch; }
+                if (buf.trim()) defs.push(buf.trim());
+                const cols = [], pkSet = new Set(), fkMap = new Map();
+                for (const d of defs) {
+                    let cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)$/i);
+                    if (cm) { cm[1].split(',').forEach(c => pkSet.add(c.trim().toLowerCase())); continue; }
+                    cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+                    if (cm) { fkMap.set(cm[1].trim().toLowerCase(), `${cm[2].trim()}.${cm[3].trim()}`); continue; }
+                    const colM = d.match(/^([a-zA-Z0-9_]+)\s+([a-zA-Z]+)(?:\s*\(([^)]+)\))?(.*)$/i);
+                    if (colM) {
+                        const cName = sanitizeIdent(colM[1]), cType = colM[2].toUpperCase(), cLen = colM[3] || '', rest = colM[4].toUpperCase();
+                        if (/\bPRIMARY\s+KEY\b/.test(rest)) pkSet.add(cName.toLowerCase());
+                        const refM = rest.match(/REFERENCES\s+([A-Z0-9_]+)\s*\(([^)]+)\)/);
+                        if (refM) fkMap.set(cName.toLowerCase(), `${refM[1].toLowerCase()}.${refM[2].trim()}`);
+                        cols.push({ name: cName, type: cType, len: cLen, pk: false, ai: /\bAUTO_INCREMENT\b/.test(rest), fk: '' });
+                    }
+                }
+                if (!cols.length) return showPmaFeedback('ko', 'Aucune colonne détectée', 'Définis au moins une colonne dans `CREATE TABLE`.');
+                cols.forEach(c => {
+                    if (pkSet.has(c.name.toLowerCase())) c.pk = true;
+                    if (fkMap.has(c.name.toLowerCase())) c.fk = fkMap.get(c.name.toLowerCase());
+                });
+                dbObj[tName] = { cols, rows: [] };
+                wampState.activeTbl = tName;
+                wampState.pmaTab = 'structure';
+                stats.xp += 20; saveStats();
+                saveWampState();
+                renderWampAll();
+                return showPmaFeedback('ok', '✅ Table créée dans WampServer (+20 XP)', `Table \`${tName}\` (${cols.length} colonnes) créée dans \`${wampState.activeDb}\`.`, clean + ';');
+            }
+
+            // 4. ALTER TABLE ADD / DROP
+            m = clean.match(/^ALTER\s+TABLE\s+([a-zA-Z0-9_]+)\s+ADD(?:\s+COLUMN)?\s+([a-zA-Z0-9_]+)\s+([a-zA-Z]+)(?:\s*\(([^)]+)\))?/i);
+            if (m) {
+                const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+                if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+                const cName = sanitizeIdent(m[2]);
+                dbObj[t].cols.push({ name: cName, type: m[3].toUpperCase(), len: m[4] || '', pk: false, ai: false, fk: '' });
+                dbObj[t].rows.forEach(r => { r[cName] = null; });
+                saveWampState(); renderWampAll();
+                return showPmaFeedback('ok', '✅ Colonne ajoutée', `Colonne \`${cName}\` ajoutée à \`${t}\`.`, clean + ';');
+            }
+
+            // 5. INSERT INTO
+            m = clean.match(/^INSERT\s+INTO\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)$/i);
+            if (m) {
+                const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+                if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+                const cols = m[2].split(',').map(s => s.trim()), vals = m[3].split(',').map(parseLit);
+                const rowObj = {};
+                dbObj[t].cols.forEach(c => {
+                    if (c.ai) {
+                        const maxId = dbObj[t].rows.reduce((mx, r) => Math.max(mx, Number(r[c.name]) || 0), 0);
+                        rowObj[c.name] = maxId + 1;
+                    } else rowObj[c.name] = null;
+                });
+                cols.forEach((colIn, i) => {
+                    const realCol = dbObj[t].cols.find(c => c.name.toLowerCase() === colIn.toLowerCase());
+                    if (realCol) rowObj[realCol.name] = vals[i] ?? null;
+                });
+                dbObj[t].rows.push(rowObj);
+                wampState.activeTbl = t;
+                saveWampState(); renderWampAll();
+                return showPmaFeedback('ok', '✅ 1 ligne insérée', `Enregistrement ajouté dans \`${t}\`.`, clean + ';');
+            }
+
+            // 6. UPDATE / DELETE / SELECT sur la BDD Wamp active
+            m = clean.match(/^UPDATE\s+([a-zA-Z0-9_]+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/i);
+            if (m) {
+                const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+                if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+                const sets = m[2].split(',').map(p => { const [k, v] = p.split('='); return [k.trim(), parseLit(v)]; });
+                let n = 0;
+                dbObj[t].rows.forEach(r => {
+                    if (!m[3] || matchWhere(r, m[3])) {
+                        sets.forEach(([k, v]) => {
+                            const rc = dbObj[t].cols.find(c => c.name.toLowerCase() === k.toLowerCase());
+                            if (rc) r[rc.name] = v;
+                        });
+                        n++;
+                    }
+                });
+                saveWampState(); renderWampAll();
+                return showPmaFeedback('ok', `✅ ${n} ligne(s) modifiée(s)`, `Table \`${t}\` mise à jour.`, clean + ';');
+            }
+
+            m = clean.match(/^DELETE\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+(.+))?$/i);
+            if (m) {
+                const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+                if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+                const before = dbObj[t].rows.length;
+                dbObj[t].rows = m[2] ? dbObj[t].rows.filter(r => !matchWhere(r, m[2])) : [];
+                saveWampState(); renderWampAll();
+                return showPmaFeedback('ok', `✅ ${before - dbObj[t].rows.length} ligne(s) supprimée(s)`, `Table \`${t}\` actualisée.`, clean + ';');
+            }
+
+            if (/^SELECT\b/i.test(clean)) {
+                const backup = { ...DB_ROWS };
+                for (const [k, v] of Object.entries(dbObj)) DB_ROWS[k.toLowerCase()] = v.rows;
+                const box = $('pmaFeedback');
+                box.replaceChildren(); box.className = 'fb ok';
+                const st = document.createElement('strong'); st.style.color = 'var(--ok)'; st.textContent = '✅ Requête SELECT exécutée sur ' + wampState.activeDb;
+                box.appendChild(st);
+                renderExpectedResult(box, clean);
+                box.classList.remove('hidden');
+                Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
+                Object.assign(DB_ROWS, backup);
+                return;
+            }
+
+            showPmaFeedback('ko', 'Instruction non reconnue', 'Commandes supportées : `CREATE DATABASE`, `CREATE TABLE`, `ALTER TABLE ... ADD`, `DROP TABLE`, `INSERT INTO`, `UPDATE`, `DELETE FROM`, `SELECT`.');
+        }
+
+        function renderPmaPanel() {
+            const panel = $('pmaPanel');
+            panel.replaceChildren();
+            document.querySelectorAll('.pma-tab').forEach(b => b.classList.toggle('active', b.dataset.pmatab === wampState.pmaTab));
+            const dbObj = wampState.dbs[wampState.activeDb] || {};
+            const tblNames = Object.keys(dbObj);
+            const curTblObj = wampState.activeTbl ? dbObj[wampState.activeTbl] : null;
+
+            if (wampState.pmaTab === 'overview') {
+                // Liste des tables existantes de la BDD
+                if (tblNames.length) {
+                    const wrap = document.createElement('div'); wrap.className = 'tbl-wrap'; wrap.style.marginBottom = '15px';
+                    const tbl = document.createElement('table');
+                    const hr = tbl.createTHead().insertRow();
+                    ['Table', 'Lignes', 'Colonnes', 'Clé primaire', 'Actions'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+                    const tb = tbl.createTBody();
+                    tblNames.forEach(tName => {
+                        const tDef = dbObj[tName];
+                        const tr = tb.insertRow();
+                        const pks = tDef.cols.filter(c => c.pk).map(c => c.name).join(', ') || '—';
+                        [tName, String(tDef.rows.length), String(tDef.cols.length), pks].forEach((val, idx) => {
+                            const td = tr.insertCell(); td.textContent = val;
+                            if (idx === 0) { td.style.color = 'var(--sky)'; td.style.fontWeight = '700'; }
+                        });
+                        const actTd = tr.insertCell();
+                        const bBrowse = document.createElement('button'); bBrowse.type = 'button'; bBrowse.className = 'btn'; bBrowse.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bBrowse.textContent = 'Parcourir';
+                        bBrowse.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'browse'; renderWampAll(); };
+                        const bStruct = document.createElement('button'); bStruct.type = 'button'; bStruct.className = 'btn'; bStruct.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bStruct.textContent = 'Structure';
+                        bStruct.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'structure'; renderWampAll(); };
+                        const bDrop = document.createElement('button'); bDrop.type = 'button'; bDrop.className = 'btn'; bDrop.style.cssText = 'padding:3px 7px;font-size:.72rem;color:var(--ko);'; bDrop.textContent = 'Supprimer';
+                        bDrop.onclick = () => executeWampSql(`DROP TABLE ${tName}`);
+                        actTd.append(bBrowse, bStruct, bDrop);
+                    });
+                    wrap.appendChild(tbl);
+                    panel.appendChild(wrap);
+                }
+
+                // Assistant visuel de création de table façon phpMyAdmin
+                const box = document.createElement('div');
+                box.style.cssText = 'background:var(--elev);border:1px solid var(--bd);border-radius:10px;padding:12px;';
+                const title = document.createElement('strong'); title.style.cssText = 'display:block;font-size:.88rem;margin-bottom:9px;color:var(--sky);';
+                title.textContent = `➕ Créer une nouvelle table dans « ${wampState.activeDb} »`;
+
+                const topRow = document.createElement('div'); topRow.className = 'row'; topRow.style.marginBottom = '10px';
+                const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'wamp-in'; nameIn.style.maxWidth = '240px'; nameIn.placeholder = 'Nom de la table (ex: utilisateurs)';
+                const addColBtn = document.createElement('button'); addColBtn.type = 'button'; addColBtn.className = 'btn'; addColBtn.textContent = '+ Ajouter une colonne';
+                addColBtn.onclick = () => { wampState.builderCols.push({ name: '', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' }); renderPmaPanel(); };
+                topRow.append(nameIn, addColBtn);
+                box.append(title, topRow);
+
+                const fkTargets = getAllFkTargets(dbObj);
+                wampState.builderCols.forEach((col, idx) => {
+                    const r = document.createElement('div'); r.className = 'col-builder-row';
+                    const cName = document.createElement('input'); cName.type = 'text'; cName.className = 'wamp-in'; cName.placeholder = 'Nom colonne'; cName.value = col.name;
+                    cName.oninput = () => { col.name = cName.value; };
+
+                    const cType = document.createElement('select'); cType.className = 'wamp-in';
+                    ['INT', 'VARCHAR', 'FLOAT', 'DATE', 'DATETIME', 'BOOLEAN'].forEach(tp => {
+                        const o = document.createElement('option'); o.value = tp; o.textContent = tp; if (col.type === tp) o.selected = true; cType.appendChild(o);
+                    });
+                    cType.onchange = () => { col.type = cType.value; };
+
+                    const cLen = document.createElement('input'); cLen.type = 'text'; cLen.className = 'wamp-in'; cLen.placeholder = 'Taille'; cLen.value = col.len;
+                    cLen.oninput = () => { col.len = cLen.value; };
+
+                    const pkLbl = document.createElement('label'); pkLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--warn);font-weight:700;';
+                    const pkChk = document.createElement('input'); pkChk.type = 'checkbox'; pkChk.checked = col.pk; pkChk.onchange = () => { col.pk = pkChk.checked; };
+                    pkLbl.append(pkChk, document.createTextNode('PK'));
+
+                    const aiLbl = document.createElement('label'); aiLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--tx2);';
+                    const aiChk = document.createElement('input'); aiChk.type = 'checkbox'; aiChk.checked = col.ai; aiChk.onchange = () => { col.ai = aiChk.checked; };
+                    aiLbl.append(aiChk, document.createTextNode('A_I'));
+
+                    const fkSel = document.createElement('select'); fkSel.className = 'wamp-in'; fkSel.title = 'Clé étrangère (REFERENCES)';
+                    fkTargets.forEach(tgt => {
+                        const o = document.createElement('option'); o.value = tgt; o.textContent = tgt ? `FK → ${tgt}` : 'Aucune FK'; if (col.fk === tgt) o.selected = true; fkSel.appendChild(o);
+                    });
+                    fkSel.onchange = () => { col.fk = fkSel.value; };
+
+                    const delB = document.createElement('button'); delB.type = 'button'; delB.className = 'btn'; delB.style.cssText = 'padding:4px 7px;color:var(--ko);'; delB.textContent = '✕';
+                    delB.onclick = () => { if (wampState.builderCols.length > 1) { wampState.builderCols.splice(idx, 1); renderPmaPanel(); } };
+
+                    r.append(cName, cType, cLen, pkLbl, aiLbl, fkSel, delB);
+                    box.appendChild(r);
+                });
+
+                const execCreateBtn = document.createElement('button'); execCreateBtn.type = 'button'; execCreateBtn.className = 'btn btn-ok'; execCreateBtn.style.marginTop = '8px';
+                execCreateBtn.textContent = '⚡ Générer & Exécuter CREATE TABLE';
+                execCreateBtn.onclick = () => {
+                    const tName = sanitizeIdent(nameIn.value);
+                    if (!tName) return showPmaFeedback('ko', 'Nom requis', 'Saisis un nom valide pour la nouvelle table.');
+                    const validCols = wampState.builderCols.filter(c => sanitizeIdent(c.name));
+                    if (!validCols.length) return showPmaFeedback('ko', 'Colonnes manquantes', 'Renseigne au moins un nom de colonne.');
+                    const lines = validCols.map(c => {
+                        const cn = sanitizeIdent(c.name);
+                        const tp = c.len && ['VARCHAR', 'INT'].includes(c.type) ? `${c.type}(${sanitizeIdent(c.len)})` : c.type;
+                        return `  ${cn} ${tp}${c.ai ? ' AUTO_INCREMENT' : ''}`;
+                    });
+                    const pks = validCols.filter(c => c.pk).map(c => sanitizeIdent(c.name));
+                    if (pks.length) lines.push(`  PRIMARY KEY (${pks.join(', ')})`);
+                    validCols.filter(c => c.fk && c.fk.includes('.')).forEach(c => {
+                        const [rt, rc] = c.fk.split('.');
+                        lines.push(`  FOREIGN KEY (${sanitizeIdent(c.name)}) REFERENCES ${rt}(${rc})`);
+                    });
+                    const sql = `CREATE TABLE ${tName} (\n${lines.join(',\n')}\n);`;
+                    executeWampSql(sql);
+                };
+                box.appendChild(execCreateBtn);
+                panel.appendChild(box);
+                return;
+            }
+
+            if (wampState.pmaTab === 'sql') {
+                const info = document.createElement('p'); info.style.cssText = 'font-size:.82rem;color:var(--tx2);margin-bottom:8px;';
+                renderRichText(info, `Exécute directement des commandes SQL sur \`${wampState.activeDb}\` (\`CREATE TABLE\`, \`ALTER TABLE\`, \`INSERT INTO\`, \`SELECT\`, \`UPDATE\`, \`DELETE\`) :`);
+                const ed = document.createElement('textarea'); ed.maxLength = 1000; ed.spellcheck = false;
+                ed.placeholder = curTblObj ? `SELECT * FROM ${wampState.activeTbl};` : 'CREATE TABLE exemple (id INT PRIMARY KEY, nom VARCHAR(50));';
+                const runBtn = document.createElement('button'); runBtn.type = 'button'; runBtn.className = 'btn btn-ok'; runBtn.style.marginTop = '9px'; runBtn.textContent = '▶ Exécuter sur WampServer';
+                runBtn.onclick = () => executeWampSql(ed.value);
+                panel.append(info, ed, runBtn);
+                return;
+            }
+
+            if (!curTblObj) {
+                const empty = document.createElement('p'); empty.style.cssText = 'font-size:.84rem;color:var(--tx2);';
+                empty.textContent = 'Aucune table sélectionnée. Crée d\'abord une table dans l\'onglet « Tables & Nouvelle table ».';
+                panel.appendChild(empty);
+                return;
+            }
+
+            if (wampState.pmaTab === 'structure') {
+                const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
+                const tbl = document.createElement('table');
+                const hr = tbl.createTHead().insertRow();
+                ['#', 'Nom', 'Type', 'Clé / Index', 'Extra'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                curTblObj.cols.forEach((c, i) => {
+                    const tr = tb.insertRow();
+                    const keyTxt = [c.pk ? '🔑 PRIMARY' : '', c.fk ? `🔗 FK → ${c.fk}` : ''].filter(Boolean).join(' · ') || '—';
+                    [String(i + 1), c.name, c.len ? `${c.type}(${c.len})` : c.type, keyTxt, c.ai ? 'AUTO_INCREMENT' : '—'].forEach((v, ci) => {
+                        const td = tr.insertCell(); td.textContent = v;
+                        if (ci === 3 && c.pk) td.style.color = 'var(--warn)';
+                        else if (ci === 3 && c.fk) td.style.color = 'var(--ind)';
+                    });
+                });
+                wrap.appendChild(tbl);
+                panel.appendChild(wrap);
+            } else if (wampState.pmaTab === 'browse') {
+                const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
+                const tbl = document.createElement('table');
+                const hr = tbl.createTHead().insertRow();
+                curTblObj.cols.forEach(c => { const th = document.createElement('th'); th.textContent = c.name; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                if (!curTblObj.rows.length) {
+                    const td = tb.insertRow().insertCell(); td.colSpan = Math.max(1, curTblObj.cols.length); td.style.color = 'var(--tx2)'; td.textContent = 'Table vide (0 ligne). Utilise l\'onglet « Insérer » pour ajouter des données.';
+                } else {
+                    curTblObj.rows.forEach(r => {
+                        const tr = tb.insertRow();
+                        curTblObj.cols.forEach(c => {
+                            const td = tr.insertCell();
+                            const v = r[c.name];
+                            td.textContent = v == null ? 'NULL' : String(v);
+                            if (typeof v === 'number') td.style.color = 'var(--warn)';
+                        });
+                    });
+                }
+                wrap.appendChild(tbl);
+                panel.appendChild(wrap);
+            } else if (wampState.pmaTab === 'insert') {
+                const wrap = document.createElement('div'); wrap.className = 'tbl-wrap'; wrap.style.marginBottom = '10px';
+                const tbl = document.createElement('table');
+                const hr = tbl.createTHead().insertRow();
+                ['Colonne', 'Type', 'Valeur'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                const inputs = {};
+                curTblObj.cols.forEach(c => {
+                    const tr = tb.insertRow();
+                    const td1 = tr.insertCell(); td1.textContent = c.name;
+                    const td2 = tr.insertCell(); td2.textContent = c.len ? `${c.type}(${c.len})` : c.type;
+                    const td3 = tr.insertCell();
+                    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'wamp-in';
+                    inp.placeholder = c.ai ? '(Auto-incrément)' : (c.type === 'DATETIME' ? '2026-12-09 16:30' : '');
+                    inputs[c.name] = { inp, col: c };
+                    td3.appendChild(inp);
+                });
+                wrap.appendChild(tbl);
+                const insBtn = document.createElement('button'); insBtn.type = 'button'; insBtn.className = 'btn btn-ok'; insBtn.textContent = '➕ Exécuter INSERT INTO';
+                insBtn.onclick = () => {
+                    const cNames = [], cVals = [];
+                    for (const [name, { inp, col }] of Object.entries(inputs)) {
+                        const rawV = inp.value.trim();
+                        if (!rawV && col.ai) continue;
+                        cNames.push(name);
+                        if (!rawV) cVals.push('NULL');
+                        else if (['INT', 'FLOAT'].includes(col.type) && /^-?\d+(?:\.\d+)?$/.test(rawV)) cVals.push(rawV);
+                        else cVals.push(`'${rawV.replace(/'/g, "\\'")}'`);
+                    }
+                    executeWampSql(`INSERT INTO ${wampState.activeTbl} (${cNames.join(', ')}) VALUES (${cVals.join(', ')});`);
+                    wampState.pmaTab = 'browse';
+                    renderWampAll();
+                };
+                panel.append(wrap, insBtn);
+            }
+        }
+
+        function exportWampSqlDump() {
+            const dbObj = wampState.dbs[wampState.activeDb] || {};
+            const lines = [`-- Dump SQL généré par WampServer Virtuel`, `-- Base de données : \`${wampState.activeDb}\``, `CREATE DATABASE IF NOT EXISTS \`${wampState.activeDb}\`;`, `USE \`${wampState.activeDb}\`;`, ''];
+            for (const [tName, tDef] of Object.entries(dbObj)) {
+                const colLines = tDef.cols.map(c => `  \`${c.name}\` ${c.len ? `${c.type}(${c.len})` : c.type}${c.ai ? ' AUTO_INCREMENT' : ''}`);
+                const pks = tDef.cols.filter(c => c.pk).map(c => `\`${c.name}\``);
+                if (pks.length) colLines.push(`  PRIMARY KEY (${pks.join(', ')})`);
+                tDef.cols.filter(c => c.fk && c.fk.includes('.')).forEach(c => {
+                    const [rt, rc] = c.fk.split('.');
+                    colLines.push(`  FOREIGN KEY (\`${c.name}\`) REFERENCES \`${rt}\`(\`${rc}\`)`);
+                });
+                lines.push(`CREATE TABLE \`${tName}\` (\n${colLines.join(',\n')}\n);`);
+                tDef.rows.forEach(r => {
+                    const cols = tDef.cols.map(c => `\`${c.name}\``).join(', ');
+                    const vals = tDef.cols.map(c => r[c.name] == null ? 'NULL' : (typeof r[c.name] === 'number' ? String(r[c.name]) : `'${String(r[c.name]).replace(/'/g, "''")}'`)).join(', ');
+                    lines.push(`INSERT INTO \`${tName}\` (${cols}) VALUES (${vals});`);
+                });
+                lines.push('');
+            }
+            const blob = new Blob([lines.join('\n')], { type: 'application/sql;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${wampState.activeDb}.sql`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showPmaFeedback('ok', '💾 Export .SQL téléchargé', `Fichier \`${wampState.activeDb}.sql\` généré avec structure et données.`);
+        }
+
+        function renderWampAll() {
+            renderWampTree();
+            renderPmaPanel();
+        }
+
+        /* =====================================================================
+           8. NAVIGATION, INITIALISATION & ÉCOUTEURS
+           ===================================================================== */
+        function switchTab(mode) {
+            const views = { sql: 'sqlView', ddl: 'ddlView', model: 'modelView', wamp: 'wampView', course: 'courseView' };
+            const filters = { sql: 'sqlFiltersBox', ddl: 'ddlFiltersBox', model: 'modelFiltersBox', wamp: 'wampFiltersBox', course: 'courseFiltersBox' };
+            const tabs = { sql: ['tabSqlBtn', 'miniSqlBtn'], ddl: ['tabDdlBtn', 'miniDdlBtn'], model: ['tabModelBtn', 'miniModelBtn'], wamp: ['tabWampBtn', 'miniWampBtn'], course: ['tabCourseBtn', 'miniCourseBtn'] };
+            for (const k of Object.keys(views)) {
+                const active = k === mode;
+                $(views[k]).classList.toggle('hidden', !active);
+                $(filters[k]).classList.toggle('hidden', !active);
+                tabs[k].forEach(id => $(id).classList.toggle('active', active));
+            }
+            if (mode === 'wamp') renderWampAll();
             startExamTimer();
         }
 
@@ -1666,8 +2258,48 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
         $('tabSqlBtn').onclick = $('miniSqlBtn').onclick = () => switchTab('sql');
         $('tabDdlBtn').onclick = $('miniDdlBtn').onclick = () => switchTab('ddl');
         $('tabModelBtn').onclick = $('miniModelBtn').onclick = () => switchTab('model');
+        $('tabWampBtn').onclick = $('miniWampBtn').onclick = () => switchTab('wamp');
         $('tabCourseBtn').onclick = $('miniCourseBtn').onclick = () => switchTab('course');
         $('sbToggleBtn').onclick = () => { uiPrefs.sidebarCollapsed = !uiPrefs.sidebarCollapsed; applyUiPrefs(); };
+
+        // Écouteurs Simulateur WampServer / phpMyAdmin
+        $('createDbBtn').onclick = () => {
+            const name = sanitizeIdent($('newDbInput').value);
+            if (!name) return showPmaFeedback('ko', 'Nom de base invalide', 'Saisis un nom de base de données (lettres, chiffres, `_`).');
+            $('newDbInput').value = '';
+            executeWampSql(`CREATE DATABASE ${name}`);
+        };
+        $('newDbInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('createDbBtn').click(); } });
+        $('dropDbBtn').onclick = () => {
+            if (wampState.activeDb === 'iot_capteurs') return;
+            const old = wampState.activeDb;
+            delete wampState.dbs[old];
+            wampState.activeDb = 'iot_capteurs';
+            wampState.activeTbl = 'capteurs';
+            saveWampState();
+            renderWampAll();
+            showPmaFeedback('info', '🗑️ Base supprimée', `La base virtuelle \`${old}\` a été supprimée.`);
+        };
+        document.querySelectorAll('.pma-tab').forEach(b => {
+            b.onclick = () => { wampState.pmaTab = b.dataset.pmatab; $('pmaFeedback').classList.add('hidden'); renderPmaPanel(); };
+        });
+        $('wampRestartBtn').onclick = () => {
+            ['wampMainLed', 'sbWampLed'].forEach(id => { $(id).className = 'wamp-led warn'; });
+            setTimeout(() => {
+                ['wampMainLed', 'sbWampLed'].forEach(id => { $(id).className = 'wamp-led'; });
+                showPmaFeedback('ok', '🟢 Services WampServer redémarrés', 'Apache 2.4, MariaDB 10.11 et PHP 8.3 sont opérationnels.');
+            }, 450);
+        };
+        $('wampSyncSqlBtn').onclick = () => {
+            const dbObj = wampState.dbs[wampState.activeDb] || {};
+            Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
+            for (const [tName, tDef] of Object.entries(dbObj)) DB_ROWS[tName.toLowerCase()] = tDef.rows.map(r => ({ ...r }));
+            switchTab('sql');
+            const firstTbl = Object.keys(dbObj)[0];
+            if (firstTbl) $('editor').value = `SELECT * FROM ${firstTbl};`;
+            showFeedback('info', `🔗 Base Wamp « ${wampState.activeDb} » synchronisée`, 'Tes tables personnalisées sont maintenant actives dans le moteur de requêtes en mémoire.');
+        };
+        $('wampDumpBtn').onclick = $('sbExportSqlBtn').onclick = exportWampSqlDump;
 
         // Écouteurs Atelier DDL/ALTER/UPDATE
         $('ddlCatSel').onchange = () => loadDdlExercise(false);
@@ -1725,6 +2357,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
 
         buildSchemaUI();
         loadState();
+        loadWampState();
         loadDdlExercise(false);
         loadScenario(0);
         renderCourses('Débutant');

@@ -64,7 +64,28 @@ const diff = difficultyMap[rawDiff] || rawDiff;
   if (!["Débutant", "Intermédiaire", "Expert"].includes(diff)) throw new Error("Difficulté invalide.");
   if (requested.diff !== "Toutes" && diff !== requested.diff) throw new Error("La difficulté générée ne correspond pas au filtre.");
   if (type === "sql") {
-    const concept = cleanText(value.concept, requested.concept, 40);
+    const rawConcept = cleanText(value.concept, requested.concept, 40);
+
+const conceptMap = {
+    "SELECT": "SELECT",
+    "WHERE": "WHERE",
+    "ORDER BY": "ORDER BY",
+    "ORDER_BY": "ORDER BY",
+    "AGGREGATION": "Agrégation",
+    "AGGREGATE": "Agrégation",
+    "AGRÉGATION": "Agrégation",
+    "AGREGATION": "Agrégation",
+    "JOIN": "JOIN",
+    "INNER JOIN": "JOIN",
+    "GROUP BY": "GROUP BY",
+    "GROUP_BY": "GROUP BY",
+    "DML": "DML",
+    "INSERT": "DML",
+    "UPDATE": "DML",
+    "DELETE": "DML"
+};
+
+const concept = conceptMap[rawConcept.toUpperCase()] || rawConcept;
     const allowedConcepts = ["SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML"];
     if (!allowedConcepts.includes(concept) || (requested.concept !== "Toutes" && concept !== requested.concept)) throw new Error("Notion SQL invalide ou différente du filtre.");
     return { concept, diff, prompt, hint, solution };

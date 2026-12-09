@@ -44,28 +44,31 @@ function validateExercise(value, type, requested) {
   const prompt = cleanText(value.prompt, "", MAX_TEXT);
   const hint = cleanText(value.hint, "", MAX_TEXT);
   const solution = cleanText(value.solution, "", MAX_TEXT);
-  const rawDiff = cleanText(value.diff, requested.diff, 30);
+const rawDiff = cleanText(value.diff, "", 30);
 
 const difficultyMap = {
     "BEGINNER": "Débutant",
     "EASY": "Débutant",
-    "DÉBUTANT": "Débutant",
     "DEBUTANT": "Débutant",
     "MEDIUM": "Intermédiaire",
     "INTERMEDIATE": "Intermédiaire",
     "MOYEN": "Intermédiaire",
-    "MOYENNE": "Intermédiaire",
     "HARD": "Expert",
     "ADVANCED": "Expert",
     "DIFFICILE": "Expert",
     "EXPERT": "Expert"
 };
 
-const normalizedDiff = difficultyMap[rawDiff.trim().toUpperCase()] || rawDiff;
+const normalizedDiff = rawDiff
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase();
 
-// Le filtre demandé par l'utilisateur reste prioritaire.
+const generatedDiff = difficultyMap[normalizedDiff] || "Intermédiaire";
+
 const diff = requested.diff === "Toutes"
-    ? normalizedDiff
+    ? generatedDiff
     : requested.diff;
 const diff = difficultyMap[rawDiff] || rawDiff;
   if (!prompt || !hint || !solution) throw new Error("Exercice incomplet.");

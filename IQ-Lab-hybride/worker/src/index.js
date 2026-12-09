@@ -65,13 +65,35 @@ function extractGeminiText(data) {
   return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "";
 }
 
+
 function extractCloudflareText(data) {
-  if (typeof data === "string") return data;
-  if (typeof data?.response === "string") return data.response;
-  if (typeof data?.output_text === "string") return data.output_text;
-  if (Array.isArray(data?.content)) return data.content.map(x => x.text || "").join("\n");
-  return "";
+    if (typeof data === "string") return data;
+
+    if (typeof data?.response === "string") {
+        return data.response;
+    }
+
+    if (typeof data?.output_text === "string") {
+        return data.output_text;
+    }
+
+    if (typeof data?.choices?.[0]?.message?.content === "string") {
+        return data.choices[0].message.content;
+    }
+
+    if (typeof data?.result?.response === "string") {
+        return data.result.response;
+    }
+
+    if (Array.isArray(data?.content)) {
+        return data.content
+            .map(x => typeof x === "string" ? x : x.text || "")
+            .join("\n");
+    }
+
+    return "";
 }
+
 
 function parseModelJson(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");

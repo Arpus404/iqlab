@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Politique de sécurité stricte : bloque les scripts/connexions tiers non autorisés et les injections d'objets -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://generativelanguage.googleapis.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';">
-    <title>Révision SQL — Générateur Infini</title>
+    <title>Révision SQL & Modélisation — Plateforme d'Apprentissage</title>
     <style>
         :root {
             --bg: #0b1120; --surface: #131c31; --elev: #19243d; --input: #0a0f1d;
@@ -134,6 +134,10 @@
         .tok-kw { color: var(--sky); font-weight: 600; }
         .tok-str { color: var(--ok); }
         .tok-num { color: var(--warn); }
+        .res-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
+        .res-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-size: .8rem; font-weight: 700; color: var(--tx2); }
+        .res-note { font-size: .78rem; color: var(--tx2); margin-bottom: 8px; }
+        .scalar-pill { display: inline-block; padding: 6px 12px; border-radius: 8px; background: var(--input); border: 1px solid var(--bd-hi); font-family: var(--mono); font-size: .88rem; color: var(--warn); font-weight: 700; }
 
         /* Schéma DB compact sans débordement */
         .tbl-card { background: var(--elev); border: 1px solid var(--bd); border-left-width: 3px; border-radius: 11px; padding: 11px; margin-bottom: 12px; }
@@ -157,6 +161,30 @@
         .alert-box { padding: 9px 13px; border-radius: 9px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.3); color: var(--warn); font-size: .8rem; }
         @keyframes spin { to { transform: rotate(360deg); } }
         .spin { display: inline-block; animation: spin .8s linear infinite; }
+
+        /* Onglets & Modélisation MCD / MLD / DDL */
+        .nav-tabs { display: flex; gap: 6px; background: var(--elev); padding: 4px; border-radius: 10px; border: 1px solid var(--bd); }
+        .tab-btn { padding: 6px 12px; border-radius: 7px; border: none; background: transparent; color: var(--tx2); font-size: .81rem; font-weight: 700; cursor: pointer; transition: .15s; }
+        .tab-btn.active { background: var(--sky); color: #051626; }
+        .xp-pill { background: linear-gradient(135deg, rgba(251,191,36,.16), rgba(56,189,248,.16)); border-color: rgba(251,191,36,.35); color: var(--warn); }
+        .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .step-pill { padding: 8px 10px; border-radius: 9px; background: var(--elev); border: 1px solid var(--bd); font-size: .77rem; font-weight: 700; color: var(--tx2); text-align: center; }
+        .step-pill.active { border-color: var(--sky); color: var(--sky); background: var(--code-bg); }
+        .step-pill.done { border-color: rgba(52,211,153,.4); color: var(--ok); background: rgba(52,211,153,.09); }
+        .mcd-box { width: 100%; overflow-x: auto; background: var(--input); border: 1px solid var(--bd); border-radius: 11px; padding: 8px; }
+        .mcd-box svg { display: block; width: 100%; height: auto; min-width: 460px; }
+        .card-q { background: var(--elev); border: 1px solid var(--bd); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .opt-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+        .opt-btn { padding: 6px 11px; border-radius: 8px; border: 1px solid var(--bd-hi); background: var(--surface); color: var(--tx); font-family: var(--mono); font-size: .79rem; font-weight: 600; cursor: pointer; }
+        .opt-btn.sel { border-color: var(--sky); background: var(--code-bg); color: var(--sky); }
+        .opt-btn.good { border-color: var(--ok); background: rgba(52,211,153,.16); color: var(--ok); }
+        .opt-btn.bad { border-color: var(--ko); background: rgba(251,113,133,.16); color: var(--ko); }
+        .mld-line { font-family: var(--mono); font-size: .8rem; padding: 9px 11px; border-radius: 8px; background: var(--elev); border: 1px solid var(--bd); margin-bottom: 8px; line-height: 1.6; }
+        .pk-u { text-decoration: underline; font-weight: 700; color: var(--warn); }
+        .fk-t { color: var(--ind); font-weight: 700; }
+        .badge-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .bdg { font-size: .72rem; padding: 3px 9px; border-radius: 999px; background: var(--elev); border: 1px solid var(--bd); color: var(--tx2); }
+        .bdg.unlocked { border-color: rgba(52,211,153,.4); color: var(--ok); background: rgba(52,211,153,.1); }
     </style>
 </head>
 <body>
@@ -164,14 +192,19 @@
         <div class="wrap flex-bt">
             <div class="row">
                 <div class="logo">∞</div>
-                <strong style="font-size:1.05rem;">Révision SQL — Générateur Infini</strong>
-                <span id="modePill" class="pill">⚡ Mode Local (32 gabarits)</span>
+                <strong style="font-size:1.02rem;">Révision SQL & Modélisation</strong>
+                <div class="nav-tabs" role="tablist">
+                    <button type="button" class="tab-btn active" id="tabSqlBtn">⚡ Requêtes SQL (IoT)</button>
+                    <button type="button" class="tab-btn" id="tabModelBtn">📐 Modélisation MCD → MLD → SQL</button>
+                </div>
+                <span id="modePill" class="pill">⚡ Mode Local (35 gabarits)</span>
             </div>
             <div class="row">
+                <div class="chip xp-pill">Niv. <strong id="lvlDisp">1</strong> · <strong id="xpDisp">0 XP</strong></div>
                 <div class="chip">Score <strong id="scoreDisp">0 / 0</strong></div>
                 <div class="chip">Série <strong id="streakDisp">0 🔥</strong></div>
                 <button type="button" class="btn" id="apiBtn">🔑 Clé API Gemini</button>
-                <button type="button" class="btn" id="resetBtn" title="Réinitialiser le score">↺</button>
+                <button type="button" class="btn" id="resetBtn" title="Réinitialiser la progression">↺</button>
                 <select id="themeSel" class="theme-sel" aria-label="Choisir un thème de couleurs" title="Choisir un thème de couleurs">
                     <option value="nuit-ardoise">🌑 Nuit Ardoise</option>
                     <option value="clair-papier">☀️ Clair Papier</option>
@@ -195,7 +228,7 @@
         </div>
     </div>
 
-    <main class="wrap grid">
+    <main id="sqlView" class="wrap grid">
         <div class="col">
             <section class="card filters">
                 <div>
@@ -268,6 +301,53 @@
         </aside>
     </main>
 
+    <!-- VUE 2 : MODÉLISATION MCD -> MLD -> SQL (DDL) -->
+    <main id="modelView" class="wrap grid hidden">
+        <div class="col">
+            <section class="card">
+                <div class="flex-bt" style="padding-bottom:12px;border-bottom:1px solid var(--bd);">
+                    <div class="row">
+                        <span class="pill">Conception BDD</span>
+                        <span id="mThemeTag" class="pill ai">Bibliothèque</span>
+                    </div>
+                    <div class="row">
+                        <select id="scenarioSel" style="width:auto;padding:6px 10px;font-size:.8rem;" aria-label="Choisir un scénario"></select>
+                        <button type="button" id="nextScenarioBtn" class="btn btn-primary">🎲 Nouveau scénario</button>
+                    </div>
+                </div>
+                <div id="mBrief" class="prompt"></div>
+                <div class="stepper">
+                    <div id="st1" class="step-pill active">1. MCD & Cardinalités</div>
+                    <div id="st2" class="step-pill">2. MLD Relationnel</div>
+                    <div id="st3" class="step-pill">3. SQL CREATE TABLE</div>
+                </div>
+                <div id="mStepContainer"></div>
+            </section>
+            <section id="mFbBox" class="hidden"></section>
+        </div>
+
+        <aside class="col">
+            <section class="card">
+                <div class="flex-bt" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--bd);">
+                    <strong style="font-size:.95rem;">📐 Diagramme MCD (Entités / Associations)</strong>
+                    <span class="pill" style="font-size:.7rem;">SVG Natif</span>
+                </div>
+                <div id="mcdSvgBox" class="mcd-box"></div>
+                <p style="font-size:.75rem;color:var(--tx2);margin-top:8px;">
+                    Les attributs soulignés sont les identifiants. Les cardinalités <code class="code-pill">(1,1)</code> ou <code class="code-pill">(0,N)</code> déterminent le placement des clés étrangères (<code class="code-pill">#FK</code>) au passage au MLD.
+                </p>
+            </section>
+
+            <section class="card">
+                <div class="flex-bt" style="margin-bottom:8px;">
+                    <strong style="font-size:.92rem;">🏆 Progression & Badges</strong>
+                    <span id="badgeCount" class="pill">0 / 4</span>
+                </div>
+                <div id="badgeList" class="badge-list"></div>
+            </section>
+        </aside>
+    </main>
+
     <!-- Modale Clé API (stockage en sessionStorage pour sécurité sur poste partagé) -->
     <div id="apiModal" class="backdrop hidden">
         <div class="modal">
@@ -319,7 +399,7 @@
         // Coloration syntaxique SQL construite uniquement via nœuds DOM (zéro injection HTML)
         function renderHighlightedSQL(target, sql) {
             target.replaceChildren();
-            const rx = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|LIKE|ORDER BY|GROUP BY|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE)\b|'[^']*'|\b\d+(?:\.\d+)?\b)/gi;
+            const rx = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|LIKE|ORDER BY|GROUP BY|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE TABLE|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|AUTO_INCREMENT|INT|VARCHAR|DATE|DATETIME|FLOAT|DECIMAL)\b|'[^']*'|\b\d+(?:\.\d+)?\b)/gi;
             let last = 0, m;
             while ((m = rx.exec(sql)) !== null) {
                 if (m.index > last) target.appendChild(document.createTextNode(sql.slice(last, m.index)));
@@ -336,27 +416,50 @@
         /* =====================================================================
            2. SCHÉMA DE LA BASE (DONNÉES & RENDU DÉCLARATIF)
            ===================================================================== */
+        const DB_ROWS = {
+            capteurs: [
+                { num_Capteur: 1, nom_Capteur: 'BMP280', emplacement: 'Salon' },
+                { num_Capteur: 2, nom_Capteur: 'DHT22', emplacement: 'Cuisine' },
+                { num_Capteur: 3, nom_Capteur: 'DS18B20', emplacement: 'Bureau' },
+                { num_Capteur: 4, nom_Capteur: 'BME680', emplacement: 'Garage' },
+                { num_Capteur: 5, nom_Capteur: 'SHT31', emplacement: 'Chambre' }
+            ],
+            mesure: [
+                { id_mesure: 14, num_Capteur: 1, num_Mesure: 1, date_Mesure: '2026-12-09 14:00', val_Mesure: 21.5 },
+                { id_mesure: 27, num_Capteur: 1, num_Mesure: 2, date_Mesure: '2026-12-09 14:05', val_Mesure: 1013.0 },
+                { id_mesure: 42, num_Capteur: 2, num_Mesure: 1, date_Mesure: '2026-12-09 14:10', val_Mesure: 18.0 },
+                { id_mesure: 68, num_Capteur: 3, num_Mesure: 1, date_Mesure: '2026-12-09 14:15', val_Mesure: 25.4 },
+                { id_mesure: 79, num_Capteur: 2, num_Mesure: 3, date_Mesure: '2026-12-09 14:20', val_Mesure: 54.0 },
+                { id_mesure: 84, num_Capteur: 4, num_Mesure: 1, date_Mesure: '2026-12-09 14:25', val_Mesure: 16.2 }
+            ],
+            mesurandes: [
+                { num_Mesure: 1, lib_Mesure: 'Temperature', unite_Mesurandes: '°C' },
+                { num_Mesure: 2, lib_Mesure: 'Pression', unite_Mesurandes: 'hPa' },
+                { num_Mesure: 3, lib_Mesure: 'Humidite', unite_Mesurandes: '%' }
+            ]
+        };
+
         const SCHEMA = [
             {
                 name: 'capteurs', cls: 'c-cap', color: 'var(--sky)',
                 keys: [['PK: num_Capteur', '']],
                 meta: 'num_Capteur (INT), nom_Capteur (VARCHAR), emplacement (VARCHAR)',
                 cols: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                rows: [[1, "'BMP280'", "'Salon'"], [2, "'DHT22'", "'Cuisine'"], [3, "'DS18B20'", "'Bureau'"], [4, "'BME680'", "'Garage'"]]
+                rows: DB_ROWS.capteurs.slice(0, 4).map(r => [r.num_Capteur, `'${r.nom_Capteur}'`, `'${r.emplacement}'`])
             },
             {
                 name: 'mesure', cls: 'c-mes', color: 'var(--ok)',
                 keys: [['PK: id_mesure', ''], ['FK: num_Capteur, num_Mesure', 'fk']],
                 meta: 'id_mesure (INT), num_Capteur (INT), num_Mesure (INT), date_Mesure (DATETIME), val_Mesure (FLOAT)',
                 cols: ['id_mesure', 'num_Capteur', 'num_Mesure', 'date_Mesure', 'val_Mesure'],
-                rows: [[14, 1, 1, '2026-12-09 14:00', 21.5], [27, 1, 2, '2026-12-09 14:05', 1013.0], [42, 2, 1, '2026-12-09 14:10', 18.0], [68, 3, 1, '2026-12-09 14:15', 25.4]]
+                rows: DB_ROWS.mesure.slice(0, 4).map(r => [r.id_mesure, r.num_Capteur, r.num_Mesure, r.date_Mesure, r.val_Mesure])
             },
             {
                 name: 'mesurandes', cls: 'c-mnd', color: 'var(--warn)',
                 keys: [['PK: num_Mesure', '']],
                 meta: 'num_Mesure (INT), lib_Mesure (VARCHAR), unite_Mesurandes (VARCHAR)',
                 cols: ['num_Mesure', 'lib_Mesure', 'unite_Mesurandes'],
-                rows: [[1, "'Temperature'", "'°C'"], [2, "'Pression'", "'hPa'"], [3, "'Humidite'", "'%'"]]
+                rows: DB_ROWS.mesurandes.map(r => [r.num_Mesure, `'${r.lib_Mesure}'`, `'${r.unite_Mesurandes}'`])
             }
         ];
 
@@ -481,7 +584,7 @@
             'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'
         ]);
         let cur = null, lastPrompt = '', solved = false, lastApiCall = 0;
-        let stats = { ok: 0, tot: 0, streak: 0 };
+        let stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 };
 
         function applyTheme(id) {
             const safeId = VALID_THEMES.has(id) ? id : 'nuit-ardoise';
@@ -499,6 +602,9 @@
                 stats.ok = Math.max(0, Math.min(99999, Number(s.ok) || 0));
                 stats.tot = Math.max(stats.ok, Math.min(99999, Number(s.tot) || 0));
                 stats.streak = Math.max(0, Math.min(9999, Number(s.streak) || 0));
+                stats.xp = Math.max(0, Math.min(999999, Number(s.xp) || 0));
+                stats.mcdDone = Math.max(0, Math.min(9999, Number(s.mcdDone) || 0));
+                stats.ddlDone = Math.max(0, Math.min(9999, Number(s.ddlDone) || 0));
             } catch (_) {}
             updateHeader();
         }
@@ -506,14 +612,40 @@
         function updateHeader() {
             $('scoreDisp').textContent = `${stats.ok} / ${stats.tot}`;
             $('streakDisp').textContent = `${stats.streak} 🔥`;
+            $('xpDisp').textContent = `${stats.xp} XP`;
+            $('lvlDisp').textContent = String(Math.floor(stats.xp / 100) + 1);
             const hasKey = API_KEY_RX.test(sessionStorage.getItem(ST_API) || '');
             $('modePill').textContent = hasKey ? '✨ Mode IA Infini (Gemini)' : '⚡ Mode Local (35 gabarits)';
             $('modePill').classList.toggle('ai', hasKey);
+            renderBadges();
         }
 
         function saveStats() {
             try { localStorage.setItem(ST_STATS, JSON.stringify(stats)); } catch (_) {}
             updateHeader();
+        }
+
+        const BADGES = [
+            ['🌱 Première requête', () => stats.ok >= 1],
+            ['🔥 Série de 5', () => stats.streak >= 5],
+            ['📐 Architecte MCD', () => stats.mcdDone >= 1],
+            ['🗄️ Maître DDL (PK/FK)', () => stats.ddlDone >= 2]
+        ];
+
+        function renderBadges() {
+            const box = $('badgeList');
+            if (!box) return;
+            box.replaceChildren();
+            let count = 0;
+            BADGES.forEach(([label, fn]) => {
+                const ok = fn();
+                if (ok) count++;
+                const span = document.createElement('span');
+                span.className = `bdg ${ok ? 'unlocked' : ''}`;
+                span.textContent = ok ? label : `🔒 ${label.replace(/^[^\s]+\s/, '')}`;
+                box.appendChild(span);
+            });
+            $('badgeCount').textContent = `${count} / ${BADGES.length}`;
         }
 
         function buildLocal(diff, concept) {
@@ -626,8 +758,305 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
         }
 
         /* =====================================================================
-           5. VALIDATION SQL & DIAGNOSTIC
+           5. VALIDATION SQL, EXÉCUTION EN MÉMOIRE & DIAGNOSTIC
            ===================================================================== */
+        const COL_MAP = {
+            num_capteur: 'num_Capteur', nom_capteur: 'nom_Capteur', emplacement: 'emplacement',
+            id_mesure: 'id_mesure', num_mesure: 'num_Mesure', date_mesure: 'date_Mesure', val_mesure: 'val_Mesure',
+            lib_mesure: 'lib_Mesure', unite_mesurandes: 'unite_Mesurandes'
+        };
+
+        function resolveCol(expr) {
+            const clean = expr.trim().replace(/^["'`]|["'`]$/g, '');
+            const bare = clean.includes('.') ? clean.split('.').pop() : clean;
+            return COL_MAP[bare.toLowerCase()] || bare;
+        }
+
+        function parseLit(tok) {
+            const t = tok.trim();
+            const m = t.match(/^'(.*)'$/s) || t.match(/^"(.*)"$/s);
+            if (m) return m[1];
+            if (/^-?\d+(?:\.\d+)?$/.test(t)) return Number(t);
+            return t;
+        }
+
+        function cmpVal(a, b, op) {
+            if (typeof a === 'number' || typeof b === 'number') {
+                const na = Number(a), nb = Number(b);
+                if (!Number.isNaN(na) && !Number.isNaN(nb)) {
+                    if (op === '=') return na === nb;
+                    if (op === '!=' || op === '<>') return na !== nb;
+                    if (op === '>') return na > nb;
+                    if (op === '>=') return na >= nb;
+                    if (op === '<') return na < nb;
+                    if (op === '<=') return na <= nb;
+                }
+            }
+            const sa = String(a ?? ''), sb = String(b ?? '');
+            if (op === '=') return sa.toLowerCase() === sb.toLowerCase();
+            if (op === '!=' || op === '<>') return sa.toLowerCase() !== sb.toLowerCase();
+            if (op === '>') return sa > sb;
+            if (op === '>=') return sa >= sb;
+            if (op === '<') return sa < sb;
+            if (op === '<=') return sa <= sb;
+            return false;
+        }
+
+        function matchCond(row, cond) {
+            const c = cond.trim();
+            if (!c) return true;
+            let m = c.match(/^([a-zA-Z0-9_.]+)\s+BETWEEN\s+(.+?)\s+AND\s+(.+)$/i);
+            if (m) {
+                const v = Number(row[resolveCol(m[1])]), lo = Number(parseLit(m[2])), hi = Number(parseLit(m[3]));
+                return !Number.isNaN(v) && v >= lo && v <= hi;
+            }
+            m = c.match(/^([a-zA-Z0-9_.]+)\s+IN\s*\((.+)\)$/i);
+            if (m) {
+                const v = row[resolveCol(m[1])];
+                return m[2].split(',').some(item => cmpVal(v, parseLit(item), '='));
+            }
+            m = c.match(/^([a-zA-Z0-9_.]+)\s+LIKE\s+(['"].*?['"])$/i);
+            if (m) {
+                const v = String(row[resolveCol(m[1])] ?? '').toLowerCase();
+                const pat = String(parseLit(m[2])).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+                return new RegExp(`^${pat}$`).test(v);
+            }
+            m = c.match(/^([a-zA-Z0-9_.]+)\s*(!=|<>|>=|<=|=|>|<)\s*(.+)$/);
+            if (m) return cmpVal(row[resolveCol(m[1])], parseLit(m[3]), m[2]);
+            return true;
+        }
+
+        function matchWhere(row, whereClause) {
+            if (!whereClause) return true;
+            const orParts = whereClause.split(/\s+OR\s+/i);
+            return orParts.some(orPart => orPart.split(/\s+AND\s+/i).every(cond => matchCond(row, cond)));
+        }
+
+        function applyOrderLimit(rows, orderClause, limitClause) {
+            let out = [...rows];
+            if (orderClause) {
+                const m = orderClause.trim().match(/^([a-zA-Z0-9_.]+)(?:\s+(ASC|DESC))?$/i);
+                if (m) {
+                    const col = resolveCol(m[1]), desc = (m[2] || 'ASC').toUpperCase() === 'DESC';
+                    out.sort((a, b) => {
+                        const va = a[col], vb = b[col];
+                        let d = (typeof va === 'number' && typeof vb === 'number')
+                            ? va - vb : String(va ?? '').localeCompare(String(vb ?? ''), 'fr');
+                        return desc ? -d : d;
+                    });
+                }
+            }
+            if (limitClause) {
+                const n = parseInt(limitClause.trim(), 10);
+                if (!Number.isNaN(n) && n >= 0) out = out.slice(0, n);
+            }
+            return out;
+        }
+
+        function evalSelect(sql) {
+            const clean = sql.trim().replace(/;+\s*$/, '');
+            const m = clean.match(/^SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+(?:INNER\s+)?JOIN\s+([a-zA-Z0-9_]+)\s+ON\s+(.+?))?(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(.+?))?(?:\s+ORDER\s+BY\s+(.+?))?(?:\s+LIMIT\s+(\d+))?$/i);
+            if (!m) return null;
+            const [, distKw, selRaw, t1, t2, onRaw, whereRaw, grpRaw, ordRaw, limRaw] = m;
+            const base1 = DB_ROWS[t1.toLowerCase()];
+            if (!base1) return null;
+
+            let rows = base1.map(r => ({ ...r }));
+            if (t2) {
+                const base2 = DB_ROWS[t2.toLowerCase()];
+                if (!base2) return null;
+                const onMatch = onRaw?.match(/([a-zA-Z0-9_.]+)\s*=\s*([a-zA-Z0-9_.]+)/);
+                const k1 = onMatch ? resolveCol(onMatch[1]) : 'num_Capteur';
+                const k2 = onMatch ? resolveCol(onMatch[2]) : k1;
+                const joined = [];
+                for (const r1 of rows) {
+                    for (const r2 of base2) {
+                        if (r1[k1] !== undefined && r1[k1] === r2[k2]) joined.push({ ...r2, ...r1 });
+                    }
+                }
+                rows = joined;
+            }
+            if (whereRaw) rows = rows.filter(r => matchWhere(r, whereRaw));
+
+            const items = selRaw.split(',').map(s => s.trim());
+            const aggMatch = items.length === 1 && !grpRaw && items[0].match(/^(COUNT|AVG|MIN|MAX|SUM)\s*\(\s*(\*|[^\s)]+)\s*\)$/i);
+            if (aggMatch) {
+                const fn = aggMatch[1].toUpperCase(), arg = aggMatch[2];
+                let val = 0;
+                if (fn === 'COUNT') {
+                    val = arg === '*' ? rows.length : rows.filter(r => r[resolveCol(arg)] !== undefined && r[resolveCol(arg)] !== null).length;
+                } else {
+                    const nums = rows.map(r => Number(r[resolveCol(arg)])).filter(n => !Number.isNaN(n));
+                    if (!nums.length) val = 0;
+                    else if (fn === 'MIN') val = Math.min(...nums);
+                    else if (fn === 'MAX') val = Math.max(...nums);
+                    else {
+                        const sum = nums.reduce((a, b) => a + b, 0);
+                        val = fn === 'AVG' ? Math.round((sum / nums.length) * 100) / 100 : sum;
+                    }
+                }
+                return { kind: 'scalar', label: `${fn}(${arg})`, value: val, count: rows.length };
+            }
+
+            if (grpRaw) {
+                const gCol = resolveCol(grpRaw);
+                const groups = new Map();
+                for (const r of rows) {
+                    const key = r[gCol];
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key).push(r);
+                }
+                const outRows = [];
+                for (const [gVal, grpRows] of groups.entries()) {
+                    const obj = {};
+                    for (const it of items) {
+                        const am = it.match(/^(COUNT|AVG|MIN|MAX|SUM)\s*\(\s*(\*|[^\s)]+)\s*\)$/i);
+                        if (am) {
+                            const fn = am[1].toUpperCase(), arg = am[2];
+                            if (fn === 'COUNT') obj[it] = grpRows.length;
+                            else {
+                                const nums = grpRows.map(x => Number(x[resolveCol(arg)])).filter(n => !Number.isNaN(n));
+                                const sum = nums.reduce((a, b) => a + b, 0);
+                                obj[it] = fn === 'AVG' ? Math.round((sum / (nums.length || 1)) * 100) / 100 : (fn === 'MIN' ? Math.min(...nums) : (fn === 'MAX' ? Math.max(...nums) : sum));
+                            }
+                        } else {
+                            const c = resolveCol(it);
+                            obj[c] = gVal;
+                        }
+                    }
+                    outRows.push(obj);
+                }
+                const finalRows = applyOrderLimit(outRows, ordRaw, limRaw);
+                const cols = finalRows.length ? Object.keys(finalRows[0]) : items.map(it => it.match(/^(COUNT|AVG|MIN|MAX|SUM)\s*\(/i) ? it : resolveCol(it));
+                return { kind: 'table', cols, rows: finalRows };
+            }
+
+            rows = applyOrderLimit(rows, ordRaw, limRaw);
+            const cols = items.length === 1 && items[0] === '*' ? Object.keys(rows[0] || base1[0] || {}) : items.map(resolveCol);
+            let outRows = rows.map(r => {
+                const obj = {};
+                cols.forEach(c => { obj[c] = r[c] ?? null; });
+                return obj;
+            });
+            if (distKw) {
+                const seen = new Set();
+                outRows = outRows.filter(r => { const k = JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; });
+            }
+            return { kind: 'table', cols, rows: outRows };
+        }
+
+        function evalDML(sql) {
+            const clean = sql.trim().replace(/;+\s*$/, '');
+            let m = clean.match(/^INSERT\s+INTO\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)$/i);
+            if (m) {
+                const t = m[1].toLowerCase();
+                if (!DB_ROWS[t]) return null;
+                const copy = DB_ROWS[t].map(r => ({ ...r }));
+                const cols = m[2].split(',').map(resolveCol);
+                const vals = m[3].split(',').map(parseLit);
+                const newRow = {};
+                cols.forEach((c, i) => { newRow[c] = vals[i] ?? null; });
+                copy.push(newRow);
+                return { kind: 'dml', summary: `1 ligne ajoutée dans \`${t}\` (simulation en mémoire).`, cols: Object.keys(copy[0]), rows: copy.slice(-4) };
+            }
+            m = clean.match(/^UPDATE\s+([a-zA-Z0-9_]+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/i);
+            if (m) {
+                const t = m[1].toLowerCase();
+                if (!DB_ROWS[t]) return null;
+                const copy = DB_ROWS[t].map(r => ({ ...r }));
+                const sets = m[2].split(',').map(p => { const [k, v] = p.split('='); return [resolveCol(k), parseLit(v)]; });
+                let touched = 0;
+                copy.forEach(r => {
+                    if (!m[3] || matchWhere(r, m[3])) { sets.forEach(([k, v]) => { r[k] = v; }); touched++; }
+                });
+                return { kind: 'dml', summary: `${touched} ligne(s) mise(s) à jour dans \`${t}\` (simulation en mémoire).`, cols: Object.keys(copy[0]), rows: copy };
+            }
+            m = clean.match(/^DELETE\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+(.+))?$/i);
+            if (m) {
+                const t = m[1].toLowerCase();
+                if (!DB_ROWS[t]) return null;
+                const before = DB_ROWS[t].length;
+                const copy = DB_ROWS[t].filter(r => m[2] ? !matchWhere(r, m[2]) : false);
+                return { kind: 'dml', summary: `${before - copy.length} ligne(s) supprimée(s) de \`${t}\` (simulation en mémoire).`, cols: copy.length ? Object.keys(copy[0]) : Object.keys(DB_ROWS[t][0]), rows: copy };
+            }
+            return null;
+        }
+
+        function evaluateSQL(sql) {
+            return /^\s*SELECT\b/i.test(sql) ? evalSelect(sql) : evalDML(sql);
+        }
+
+        function renderExpectedResult(container, sql) {
+            const exec = evaluateSQL(sql);
+            const box = document.createElement('div');
+            box.className = 'res-box';
+
+            const head = document.createElement('div');
+            head.className = 'res-head';
+            const title = document.createElement('span');
+            title.textContent = '📊 Résultat attendu sur la base';
+            const badge = document.createElement('span');
+            badge.className = 'pill';
+            badge.textContent = exec?.kind === 'table' ? `${exec.rows.length} ligne(s)` : (exec?.kind === 'scalar' ? 'Valeur agrégée' : 'Simulation');
+            head.append(title, badge);
+            box.appendChild(head);
+
+            if (!exec) {
+                const p = document.createElement('p');
+                p.className = 'res-note';
+                p.textContent = 'Aperçu non disponible pour cette variante avancée ; reportez-vous à la requête de référence ci-dessus.';
+                box.appendChild(p);
+                container.appendChild(box);
+                return;
+            }
+
+            if (exec.kind === 'scalar') {
+                const note = document.createElement('p');
+                note.className = 'res-note';
+                note.textContent = `${exec.label} calculé sur ${exec.count} ligne(s) correspondante(s) :`;
+                const pill = document.createElement('span');
+                pill.className = 'scalar-pill';
+                pill.textContent = String(exec.value);
+                box.append(note, pill);
+                container.appendChild(box);
+                return;
+            }
+
+            if (exec.summary) {
+                const sum = document.createElement('p');
+                sum.className = 'res-note';
+                renderRichText(sum, exec.summary);
+                box.appendChild(sum);
+            }
+
+            const wrap = document.createElement('div');
+            wrap.className = 'tbl-wrap';
+            const tbl = document.createElement('table');
+            const hr = tbl.createTHead().insertRow();
+            exec.cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr.appendChild(th); });
+            const tbody = tbl.createTBody();
+            if (!exec.rows.length) {
+                const tr = tbody.insertRow();
+                const td = tr.insertCell();
+                td.colSpan = Math.max(1, exec.cols.length);
+                td.style.color = 'var(--tx2)';
+                td.textContent = 'Aucune ligne retournée';
+            } else {
+                exec.rows.forEach(r => {
+                    const tr = tbody.insertRow();
+                    exec.cols.forEach(c => {
+                        const td = tr.insertCell();
+                        const v = r[c];
+                        td.textContent = v === null || v === undefined ? 'NULL' : String(v);
+                        if (typeof v === 'number') td.style.color = 'var(--warn)';
+                    });
+                });
+            }
+            wrap.appendChild(tbl);
+            box.appendChild(wrap);
+            container.appendChild(box);
+        }
+
         function normSQL(raw) {
             const lits = [];
             let s = raw.trim().replace(/;+\s*$/, '').replace(/(['"])((?:\\.|(?!\1).)*)\1/g, (_, __, b) => {
@@ -650,8 +1079,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
             if (/\bjoin\b/.test(l) && !/\bon\b/.test(l)) return 'Une jointure `JOIN` nécessite une condition `ON` reliant les clés.';
             return 'Vérifie l\'orthographe exacte des colonnes, les opérateurs et les guillemets simples.';
         }
-
-        function showFeedback(type, title, msg, sqlText) {
+        function showFeedback(type, title, msg, sqlText, showResult = false) {
             const box = $('fbBox');
             box.replaceChildren();
             box.className = `fb ${type}`;
@@ -669,6 +1097,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
                 renderHighlightedSQL(pre, sqlText);
                 box.appendChild(pre);
             }
+            if (showResult && sqlText) renderExpectedResult(box, sqlText);
             box.classList.remove('hidden');
         }
 
@@ -677,10 +1106,10 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
             if (!raw.trim()) return showFeedback('ko', 'Éditeur vide', 'Saisis une requête SQL avant de valider.');
             const ok = [cur.solution, ...(cur.alts || [])].map(normSQL).includes(normSQL(raw));
             if (ok) {
-                if (!solved) { solved = true; stats.ok++; stats.tot++; stats.streak++; saveStats(); }
+                if (!solved) { solved = true; stats.ok++; stats.tot++; stats.streak++; stats.xp += 15; saveStats(); }
                 $('statusLbl').textContent = '✓ Validée';
                 $('statusLbl').style.color = 'var(--ok)';
-                showFeedback('ok', '✅ Requête exacte !', 'Bien joué, la syntaxe et la logique sont conformes.', cur.solution);
+                showFeedback('ok', '✅ Requête exacte ! (+15 XP)', 'Bien joué, la syntaxe et la logique sont conformes.', raw.trim(), true);
             } else {
                 stats.tot++; stats.streak = 0; saveStats();
                 $('statusLbl').textContent = '✗ Incorrecte';
@@ -690,7 +1119,476 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
         }
 
         /* =====================================================================
-           6. INITIALISATION & ÉCOUTEURS D'ÉVÉNEMENTS
+           6. MODULE MODÉLISATION MCD -> MLD -> SQL (DDL) AVEC DIAGRAMME SVG
+           ===================================================================== */
+        const SCENARIOS = [
+            {
+                id: 'biblio', title: 'Bibliothèque Municipale',
+                brief: 'Un `ADHERENT` (identifié par `id_adherent`, avec `nom` et `email`) peut emprunter zéro ou plusieurs `LIVRE`s (`isbn`, `titre`, `annee`). Chaque `LIVRE` est écrit par un et un seul `AUTEUR` (`id_auteur`, `nom_auteur`). Un livre peut être emprunté par plusieurs adhérents au fil du temps avec une `date_emprunt`.',
+                mcd: {
+                    entities: [
+                        { name: 'ADHERENT', x: 18, y: 20, w: 145, attrs: ['id_adherent', 'nom', 'email'], pk: 'id_adherent' },
+                        { name: 'LIVRE', x: 255, y: 20, w: 145, attrs: ['isbn', 'titre', 'annee'], pk: 'isbn' },
+                        { name: 'AUTEUR', x: 485, y: 20, w: 145, attrs: ['id_auteur', 'nom_auteur'], pk: 'id_auteur' }
+                    ],
+                    assocs: [
+                        { name: 'EMPRUNTER', cx: 208, cy: 132, attr: 'date_emprunt', left: { ent: 0, card: '0,N' }, right: { ent: 1, card: '0,N' } },
+                        { name: 'ECRIRE', cx: 440, cy: 132, attr: '', left: { ent: 1, card: '1,1' }, right: { ent: 2, card: '1,N' } }
+                    ]
+                },
+                questions: [
+                    { q: 'Quelle est la cardinalité du côté de `LIVRE` dans l\'association `ECRIRE` (un livre a un seul auteur) ?', opts: ['1,1', '0,N', '1,N'], ans: '1,1' },
+                    { q: 'Quelle table reçoit la clé étrangère `#id_auteur` lors du passage au MLD ?', opts: ['LIVRE', 'AUTEUR', 'Une table ECRIRE'], ans: 'LIVRE' },
+                    { q: 'L\'association `EMPRUNTER` étant de type `(0,N) — (0,N)`, que devient-elle dans le MLD ?', opts: ['Une table associative EMPRUNTER(#id_adherent, #isbn, date_emprunt)', 'Une colonne dans ADHERENT', 'Elle disparaît'], ans: 'Une table associative EMPRUNTER(#id_adherent, #isbn, date_emprunt)' }
+                ],
+                mld: [
+                    { tbl: 'AUTEUR', cols: [{ n: 'id_auteur', k: 'pk' }, { n: 'nom_auteur' }] },
+                    { tbl: 'LIVRE', cols: [{ n: 'isbn', k: 'pk' }, { n: 'titre' }, { n: 'annee' }, { n: '#id_auteur', k: 'fk' }] },
+                    { tbl: 'ADHERENT', cols: [{ n: 'id_adherent', k: 'pk' }, { n: 'nom' }, { n: 'email' }] },
+                    { tbl: 'EMPRUNTER', cols: [{ n: '#id_adherent', k: 'pkfk' }, { n: '#isbn', k: 'pkfk' }, { n: 'date_emprunt' }] }
+                ],
+                ddlTask: 'Écris la requête `CREATE TABLE LIVRE` avec `isbn VARCHAR(20)` en clé primaire, `titre VARCHAR(100) NOT NULL`, `annee INT` et `id_auteur INT` en clé étrangère référençant `AUTEUR(id_auteur)`.',
+                ddlTarget: {
+                    table: 'livre', pk: ['isbn'],
+                    cols: ['isbn', 'titre', 'annee', 'id_auteur'],
+                    fks: [{ col: 'id_auteur', refTable: 'auteur', refCol: 'id_auteur' }]
+                },
+                ddlSolution: 'CREATE TABLE LIVRE (\n  isbn VARCHAR(20) PRIMARY KEY,\n  titre VARCHAR(100) NOT NULL,\n  annee INT,\n  id_auteur INT,\n  FOREIGN KEY (id_auteur) REFERENCES AUTEUR(id_auteur)\n);'
+            },
+            {
+                id: 'veto', title: 'Clinique Vétérinaire',
+                brief: 'Un `PROPRIETAIRE` (`id_prop`, `nom`, `tel`) possède au moins un `ANIMAL` (`id_animal`, `nom_animal`, `espece`). Chaque `ANIMAL` appartient obligatoirement à un seul `PROPRIETAIRE`. Un `VETERINAIRE` (`id_veto`, `specialite`) réalise des `CONSULTATION`s (`id_consult`, `date_consult`, `diagnostic`) pour un animal donné.',
+                mcd: {
+                    entities: [
+                        { name: 'PROPRIETAIRE', x: 18, y: 20, w: 150, attrs: ['id_prop', 'nom', 'tel'], pk: 'id_prop' },
+                        { name: 'ANIMAL', x: 255, y: 20, w: 145, attrs: ['id_animal', 'nom_animal', 'espece'], pk: 'id_animal' },
+                        { name: 'CONSULTATION', x: 480, y: 20, w: 155, attrs: ['id_consult', 'date_consult', 'diagnostic'], pk: 'id_consult' }
+                    ],
+                    assocs: [
+                        { name: 'POSSEDER', cx: 210, cy: 132, attr: '', left: { ent: 0, card: '1,N' }, right: { ent: 1, card: '1,1' } },
+                        { name: 'CONCERNER', cx: 440, cy: 132, attr: '', left: { ent: 1, card: '0,N' }, right: { ent: 2, card: '1,1' } }
+                    ]
+                },
+                questions: [
+                    { q: 'Quelle est la cardinalité du côté de `ANIMAL` dans `POSSEDER` (un animal a un unique propriétaire) ?', opts: ['1,1', '0,N', '1,N'], ans: '1,1' },
+                    { q: 'Où migre la clé primaire `id_prop` lors du passage au MLD ?', opts: ['Dans ANIMAL en tant que #id_prop', 'Dans CONSULTATION', 'Dans PROPRIETAIRE uniquement'], ans: 'Dans ANIMAL en tant que #id_prop' },
+                    { q: 'Dans la relation `(0,N) — (1,1)` entre `ANIMAL` et `CONSULTATION`, quelle table porte `#id_animal` ?', opts: ['CONSULTATION', 'ANIMAL', 'Une table intermédiaire'], ans: 'CONSULTATION' }
+                ],
+                mld: [
+                    { tbl: 'PROPRIETAIRE', cols: [{ n: 'id_prop', k: 'pk' }, { n: 'nom' }, { n: 'tel' }] },
+                    { tbl: 'ANIMAL', cols: [{ n: 'id_animal', k: 'pk' }, { n: 'nom_animal' }, { n: 'espece' }, { n: '#id_prop', k: 'fk' }] },
+                    { tbl: 'CONSULTATION', cols: [{ n: 'id_consult', k: 'pk' }, { n: 'date_consult' }, { n: 'diagnostic' }, { n: '#id_animal', k: 'fk' }] }
+                ],
+                ddlTask: 'Écris la requête `CREATE TABLE ANIMAL` avec `id_animal INT` en clé primaire, `nom_animal VARCHAR(60) NOT NULL`, `espece VARCHAR(40)` et `id_prop INT` en clé étrangère vers `PROPRIETAIRE(id_prop)`.',
+                ddlTarget: {
+                    table: 'animal', pk: ['id_animal'],
+                    cols: ['id_animal', 'nom_animal', 'espece', 'id_prop'],
+                    fks: [{ col: 'id_prop', refTable: 'proprietaire', refCol: 'id_prop' }]
+                },
+                ddlSolution: 'CREATE TABLE ANIMAL (\n  id_animal INT PRIMARY KEY,\n  nom_animal VARCHAR(60) NOT NULL,\n  espece VARCHAR(40),\n  id_prop INT,\n  FOREIGN KEY (id_prop) REFERENCES PROPRIETAIRE(id_prop)\n);'
+            },
+            {
+                id: 'shop', title: 'Boutique E-Commerce',
+                brief: 'Un `CLIENT` (`id_client`, `nom`, `ville`) passe zéro ou plusieurs `COMMANDE`s (`id_cmd`, `date_cmd`, `statut`). Une `COMMANDE` appartient à un seul `CLIENT` et contient plusieurs `PRODUIT`s (`id_prod`, `libelle`, `prix`) avec une `quantite` commandée.',
+                mcd: {
+                    entities: [
+                        { name: 'CLIENT', x: 18, y: 20, w: 145, attrs: ['id_client', 'nom', 'ville'], pk: 'id_client' },
+                        { name: 'COMMANDE', x: 255, y: 20, w: 145, attrs: ['id_cmd', 'date_cmd', 'statut'], pk: 'id_cmd' },
+                        { name: 'PRODUIT', x: 485, y: 20, w: 145, attrs: ['id_prod', 'libelle', 'prix'], pk: 'id_prod' }
+                    ],
+                    assocs: [
+                        { name: 'PASSER', cx: 208, cy: 132, attr: '', left: { ent: 0, card: '0,N' }, right: { ent: 1, card: '1,1' } },
+                        { name: 'CONTENIR', cx: 440, cy: 132, attr: 'quantite', left: { ent: 1, card: '1,N' }, right: { ent: 2, card: '0,N' } }
+                    ]
+                },
+                questions: [
+                    { q: 'Quelle table reçoit la clé étrangère `#id_client` ?', opts: ['COMMANDE', 'CLIENT', 'PRODUIT'], ans: 'COMMANDE' },
+                    { q: 'Que produit l\'association `CONTENIR` `(1,N) — (0,N)` portant l\'attribut `quantite` ?', opts: ['Une table associative CONTENIR(#id_cmd, #id_prod, quantite)', 'Une colonne quantite dans PRODUIT', 'Une colonne id_prod dans CLIENT'], ans: 'Une table associative CONTENIR(#id_cmd, #id_prod, quantite)' },
+                    { q: 'Quelle est la clé primaire de la table associative `CONTENIR` ?', opts: ['La paire composée (#id_cmd, #id_prod)', 'Uniquement quantite', 'Uniquement id_prod'], ans: 'La paire composée (#id_cmd, #id_prod)' }
+                ],
+                mld: [
+                    { tbl: 'CLIENT', cols: [{ n: 'id_client', k: 'pk' }, { n: 'nom' }, { n: 'ville' }] },
+                    { tbl: 'COMMANDE', cols: [{ n: 'id_cmd', k: 'pk' }, { n: 'date_cmd' }, { n: 'statut' }, { n: '#id_client', k: 'fk' }] },
+                    { tbl: 'PRODUIT', cols: [{ n: 'id_prod', k: 'pk' }, { n: 'libelle' }, { n: 'prix' }] },
+                    { tbl: 'CONTENIR', cols: [{ n: '#id_cmd', k: 'pkfk' }, { n: '#id_prod', k: 'pkfk' }, { n: 'quantite' }] }
+                ],
+                ddlTask: 'Écris la requête `CREATE TABLE CONTENIR` avec `id_cmd INT`, `id_prod INT`, `quantite INT NOT NULL`, la clé primaire composée `PRIMARY KEY (id_cmd, id_prod)` et les deux clés étrangères vers `COMMANDE(id_cmd)` et `PRODUIT(id_prod)`.',
+                ddlTarget: {
+                    table: 'contenir', pk: ['id_cmd', 'id_prod'],
+                    cols: ['id_cmd', 'id_prod', 'quantite'],
+                    fks: [
+                        { col: 'id_cmd', refTable: 'commande', refCol: 'id_cmd' },
+                        { col: 'id_prod', refTable: 'produit', refCol: 'id_prod' }
+                    ]
+                },
+                ddlSolution: 'CREATE TABLE CONTENIR (\n  id_cmd INT,\n  id_prod INT,\n  quantite INT NOT NULL,\n  PRIMARY KEY (id_cmd, id_prod),\n  FOREIGN KEY (id_cmd) REFERENCES COMMANDE(id_cmd),\n  FOREIGN KEY (id_prod) REFERENCES PRODUIT(id_prod)\n);'
+            },
+            {
+                id: 'sport', title: 'Club Sportif',
+                brief: 'Un `ENTRAINEUR` (`id_coach`, `nom_coach`, `diplome`) encadre plusieurs `EQUIPE`s (`id_equipe`, `nom_equipe`, `categorie`). Chaque `EQUIPE` n\'a qu\'un seul `ENTRAINEUR`. Un `JOUEUR` (`id_joueur`, `prenom`, `poste`) appartient à une seule `EQUIPE`.',
+                mcd: {
+                    entities: [
+                        { name: 'ENTRAINEUR', x: 18, y: 20, w: 145, attrs: ['id_coach', 'nom_coach', 'diplome'], pk: 'id_coach' },
+                        { name: 'EQUIPE', x: 255, y: 20, w: 145, attrs: ['id_equipe', 'nom_equipe', 'categorie'], pk: 'id_equipe' },
+                        { name: 'JOUEUR', x: 485, y: 20, w: 145, attrs: ['id_joueur', 'prenom', 'poste'], pk: 'id_joueur' }
+                    ],
+                    assocs: [
+                        { name: 'ENCADRER', cx: 208, cy: 132, attr: '', left: { ent: 0, card: '1,N' }, right: { ent: 1, card: '1,1' } },
+                        { name: 'INTEGRER', cx: 440, cy: 132, attr: '', left: { ent: 1, card: '1,N' }, right: { ent: 2, card: '1,1' } }
+                    ]
+                },
+                questions: [
+                    { q: 'Quelles clés étrangères contiendra la table `EQUIPE` ?', opts: ['Uniquement #id_coach', '#id_coach et #id_joueur', 'Aucune clé étrangère'], ans: 'Uniquement #id_coach' },
+                    { q: 'Dans quelle table se place `#id_equipe` ?', opts: ['JOUEUR', 'ENTRAINEUR', 'EQUIPE'], ans: 'JOUEUR' },
+                    { q: 'Combien de tables obtient-on au final dans le MLD ?', opts: ['3 tables', '5 tables', '4 tables'], ans: '3 tables' }
+                ],
+                mld: [
+                    { tbl: 'ENTRAINEUR', cols: [{ n: 'id_coach', k: 'pk' }, { n: 'nom_coach' }, { n: 'diplome' }] },
+                    { tbl: 'EQUIPE', cols: [{ n: 'id_equipe', k: 'pk' }, { n: 'nom_equipe' }, { n: 'categorie' }, { n: '#id_coach', k: 'fk' }] },
+                    { tbl: 'JOUEUR', cols: [{ n: 'id_joueur', k: 'pk' }, { n: 'prenom' }, { n: 'poste' }, { n: '#id_equipe', k: 'fk' }] }
+                ],
+                ddlTask: 'Écris la requête `CREATE TABLE EQUIPE` avec `id_equipe INT` en clé primaire, `nom_equipe VARCHAR(80) NOT NULL`, `categorie VARCHAR(30)` et `id_coach INT` en clé étrangère vers `ENTRAINEUR(id_coach)`.',
+                ddlTarget: {
+                    table: 'equipe', pk: ['id_equipe'],
+                    cols: ['id_equipe', 'nom_equipe', 'categorie', 'id_coach'],
+                    fks: [{ col: 'id_coach', refTable: 'entraineur', refCol: 'id_coach' }]
+                },
+                ddlSolution: 'CREATE TABLE EQUIPE (\n  id_equipe INT PRIMARY KEY,\n  nom_equipe VARCHAR(80) NOT NULL,\n  categorie VARCHAR(30),\n  id_coach INT,\n  FOREIGN KEY (id_coach) REFERENCES ENTRAINEUR(id_coach)\n);'
+            }
+        ];
+
+        let mState = { idx: 0, step: 1, answers: {}, mcdValidated: false, ddlDone: false };
+
+        function svgEl(tag, attrs = {}) {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+            return el;
+        }
+
+        function renderMCDSVG(sc) {
+            const box = $('mcdSvgBox');
+            box.replaceChildren();
+            const svg = svgEl('svg', { viewBox: '0 0 650 185', role: 'img', 'aria-label': `Diagramme MCD ${sc.title}` });
+            const ents = sc.mcd.entities;
+
+            // Associations et liens avec cardinalités
+            sc.mcd.assocs.forEach(a => {
+                const eL = ents[a.left.ent], eR = ents[a.right.ent];
+                const x1 = eL.x + eL.w / 2, y1 = eL.y + 84;
+                const x2 = eR.x + eR.w / 2, y2 = eR.y + 84;
+                svg.appendChild(svgEl('line', { x1, y1, x2: a.cx, y2: a.cy, stroke: 'var(--bd-hi)', 'stroke-width': 2 }));
+                svg.appendChild(svgEl('line', { x1: a.cx, y1: a.cy, x2, y2, stroke: 'var(--bd-hi)', 'stroke-width': 2 }));
+
+                const tL = svgEl('text', { x: (x1 + a.cx) / 2 - 14, y: (y1 + a.cy) / 2 + 4, fill: 'var(--warn)', 'font-size': 11, 'font-family': 'var(--mono)', 'font-weight': 700 });
+                tL.textContent = `(${a.left.card})`;
+                const tR = svgEl('text', { x: (x2 + a.cx) / 2 + 6, y: (y2 + a.cy) / 2 + 4, fill: 'var(--warn)', 'font-size': 11, 'font-family': 'var(--mono)', 'font-weight': 700 });
+                tR.textContent = `(${a.right.card})`;
+                svg.append(tL, tR);
+
+                svg.appendChild(svgEl('rect', { x: a.cx - 48, y: a.cy - 17, width: 96, height: 34, rx: 17, fill: 'var(--elev)', stroke: 'var(--ind)', 'stroke-width': 1.8 }));
+                const lbl = svgEl('text', { x: a.cx, y: a.cy + 4, 'text-anchor': 'middle', fill: 'var(--tx)', 'font-size': 10.5, 'font-family': 'var(--mono)', 'font-weight': 700 });
+                lbl.textContent = a.name;
+                svg.appendChild(lbl);
+
+                if (a.attr) {
+                    const sub = svgEl('text', { x: a.cx, y: a.cy + 30, 'text-anchor': 'middle', fill: 'var(--ok)', 'font-size': 10, 'font-family': 'var(--mono)' });
+                    sub.textContent = a.attr;
+                    svg.appendChild(sub);
+                }
+            });
+
+            // Entités (rectangles + entête + attributs soulignés pour PK)
+            ents.forEach(e => {
+                svg.appendChild(svgEl('rect', { x: e.x, y: e.y, width: e.w, height: 84, rx: 8, fill: 'var(--surface)', stroke: 'var(--sky)', 'stroke-width': 1.8 }));
+                svg.appendChild(svgEl('line', { x1: e.x, y1: e.y + 24, x2: e.x + e.w, y2: e.y + 24, stroke: 'var(--sky)', 'stroke-width': 1.2 }));
+                const head = svgEl('text', { x: e.x + e.w / 2, y: e.y + 16, 'text-anchor': 'middle', fill: 'var(--sky)', 'font-size': 11.5, 'font-family': 'var(--mono)', 'font-weight': 700 });
+                head.textContent = e.name;
+                svg.appendChild(head);
+
+                e.attrs.forEach((at, i) => {
+                    const t = svgEl('text', {
+                        x: e.x + 10, y: e.y + 41 + i * 16,
+                        fill: at === e.pk ? 'var(--warn)' : 'var(--tx)',
+                        'font-size': 11, 'font-family': 'var(--mono)',
+                        'font-weight': at === e.pk ? 700 : 400,
+                        'text-decoration': at === e.pk ? 'underline' : 'none'
+                    });
+                    t.textContent = at;
+                    svg.appendChild(t);
+                });
+            });
+
+            box.appendChild(svg);
+        }
+
+        function showModelFeedback(type, title, msg, sqlText = '', schemaCols = null) {
+            const box = $('mFbBox');
+            box.replaceChildren();
+            box.className = `fb ${type}`;
+            const strong = document.createElement('strong');
+            strong.style.color = type === 'ok' ? 'var(--ok)' : (type === 'ko' ? 'var(--ko)' : 'var(--sky)');
+            strong.textContent = title;
+            const p = document.createElement('p');
+            p.style.marginTop = '5px';
+            renderRichText(p, msg);
+            box.append(strong, p);
+
+            if (sqlText) {
+                const pre = document.createElement('pre');
+                pre.className = 'sol-pre mono';
+                renderHighlightedSQL(pre, sqlText);
+                box.appendChild(pre);
+            }
+            if (schemaCols) {
+                const wrap = document.createElement('div');
+                wrap.className = 'tbl-wrap';
+                wrap.style.marginTop = '10px';
+                const tbl = document.createElement('table');
+                const hr = tbl.createTHead().insertRow();
+                ['Colonne', 'Type', 'Contrainte'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                schemaCols.forEach(([c, t, k]) => {
+                    const tr = tb.insertRow();
+                    [c, t, k].forEach((v, idx) => {
+                        const td = tr.insertCell();
+                        td.textContent = v;
+                        if (idx === 2 && v.includes('PRIMARY')) td.style.color = 'var(--warn)';
+                        if (idx === 2 && v.includes('FOREIGN')) td.style.color = 'var(--ind)';
+                    });
+                });
+                wrap.appendChild(tbl);
+                box.appendChild(wrap);
+            }
+            box.classList.remove('hidden');
+        }
+
+        function validateDDL(raw, sc) {
+            const clean = raw.trim().replace(/\s+/g, ' ');
+            const m = clean.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s*\((.+)\)\s*;?$/i);
+            if (!m) return { ok: false, msg: 'Syntaxe attendue : `CREATE TABLE NOM_TABLE (colonnes, contraintes);`.' };
+            const tName = m[1].toLowerCase(), body = m[2];
+            if (tName !== sc.ddlTarget.table) return { ok: false, msg: `Nom de table attendu : \`${sc.ddlTarget.table.toUpperCase()}\` (reçu \`${m[1]}\`).` };
+
+            // Découpage des définitions séparées par virgule hors parenthèses
+            const defs = [];
+            let depth = 0, buf = '';
+            for (const ch of body) {
+                if (ch === '(') depth++;
+                else if (ch === ')') depth--;
+                if (ch === ',' && depth === 0) { defs.push(buf.trim()); buf = ''; }
+                else buf += ch;
+            }
+            if (buf.trim()) defs.push(buf.trim());
+
+            const foundCols = new Map();
+            const foundPK = new Set();
+            const foundFK = [];
+
+            for (const d of defs) {
+                let cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)$/i);
+                if (cm) {
+                    cm[1].split(',').forEach(c => foundPK.add(c.trim().toLowerCase()));
+                    continue;
+                }
+                cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+                if (cm) {
+                    foundFK.push({ col: cm[1].trim().toLowerCase(), refTable: cm[2].trim().toLowerCase(), refCol: cm[3].trim().toLowerCase() });
+                    continue;
+                }
+                const colMatch = d.match(/^([a-zA-Z0-9_]+)\s+([a-zA-Z]+(?:\s*\([^)]+\))?)(.*)$/i);
+                if (colMatch) {
+                    const cName = colMatch[1].toLowerCase();
+                    const cType = colMatch[2].toUpperCase();
+                    const rest = colMatch[3].toUpperCase();
+                    foundCols.set(cName, { type: cType, rest });
+                    if (/\bPRIMARY\s+KEY\b/.test(rest)) foundPK.add(cName);
+                    const inlineRef = rest.match(/REFERENCES\s+([A-Z0-9_]+)\s*\(([^)]+)\)/);
+                    if (inlineRef) foundFK.push({ col: cName, refTable: inlineRef[1].toLowerCase(), refCol: inlineRef[2].trim().toLowerCase() });
+                }
+            }
+
+            for (const reqCol of sc.ddlTarget.cols) {
+                if (!foundCols.has(reqCol)) return { ok: false, msg: `Il manque la colonne \`${reqCol}\` dans la définition de la table.` };
+            }
+            for (const pkCol of sc.ddlTarget.pk) {
+                if (!foundPK.has(pkCol)) return { ok: false, msg: `La clé primaire \`PRIMARY KEY\` sur \`${pkCol}\` est manquante ou incomplète.` };
+            }
+            if (foundPK.size !== sc.ddlTarget.pk.length) {
+                return { ok: false, msg: `Clé primaire attendue uniquement sur : \`${sc.ddlTarget.pk.join(', ')}\`.` };
+            }
+            for (const reqFk of sc.ddlTarget.fks) {
+                const match = foundFK.some(f => f.col === reqFk.col && f.refTable === reqFk.refTable && f.refCol === reqFk.refCol);
+                if (!match) return { ok: false, msg: `Clé étrangère manquante : \`FOREIGN KEY (${reqFk.col}) REFERENCES ${reqFk.refTable.toUpperCase()}(${reqFk.refCol})\`.` };
+            }
+
+            const summary = sc.ddlTarget.cols.map(c => {
+                const info = foundCols.get(c);
+                const tags = [];
+                if (foundPK.has(c)) tags.push('PRIMARY KEY');
+                if (sc.ddlTarget.fks.some(f => f.col === c)) tags.push('FOREIGN KEY');
+                if (info.rest.includes('NOT NULL')) tags.push('NOT NULL');
+                return [c, info.type, tags.join(' · ') || '—'];
+            });
+            return { ok: true, summary };
+        }
+
+        function renderModelStep() {
+            const sc = SCENARIOS[mState.idx];
+            $('mThemeTag').textContent = sc.title;
+            renderRichText($('mBrief'), sc.brief);
+            renderMCDSVG(sc);
+
+            ['st1', 'st2', 'st3'].forEach((id, i) => {
+                const el = $(id);
+                el.className = 'step-pill' + (mState.step === i + 1 ? ' active' : (mState.step > i + 1 ? ' done' : ''));
+            });
+
+            const box = $('mStepContainer');
+            box.replaceChildren();
+
+            if (mState.step === 1) {
+                sc.questions.forEach((item, qi) => {
+                    const card = document.createElement('div');
+                    card.className = 'card-q';
+                    const qTxt = document.createElement('div');
+                    qTxt.style.fontSize = '.88rem';
+                    renderRichText(qTxt, `${qi + 1}. ${item.q}`);
+                    const row = document.createElement('div');
+                    row.className = 'opt-row';
+                    item.opts.forEach(opt => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'opt-btn' + (mState.answers[qi] === opt ? ' sel' : '');
+                        btn.textContent = opt;
+                        btn.onclick = () => { mState.answers[qi] = opt; renderModelStep(); };
+                        row.appendChild(btn);
+                    });
+                    card.append(qTxt, row);
+                    box.appendChild(card);
+                });
+
+                const act = document.createElement('button');
+                act.type = 'button';
+                act.className = 'btn btn-ok';
+                act.textContent = 'Vérifier le MCD & passer au MLD →';
+                act.onclick = () => {
+                    if (Object.keys(mState.answers).length < sc.questions.length) {
+                        return showModelFeedback('ko', 'Questions incomplètes', 'Réponds aux 3 questions de cardinalités et clés avant de continuer.');
+                    }
+                    const allGood = sc.questions.every((it, idx) => mState.answers[idx] === it.ans);
+                    if (!allGood) {
+                        return showModelFeedback('ko', '❌ Erreur de modélisation', 'Relis les cardinalités sur le diagramme MCD : une entité côté `(1,1)` absorbe toujours la clé primaire de l\'entité en face (`#FK`), tandis qu\'une relation `(0,N) — (0,N)` crée une table associative.');
+                    }
+                    if (!mState.mcdValidated) {
+                        mState.mcdValidated = true;
+                        stats.mcdDone++; stats.xp += 20; saveStats();
+                    }
+                    mState.step = 2;
+                    showModelFeedback('ok', '✅ MCD validé ! (+20 XP)', 'Voici le Modèle Logique de Données (MLD) généré à partir de tes règles de passage.');
+                    renderModelStep();
+                };
+                box.appendChild(act);
+            } else if (mState.step === 2) {
+                const intro = document.createElement('p');
+                intro.style.cssText = 'font-size:.85rem;color:var(--tx2);margin-bottom:10px;';
+                renderRichText(intro, 'Observe la transformation des entités en tables relationnelles (`PK` soulignée en ambre, `#FK` en indigo) :');
+                box.appendChild(intro);
+
+                sc.mld.forEach(t => {
+                    const line = document.createElement('div');
+                    line.className = 'mld-line';
+                    const b = document.createElement('strong');
+                    b.style.color = 'var(--sky)';
+                    b.textContent = `${t.tbl} (`;
+                    line.appendChild(b);
+
+                    t.cols.forEach((c, idx) => {
+                        const sp = document.createElement('span');
+                        sp.textContent = c.n;
+                        if (c.k === 'pk') sp.className = 'pk-u';
+                        else if (c.k === 'fk') sp.className = 'fk-t';
+                        else if (c.k === 'pkfk') { sp.className = 'pk-u fk-t'; }
+                        line.appendChild(sp);
+                        if (idx < t.cols.length - 1) line.appendChild(document.createTextNode(', '));
+                    });
+                    line.appendChild(document.createTextNode(')'));
+                    box.appendChild(line);
+                });
+
+                const row = document.createElement('div');
+                row.className = 'row';
+                const back = document.createElement('button');
+                back.type = 'button'; back.className = 'btn'; back.textContent = '← Retour MCD';
+                back.onclick = () => { mState.step = 1; $('mFbBox').classList.add('hidden'); renderModelStep(); };
+                const next = document.createElement('button');
+                next.type = 'button'; next.className = 'btn btn-primary'; next.textContent = 'Passer à la création SQL (CREATE TABLE) →';
+                next.onclick = () => { mState.step = 3; $('mFbBox').classList.add('hidden'); renderModelStep(); };
+                row.append(back, next);
+                box.appendChild(row);
+            } else {
+                const task = document.createElement('div');
+                task.className = 'card-q';
+                renderRichText(task, sc.ddlTask);
+
+                const kwRow = document.createElement('div');
+                kwRow.className = 'kw-bar';
+                ['CREATE TABLE', 'INT', 'VARCHAR(60)', 'NOT NULL', 'PRIMARY KEY', 'FOREIGN KEY', 'REFERENCES'].forEach(k => {
+                    const kb = document.createElement('button');
+                    kb.type = 'button'; kb.className = 'kw'; kb.textContent = k;
+                    kb.onclick = () => { ddlEd.value += (ddlEd.value && !/\s$/.test(ddlEd.value) ? ' ' : '') + k + ' '; ddlEd.focus(); };
+                    kwRow.appendChild(kb);
+                });
+
+                const ddlEd = document.createElement('textarea');
+                ddlEd.maxLength = 700;
+                ddlEd.spellcheck = false;
+                ddlEd.placeholder = 'CREATE TABLE ... (\n  ...\n);';
+
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.style.marginTop = '10px';
+                const bCheck = document.createElement('button');
+                bCheck.type = 'button'; bCheck.className = 'btn btn-ok'; bCheck.textContent = 'Valider le CREATE TABLE';
+                bCheck.onclick = () => {
+                    const res = validateDDL(ddlEd.value, sc);
+                    if (!res.ok) return showModelFeedback('ko', '❌ Contrainte SQL incorrecte', res.msg);
+                    if (!mState.ddlDone) {
+                        mState.ddlDone = true;
+                        stats.ddlDone++; stats.xp += 35; saveStats();
+                    }
+                    showModelFeedback('ok', '🎉 Table créée avec succès ! (+35 XP)', 'Toutes les clés primaires et étrangères sont correctement définies.', ddlEd.value.trim(), res.summary);
+                };
+
+                const bSol = document.createElement('button');
+                bSol.type = 'button'; bSol.className = 'btn'; bSol.textContent = 'Afficher la solution DDL';
+                bSol.onclick = () => showModelFeedback('info', '📘 Script DDL de référence', 'Vérifie bien l\'ordre des colonnes et la syntaxe `FOREIGN KEY (...) REFERENCES ...(...)`.', sc.ddlSolution);
+
+                const bBack = document.createElement('button');
+                bBack.type = 'button'; bBack.className = 'btn'; bBack.textContent = '← Voir MLD';
+                bBack.onclick = () => { mState.step = 2; $('mFbBox').classList.add('hidden'); renderModelStep(); };
+
+                row.append(bCheck, bSol, bBack);
+                box.append(task, kwRow, ddlEd, row);
+            }
+        }
+
+        function loadScenario(index) {
+            mState = { idx: index % SCENARIOS.length, step: 1, answers: {}, mcdValidated: false, ddlDone: false };
+            $('scenarioSel').value = String(mState.idx);
+            $('mFbBox').classList.add('hidden');
+            renderModelStep();
+        }
+
+        function switchTab(mode) {
+            const isSql = mode === 'sql';
+            $('sqlView').classList.toggle('hidden', !isSql);
+            $('modelView').classList.toggle('hidden', isSql);
+            $('tabSqlBtn').classList.toggle('active', isSql);
+            $('tabModelBtn').classList.toggle('active', !isSql);
+        }
+
+        /* =====================================================================
+           7. INITIALISATION & ÉCOUTEURS D'ÉVÉNEMENTS
            ===================================================================== */
         const KWS = ['SELECT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'DESC', 'LIMIT', 'COUNT', 'AVG', 'INNER JOIN', 'ON', 'GROUP BY', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM'];
         KWS.forEach(k => {
@@ -706,8 +1604,20 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
             $('kwBar').appendChild(b);
         });
 
+        SCENARIOS.forEach((s, i) => {
+            const opt = document.createElement('option');
+            opt.value = String(i);
+            opt.textContent = `${i + 1}. ${s.title}`;
+            $('scenarioSel').appendChild(opt);
+        });
+
+        $('tabSqlBtn').onclick = () => switchTab('sql');
+        $('tabModelBtn').onclick = () => switchTab('model');
+        $('scenarioSel').onchange = (e) => loadScenario(Number(e.target.value) || 0);
+        $('nextScenarioBtn').onclick = () => loadScenario(mState.idx + 1);
+
         $('themeSel').onchange = (e) => applyTheme(e.target.value);
-        $('resetBtn').onclick = () => { stats = { ok: 0, tot: 0, streak: 0 }; saveStats(); };
+        $('resetBtn').onclick = () => { stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 }; saveStats(); };
         $('regenBtn').onclick = regenerate;
         $('diffSel').onchange = regenerate;
         $('conceptSel').onchange = regenerate;
@@ -738,6 +1648,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
 
         buildSchemaUI();
         loadState();
+        loadScenario(0);
         regenerate();
     })();
     </script>

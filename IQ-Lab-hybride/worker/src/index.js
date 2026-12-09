@@ -28,6 +28,8 @@ const CONCEPT_MAP = {
   "BETWEEN": "WHERE",
   "IN": "WHERE",
   "LIKE": "WHERE",
+  "IS NOT NULL": "WHERE",
+  "IS NULL": "WHERE",
   "ORDER BY": "ORDER BY",
   "ORDER_BY": "ORDER BY",
   "ORDERBY": "ORDER BY",
@@ -50,6 +52,7 @@ const CONCEPT_MAP = {
   "GROUP BY": "GROUP BY",
   "GROUP_BY": "GROUP BY",
   "GROUPBY": "GROUP BY",
+  "HAVING": "GROUP BY",
   "REGROUPEMENT": "GROUP BY",
   "DML": "DML",
   "INSERT": "DML",
@@ -101,15 +104,13 @@ function normalizeSqlConcept(rawConcept, solutionSql) {
 
   if (CONCEPT_MAP[key]) return CONCEPT_MAP[key];
 
-  // Recherche par mot-clé inclus (ex: "SQL SELECT", "Clause WHERE", "Agrégation COUNT")
   for (const [alias, canonical] of Object.entries(CONCEPT_MAP)) {
     if (key.includes(alias)) return canonical;
   }
 
-  // Déduction de secours directement depuis la requête SQL générée
   const sql = String(solutionSql || "").toUpperCase();
   if (/^\s*(INSERT|UPDATE|DELETE)\b/.test(sql)) return "DML";
-  if (/\bGROUP\s+BY\b/.test(sql)) return "GROUP BY";
+  if (/\b(GROUP\s+BY|HAVING)\b/.test(sql)) return "GROUP BY";
   if (/\bJOIN\b/.test(sql)) return "JOIN";
   if (/\b(COUNT|AVG|MIN|MAX|SUM)\s*\(/.test(sql)) return "Agrégation";
   if (/\bORDER\s+BY\b/.test(sql)) return "ORDER BY";
@@ -204,7 +205,12 @@ function buildPrompt(type, input) {
       ? `Le champ "concept" doit être exactement l'une de ces valeurs : "SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML".`
       : `Le champ "concept" doit être exactement "${input.concept}" et la requête doit porter sur cette notion.`;
 
-    return `Tu es un enseignant expert en SQL MySQL. Génère UN exercice pédagogique inédit, exact et réalisable sur ce schéma : capteurs(num_Capteur INT, nom_Capteur VARCHAR, emplacement VARCHAR), mesure(id_mesure INT, num_Capteur INT, num_Mesure INT, date_Mesure DATETIME, val_Mesure FLOAT), mesurandes(num_Mesure INT, lib_Mesure VARCHAR, unite_Mesurandes VARCHAR). Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} Utilise uniquement ces tables et colonnes. IMPORTANT : respecte le moteur SQL pédagogique IQ Lab : SELECT avec une seule table ou une seule jointure simple JOIN ... ON, WHERE, DISTINCT, GROUP BY sur une colonne, ORDER BY et LIMIT. Agrégats autorisés : COUNT, AVG, MIN, MAX, SUM. Pas d'alias, sous-requêtes, CTE, UNION, HAVING, fonctions de fenêtre ni jointures multiples. Pour DML, utilise uniquement INSERT INTO ... VALUES, UPDATE ... SET ... WHERE ou DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE. Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL compatible avec ces limites et cohérente avec l'énoncé. N'ajoute aucun champ.`;
+    return `Tu es un enseignant expert en SQL MySQL. Génère UN exercice pédagogique inédit, exact et réalisable sur ce schéma :
+- Employer(Id INT, Nom VARCHAR, Prenom VARCHAR, Age INT, Salaire FLOAT, Ville VARCHAR, Code_postal VARCHAR, Ref VARCHAR)
+- Achat(id INT, client VARCHAR, tarif FLOAT, date DATE)
+- Agence(Ref VARCHAR, Localite VARCHAR, Region VARCHAR)
+- Utilisateur(Id INT, Nom VARCHAR, Prenom VARCHAR, Email VARCHAR, Age INT, Pays VARCHAR, Ville VARCHAR, Code_postal VARCHAR)
+Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} Utilise uniquement ces tables et colonnes. Tu peux utiliser DISTINCT, WHERE (avec =, !=, >, <, BETWEEN, IN, LIKE, IS NOT NULL, IS NULL), ORDER BY ... ASC/DESC, LIMIT, COUNT, AVG, MIN, MAX, SUM, GROUP BY, HAVING sur un agrégat numérique, jointure simple sur Ref, ou DML (INSERT INTO ... VALUES, UPDATE ... SET ... WHERE, DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE). Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL cohérente avec l'énoncé. N'ajoute aucun champ.`;
   }
   return `Tu es un enseignant de programmation. Domaine : ${input.domain}. Niveau : ${input.diff}. Crée un exercice concret, réalisable dans le langage indiqué, avec une consigne sans ambiguïté et une solution correcte. Réponds uniquement en JSON avec les clés diff, prompt, hint, solution, keywords. keywords est un tableau de 2 à 12 mots-clés ou expressions que le correcteur structurel peut rechercher. Ne promets pas une exécution réelle du code.`;
 }

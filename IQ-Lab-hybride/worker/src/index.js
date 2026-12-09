@@ -9,6 +9,57 @@ const MAX_BODY_BYTES = 12_000;
 const MAX_TEXT = 2_500;
 const AI_MODEL_DEFAULT = "@cf/google/gemma-4-26b-a4b-it";
 
+const ALLOWED_SQL_CONCEPTS = [
+  "SELECT",
+  "WHERE",
+  "ORDER BY",
+  "Agrégation",
+  "JOIN",
+  "GROUP BY",
+  "DML"
+];
+
+const CONCEPT_MAP = {
+  "SELECT": "SELECT",
+  "DISTINCT": "SELECT",
+  "WHERE": "WHERE",
+  "FILTRE": "WHERE",
+  "FILTRES": "WHERE",
+  "BETWEEN": "WHERE",
+  "IN": "WHERE",
+  "LIKE": "WHERE",
+  "ORDER BY": "ORDER BY",
+  "ORDER_BY": "ORDER BY",
+  "ORDERBY": "ORDER BY",
+  "TRI": "ORDER BY",
+  "LIMIT": "ORDER BY",
+  "AGGREGATION": "Agrégation",
+  "AGGREGATE": "Agrégation",
+  "AGREGATION": "Agrégation",
+  "FONCTIONS D'AGREGATION": "Agrégation",
+  "COUNT": "Agrégation",
+  "AVG": "Agrégation",
+  "MIN": "Agrégation",
+  "MAX": "Agrégation",
+  "SUM": "Agrégation",
+  "JOIN": "JOIN",
+  "INNER JOIN": "JOIN",
+  "LEFT JOIN": "JOIN",
+  "JOINTURE": "JOIN",
+  "JOINTURES": "JOIN",
+  "GROUP BY": "GROUP BY",
+  "GROUP_BY": "GROUP BY",
+  "GROUPBY": "GROUP BY",
+  "REGROUPEMENT": "GROUP BY",
+  "DML": "DML",
+  "INSERT": "DML",
+  "INSERT INTO": "DML",
+  "UPDATE": "DML",
+  "DELETE": "DML",
+  "DELETE FROM": "DML",
+  "MODIFICATION": "DML"
+};
+
 function allowedOrigins(env) {
   const configured = String(env.ALLOWED_ORIGINS || "").split(",").map(v => v.trim()).filter(Boolean);
   return configured.length ? configured : DEFAULT_ORIGINS;
@@ -39,14 +90,43 @@ function cleanText(value, fallback, max = 120) {
   return text || fallback;
 }
 
+function normalizeSqlConcept(rawConcept, solutionSql) {
+  const key = String(rawConcept || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+
+  if (CONCEPT_MAP[key]) return CONCEPT_MAP[key];
+
+  // Recherche par mot-clé inclus (ex: "SQL SELECT", "Clause WHERE", "Agrégation COUNT")
+  for (const [alias, canonical] of Object.entries(CONCEPT_MAP)) {
+    if (key.includes(alias)) return canonical;
+  }
+
+  // Déduction de secours directement depuis la requête SQL générée
+  const sql = String(solutionSql || "").toUpperCase();
+  if (/^\s*(INSERT|UPDATE|DELETE)\b/.test(sql)) return "DML";
+  if (/\bGROUP\s+BY\b/.test(sql)) return "GROUP BY";
+  if (/\bJOIN\b/.test(sql)) return "JOIN";
+  if (/\b(COUNT|AVG|MIN|MAX|SUM)\s*\(/.test(sql)) return "Agrégation";
+  if (/\bORDER\s+BY\b/.test(sql)) return "ORDER BY";
+  if (/\bWHERE\b/.test(sql)) return "WHERE";
+  if (/^\s*SELECT\b/.test(sql)) return "SELECT";
+
+  return rawConcept;
+}
+
 function validateExercise(value, type, requested) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Réponse IA invalide.");
   const prompt = cleanText(value.prompt, "", MAX_TEXT);
   const hint = cleanText(value.hint, "", MAX_TEXT);
   const solution = cleanText(value.solution, "", MAX_TEXT);
-const rawDiff = cleanText(value.diff, "", 30);
+  const rawDiff = cleanText(value.diff, "", 30);
 
-const difficultyMap = {
+  const difficultyMap = {
     "BEGINNER": "Débutant",
     "EASY": "Débutant",
     "DEBUTANT": "Débutant",
@@ -57,49 +137,34 @@ const difficultyMap = {
     "ADVANCED": "Expert",
     "DIFFICILE": "Expert",
     "EXPERT": "Expert"
-};
+  };
 
-const normalizedDiff = rawDiff
+  const normalizedDiff = rawDiff
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toUpperCase();
 
-const generatedDiff = difficultyMap[normalizedDiff] || "Intermédiaire";
+  const generatedDiff = difficultyMap[normalizedDiff] || "Intermédiaire";
+  const diff = requested.diff === "Toutes" ? generatedDiff : requested.diff;
 
-const diff = requested.diff === "Toutes"
-    ? generatedDiff
-    : requested.diff;
   if (!prompt || !hint || !solution) throw new Error("Exercice incomplet.");
   if (!["Débutant", "Intermédiaire", "Expert"].includes(diff)) throw new Error("Difficulté invalide.");
   if (requested.diff !== "Toutes" && diff !== requested.diff) throw new Error("La difficulté générée ne correspond pas au filtre.");
+
   if (type === "sql") {
-    const rawConcept = cleanText(value.concept, requested.concept, 40);
+    const rawConcept = cleanText(value.concept, requested.concept, 60);
+    const concept = normalizeSqlConcept(rawConcept, solution);
 
-const conceptMap = {
-    "SELECT": "SELECT",
-    "WHERE": "WHERE",
-    "ORDER BY": "ORDER BY",
-    "ORDER_BY": "ORDER BY",
-    "AGGREGATION": "Agrégation",
-    "AGGREGATE": "Agrégation",
-    "AGRÉGATION": "Agrégation",
-    "AGREGATION": "Agrégation",
-    "JOIN": "JOIN",
-    "INNER JOIN": "JOIN",
-    "GROUP BY": "GROUP BY",
-    "GROUP_BY": "GROUP BY",
-    "DML": "DML",
-    "INSERT": "DML",
-    "UPDATE": "DML",
-    "DELETE": "DML"
-};
-
-const concept = conceptMap[rawConcept.toUpperCase()] || rawConcept;
-    const allowedConcepts = ["SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML"];
-    if (!allowedConcepts.includes(concept) || (requested.concept !== "Toutes" && concept !== requested.concept)) throw new Error("Notion SQL invalide ou différente du filtre.");
+    if (!ALLOWED_SQL_CONCEPTS.includes(concept)) {
+      throw new Error(`Notion SQL invalide (${rawConcept || "vide"}).`);
+    }
+    if (requested.concept !== "Toutes" && concept !== requested.concept) {
+      throw new Error(`Notion SQL différente du filtre (attendu: ${requested.concept}, reçu: ${concept}).`);
+    }
     return { concept, diff, prompt, hint, solution };
   }
+
   const keywords = Array.isArray(value.keywords)
     ? value.keywords.filter(k => typeof k === "string" && k.trim()).slice(0, 12).map(k => k.trim().slice(0, 60))
     : [];
@@ -111,35 +176,19 @@ function extractGeminiText(data) {
   return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "";
 }
 
-
 function extractCloudflareText(data) {
-    if (typeof data === "string") return data;
-
-    if (typeof data?.response === "string") {
-        return data.response;
-    }
-
-    if (typeof data?.output_text === "string") {
-        return data.output_text;
-    }
-
-    if (typeof data?.choices?.[0]?.message?.content === "string") {
-        return data.choices[0].message.content;
-    }
-
-    if (typeof data?.result?.response === "string") {
-        return data.result.response;
-    }
-
-    if (Array.isArray(data?.content)) {
-        return data.content
-            .map(x => typeof x === "string" ? x : x.text || "")
-            .join("\n");
-    }
-
-    return "";
+  if (typeof data === "string") return data;
+  if (typeof data?.response === "string") return data.response;
+  if (typeof data?.output_text === "string") return data.output_text;
+  if (typeof data?.choices?.[0]?.message?.content === "string") return data.choices[0].message.content;
+  if (typeof data?.result?.response === "string") return data.result.response;
+  if (Array.isArray(data?.content)) {
+    return data.content
+      .map(x => typeof x === "string" ? x : x.text || "")
+      .join("\n");
+  }
+  return "";
 }
-
 
 function parseModelJson(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -151,7 +200,11 @@ function parseModelJson(text) {
 
 function buildPrompt(type, input) {
   if (type === "sql") {
-    return `Tu es un enseignant expert en SQL MySQL. Génère UN exercice pédagogique inédit, exact et réalisable sur ce schéma : capteurs(num_Capteur INT, nom_Capteur VARCHAR, emplacement VARCHAR), mesure(id_mesure INT, num_Capteur INT, num_Mesure INT, date_Mesure DATETIME, val_Mesure FLOAT), mesurandes(num_Mesure INT, lib_Mesure VARCHAR, unite_Mesurandes VARCHAR). Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. Utilise uniquement ces tables et colonnes. IMPORTANT : respecte le moteur SQL pédagogique IQ Lab : SELECT avec une seule table ou une seule jointure simple JOIN ... ON, WHERE, DISTINCT, GROUP BY sur une colonne, ORDER BY et LIMIT. Agrégats autorisés : COUNT, AVG, MIN, MAX, SUM. Pas d'alias, sous-requêtes, CTE, UNION, HAVING, fonctions de fenêtre ni jointures multiples. Pour DML, utilise uniquement INSERT INTO ... VALUES, UPDATE ... SET ... WHERE ou DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE. Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL compatible avec ces limites et cohérente avec l'énoncé. N'ajoute aucun champ.`;
+    const conceptRule = input.concept === "Toutes"
+      ? `Le champ "concept" doit être exactement l'une de ces valeurs : "SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML".`
+      : `Le champ "concept" doit être exactement "${input.concept}" et la requête doit porter sur cette notion.`;
+
+    return `Tu es un enseignant expert en SQL MySQL. Génère UN exercice pédagogique inédit, exact et réalisable sur ce schéma : capteurs(num_Capteur INT, nom_Capteur VARCHAR, emplacement VARCHAR), mesure(id_mesure INT, num_Capteur INT, num_Mesure INT, date_Mesure DATETIME, val_Mesure FLOAT), mesurandes(num_Mesure INT, lib_Mesure VARCHAR, unite_Mesurandes VARCHAR). Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} Utilise uniquement ces tables et colonnes. IMPORTANT : respecte le moteur SQL pédagogique IQ Lab : SELECT avec une seule table ou une seule jointure simple JOIN ... ON, WHERE, DISTINCT, GROUP BY sur une colonne, ORDER BY et LIMIT. Agrégats autorisés : COUNT, AVG, MIN, MAX, SUM. Pas d'alias, sous-requêtes, CTE, UNION, HAVING, fonctions de fenêtre ni jointures multiples. Pour DML, utilise uniquement INSERT INTO ... VALUES, UPDATE ... SET ... WHERE ou DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE. Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL compatible avec ces limites et cohérente avec l'énoncé. N'ajoute aucun champ.`;
   }
   return `Tu es un enseignant de programmation. Domaine : ${input.domain}. Niveau : ${input.diff}. Crée un exercice concret, réalisable dans le langage indiqué, avec une consigne sans ambiguïté et une solution correcte. Réponds uniquement en JSON avec les clés diff, prompt, hint, solution, keywords. keywords est un tableau de 2 à 12 mots-clés ou expressions que le correcteur structurel peut rechercher. Ne promets pas une exécution réelle du code.`;
 }
@@ -202,7 +255,6 @@ async function callWorkersAI(env, prompt) {
   }
 }
 
-
 async function generate(request, env) {
   if (env.API_RATE_LIMITER && typeof env.API_RATE_LIMITER.limit === "function") {
     const ip = request.headers.get("CF-Connecting-IP") || "anonymous";
@@ -221,7 +273,7 @@ async function generate(request, env) {
   const input = { diff };
   if (type === "sql") {
     input.concept = cleanText(body.concept, "Toutes", 40);
-    if (!(["Toutes", "SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML"].includes(input.concept))) return json({ error: "Notion SQL invalide." }, 400);
+    if (!(["Toutes", ...ALLOWED_SQL_CONCEPTS].includes(input.concept))) return json({ error: "Notion SQL invalide." }, 400);
   } else {
     const domains = { CPP: "C++ POO", MICROPYTHON: "MicroPython sur ESP32", PYTHON: "Python", WEB: "HTML CSS JavaScript", PHPAJAX: "PHP et AJAX", FLASK: "Flask Python" };
     const domainKey = cleanText(body.domain, "CPP", 20).toUpperCase();

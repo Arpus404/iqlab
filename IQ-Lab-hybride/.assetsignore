@@ -1,0 +1,11 @@
+
+worker/
+tests/
+node_modules/
+.git/
+.github/
+package.json
+wrangler.jsonc
+README.md
+bun.lock
+bun.lockb

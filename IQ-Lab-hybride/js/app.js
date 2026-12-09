@@ -743,7 +743,16 @@
                 body: JSON.stringify(payload)
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.exercise) throw new Error(data.error || `API IQ Lab HTTP ${response.status}`);
+            if (!response.ok || !data.exercise) {
+    const details = Array.isArray(data.details)
+        ? data.details.join(' | ')
+        : '';
+
+    throw new Error(
+        [data.error, details].filter(Boolean).join(' — ')
+        || `API IQ Lab HTTP ${response.status}`
+    );
+}
             return { ...data.exercise, engine: data.provider === 'gemini' ? 'Gemini IA' : 'Cloudflare IA' };
         }
 
@@ -1019,8 +1028,11 @@
             $('regenBtn').disabled = true;
             $('regenIcon').classList.add('spin');
             let ex = null;
-            try { ex = await fetchGeminiExercise(diff, concept); } catch (_) {
-                $('alertTxt').textContent = 'IA indisponible ou quota atteint : bascule automatique sur le moteur local.';
+            try {
+    ex = await fetchGeminiExercise(diff, concept);
+} catch (error) {
+    console.error('Erreur IA :', error);
+    $('alertTxt').textContent = `IA indisponible : ${error.message}. Bascule sur le moteur local.`;
                 $('alertBar').classList.remove('hidden');
             }
             if (!ex) {

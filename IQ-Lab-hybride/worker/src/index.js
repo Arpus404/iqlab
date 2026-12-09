@@ -70,7 +70,6 @@ const generatedDiff = difficultyMap[normalizedDiff] || "Intermédiaire";
 const diff = requested.diff === "Toutes"
     ? generatedDiff
     : requested.diff;
-const diff = difficultyMap[rawDiff] || rawDiff;
   if (!prompt || !hint || !solution) throw new Error("Exercice incomplet.");
   if (!["Débutant", "Intermédiaire", "Expert"].includes(diff)) throw new Error("Difficulté invalide.");
   if (requested.diff !== "Toutes" && diff !== requested.diff) throw new Error("La difficulté générée ne correspond pas au filtre.");

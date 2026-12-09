@@ -127,18 +127,35 @@ async function callGemini(env, prompt) {
 }
 
 async function callWorkersAI(env, prompt) {
-  if (!env.AI || typeof env.AI.run !== "function") throw new Error("Workers AI non configuré.");
+  if (!env.AI || typeof env.AI.run !== "function") {
+    throw new Error("Workers AI non configuré.");
+  }
+
   const model = env.AI_MODEL || AI_MODEL_DEFAULT;
+
   const result = await env.AI.run(model, {
     messages: [
-      { role: "system", content: "Tu es un générateur d'exercices pédagogiques. Retourne exclusivement un objet JSON valide, sans Markdown ni commentaire." },
+      {
+        role: "system",
+        content: "Tu es un générateur d'exercices pédagogiques. Retourne exclusivement un objet JSON valide, sans Markdown ni commentaire."
+      },
       { role: "user", content: prompt }
     ],
     max_tokens: 1200,
     temperature: 0.5
   });
-  return parseModelJson(extractCloudflareText(result));
+
+  const text = extractCloudflareText(result);
+
+  try {
+    return parseModelJson(text);
+  } catch (error) {
+    throw new Error(
+      `Réponse Cloudflare inexploitable. Structure : ${JSON.stringify(Object.keys(result || {}))}. Contenu reçu : ${String(text).slice(0, 500)}`
+    );
+  }
 }
+
 
 async function generate(request, env) {
   if (env.API_RATE_LIMITER && typeof env.API_RATE_LIMITER.limit === "function") {

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-        /* Palette sombre par défaut (fidèle au dashboard IoT) */
+        /* Variables de thème : Mode Sombre par défaut */
         :root {
             --bg-main: #0b1120;
             --bg-surface: #131c31;
@@ -26,7 +26,7 @@
             --card-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
         }
 
-        /* Thème clair activé par la classe body.light */
+        /* Variables de thème : Mode Clair */
         body.light {
             --bg-main: #f1f5f9;
             --bg-surface: #ffffff;
@@ -81,20 +81,21 @@
             transition: opacity 0.2s ease, transform 0.15s ease;
         }
 
-        .btn-gradient:hover {
+        .btn-gradient:hover:not(:disabled) {
             opacity: 0.92;
             transform: translateY(-1px);
         }
 
-        .btn-gradient:active {
-            transform: translateY(0);
+        .btn-gradient:disabled {
+            opacity: 0.65;
+            cursor: wait;
         }
 
-        /* Éditeur style terminal avec numéros de lignes */
+        /* Éditeur style terminal */
         .terminal-wrapper {
             background-color: var(--bg-terminal);
             border: 1px solid var(--border-subtle);
-            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .terminal-wrapper:focus-within {
@@ -119,7 +120,7 @@
             opacity: 0.55;
         }
 
-        /* Coloration syntaxique de la solution */
+        /* Coloration syntaxique */
         .sql-kw { color: #38bdf8; font-weight: 600; }
         .sql-str { color: #34d399; }
         .sql-num { color: #fbbf24; }
@@ -127,16 +128,14 @@
         body.light .sql-str { color: #059669; }
         body.light .sql-num { color: #d97706; }
 
-        /* Animation de rotation sur l'icône Régénérer */
-        @keyframes spinOnce {
+        @keyframes spinInfinite {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
-        .spin-once {
-            animation: spinOnce 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        .spinning {
+            animation: spinInfinite 0.8s linear infinite;
         }
 
-        /* Apparition douce des blocs de feedback */
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
@@ -148,40 +147,52 @@
 </head>
 <body class="min-h-screen pb-12">
 
-    <!-- EN-TÊTE FIXE -->
+    <!-- EN-TÊTE -->
     <header class="surface-card rounded-none border-x-0 border-t-0 sticky top-0 z-30 px-4 sm:px-8 py-3.5">
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <!-- Logo & Titre -->
+            <!-- Identité -->
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl elevated-box flex items-center justify-center font-mono-code font-bold text-base" style="color: var(--accent-cyan);">
+                <div class="w-10 h-10 rounded-xl elevated-box flex items-center justify-center font-mono-code font-bold text-lg" style="color: var(--accent-cyan);">
                     ∞
                 </div>
                 <div>
-                    <h1 class="text-base sm:text-xl font-bold gradient-title">Révision SQL — Générateur Infini</h1>
-                    <p class="text-xs hidden sm:block" style="color: var(--text-secondary);">Entraînement pratique sans QCM • Schéma IoT ESP32 / MySQL</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-xl font-bold gradient-title">Révision SQL — Générateur Infini</h1>
+                        <!-- Badge d'état du mode actif -->
+                        <span id="modeBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full elevated-box" style="color: var(--accent-cyan);">
+                            Mode Local (Gabarits)
+                        </span>
+                    </div>
+                    <p class="text-xs hidden sm:block" style="color: var(--text-secondary);">Entraînement sans QCM • Mode hybride IA Gemini &amp; Gabarits locaux</p>
                 </div>
             </div>
 
-            <!-- Compteurs en direct & Bouton Soleil / Lune -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <div class="elevated-box px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5" title="Questions validées avec succès">
-                    <span style="color: var(--text-secondary);">Réussies :</span>
-                    <span id="statSuccess" class="font-bold font-mono-code" style="color: var(--status-ok);">0</span>
+            <!-- Barre d'outils droite : Clé API, Stats, Thème -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- Bouton discret Clé API Gemini -->
+                <button onclick="ouvrirModaleApi()" id="btnApiKey" class="elevated-box px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:opacity-85 transition" style="color: var(--accent-indigo);" title="Configurer une clé API gratuite Google AI Studio">
+                    <span>🔑</span>
+                    <span>Clé API Gemini</span>
+                </button>
+
+                <!-- Statistiques -->
+                <div class="elevated-box px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-2" title="Bonnes réponses / Total tenté">
+                    <span style="color: var(--text-secondary);">Score :</span>
+                    <span id="statScore" class="font-bold font-mono-code" style="color: var(--status-ok);">0 / 0</span>
                 </div>
 
-                <div class="elevated-box px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5" title="Réussites consécutives">
+                <div class="elevated-box px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1.5" title="Série de réussites consécutives">
                     <span style="color: var(--text-secondary);">Série :</span>
                     <span id="statStreak" class="font-bold font-mono-code" style="color: var(--status-warn);">0 🔥</span>
                 </div>
 
-                <div class="elevated-box px-3 py-1.5 rounded-xl text-xs sm:text-sm hidden md:flex items-center gap-1.5" title="Total de questions générées">
-                    <span style="color: var(--text-secondary);">Générées :</span>
-                    <span id="statGenerated" class="font-bold font-mono-code" style="color: var(--accent-cyan);">1</span>
-                </div>
+                <!-- Réinitialiser stats -->
+                <button onclick="reinitialiserStats()" class="elevated-box px-2.5 py-2 rounded-xl text-xs cursor-pointer hover:opacity-80 transition hidden sm:inline-flex" style="color: var(--text-secondary);" title="Remettre les statistiques à zéro">
+                    ↺
+                </button>
 
-                <!-- Bouton bascule Soleil / Lune -->
-                <button onclick="basculerTheme()" id="themeToggle" class="elevated-box w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer hover:opacity-85 transition" title="Basculer mode sombre / clair" aria-label="Basculer mode sombre / clair">
-                    <!-- Icône Soleil (visible en mode sombre) -->
+                <!-- Bouton bascule Thème -->
+                <button onclick="basculerTheme()" id="themeToggle" class="elevated-box w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center cursor-pointer hover:opacity-85 transition" title="Changer le thème" aria-label="Changer le thème">
                     <svg id="iconSun" class="w-5 h-5" style="color: #fbbf24;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="5"></circle>
                         <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -193,7 +204,6 @@
                         <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
                         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                     </svg>
-                    <!-- Icône Lune (visible en mode clair) -->
                     <svg id="iconMoon" class="w-5 h-5 hidden" style="color: #4f46e5;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                     </svg>
@@ -202,41 +212,46 @@
         </div>
     </header>
 
-    <!-- CONTENEUR PRINCIPAL -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6 space-y-6">
+    <!-- CONTENU PRINCIPAL -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6 space-y-5">
 
-        <!-- BARRE DE CONTRÔLE FIXE -->
+        <!-- BANDEAU DISCRET DE REPLI (affiché uniquement si l'API Gemini échoue) -->
+        <div id="fallbackBanner" class="hidden animate-fade-up px-4 py-3 rounded-xl text-xs sm:text-sm flex items-center justify-between gap-3" style="background-color: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: var(--status-warn);">
+            <span id="fallbackText"></span>
+            <button onclick="document.getElementById('fallbackBanner').classList.add('hidden')" class="font-bold px-2 cursor-pointer">✕</button>
+        </div>
+
+        <!-- BARRE DE FILTRES ET BOUTON RÉGÉNÉRER -->
         <section class="surface-card rounded-2xl p-4 sm:p-5">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-end">
-                <!-- Sélecteur de thème / notion -->
+                <!-- Filtre Notion -->
                 <div class="md:col-span-5 space-y-1.5">
-                    <label for="topicSelect" class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
-                        Notion SQL à réviser
+                    <label for="topicFilter" class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+                        Notion SQL
                     </label>
-                    <select id="topicSelect" onchange="regenererQuestion()" class="elevated-box w-full rounded-xl px-3.5 py-2.5 text-sm font-medium cursor-pointer focus:outline-none" style="color: var(--text-primary);">
-                        <option value="ALL">🎲 Tout mélanger (toutes notions)</option>
-                        <option value="SELECT">📋 SELECT &amp; Colonnes</option>
-                        <option value="WHERE">🔍 WHERE &amp; Filtres</option>
-                        <option value="OPERATORS">🎯 BETWEEN / IN / LIKE</option>
-                        <option value="SORT">📊 ORDER BY &amp; LIMIT</option>
-                        <option value="AGG">🧮 Fonctions (COUNT, MIN, MAX, AVG)</option>
-                        <option value="DML">✏️ INSERT / UPDATE / DELETE</option>
+                    <select id="topicFilter" onchange="regenererQuestion()" class="elevated-box w-full rounded-xl px-3.5 py-2.5 text-sm font-medium cursor-pointer focus:outline-none" style="color: var(--text-primary);">
+                        <option value="ALL">Toutes les notions</option>
+                        <option value="SELECT_WHERE">SELECT / WHERE</option>
+                        <option value="TRI_LIMITES">Tri &amp; Limites (ORDER BY / LIMIT)</option>
+                        <option value="AGREGATS">Agrégats &amp; GROUP BY</option>
+                        <option value="JOINTURES">Jointures (INNER JOIN)</option>
+                        <option value="DML">INSERT / UPDATE / DELETE</option>
                     </select>
                 </div>
 
-                <!-- Sélecteur de difficulté -->
+                <!-- Filtre Difficulté -->
                 <div class="md:col-span-3 space-y-1.5">
-                    <label for="levelSelect" class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
-                        Niveau de difficulté
+                    <label for="difficultyFilter" class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+                        Difficulté
                     </label>
-                    <select id="levelSelect" onchange="regenererQuestion()" class="elevated-box w-full rounded-xl px-3.5 py-2.5 text-sm font-medium cursor-pointer focus:outline-none" style="color: var(--text-primary);">
-                        <option value="ALL">Tous les niveaux</option>
-                        <option value="Débutant">🟢 Débutant</option>
-                        <option value="Intermédiaire">🟠 Intermédiaire</option>
+                    <select id="difficultyFilter" onchange="regenererQuestion()" class="elevated-box w-full rounded-xl px-3.5 py-2.5 text-sm font-medium cursor-pointer focus:outline-none" style="color: var(--text-primary);">
+                        <option value="ALL">Toutes</option>
+                        <option value="Débutant">Débutant</option>
+                        <option value="Intermédiaire">Intermédiaire</option>
                     </select>
                 </div>
 
-                <!-- Bouton principal Régénérer une question -->
+                <!-- Bouton Régénérer -->
                 <div class="md:col-span-4">
                     <button onclick="regenererQuestion()" id="btnRegenerate" class="btn-gradient w-full rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-lg">
                         <svg id="regenIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -244,60 +259,65 @@
                             <polyline points="1 20 1 14 7 14"></polyline>
                             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                         </svg>
-                        <span>Régénérer une question</span>
+                        <span id="regenLabel">Régénérer une question</span>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- GRILLE PRINCIPALE : ZONE EXERCICE (7 cols) + SCHÉMA DE RÉFÉRENCE (5 cols) -->
+        <!-- GRILLE PRINCIPALE : ZONE EXERCICE (7 cols) + SCHÉMA DES TABLES (5 cols) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- COLONNE GAUCHE : ZONE D'EXERCICE & ÉDITEUR SQL -->
+            <!-- COLONNE GAUCHE : EXERCICE & ÉDITEUR -->
             <section class="lg:col-span-7 surface-card rounded-2xl p-5 sm:p-6 space-y-5">
 
-                <!-- En-tête de la question courante -->
+                <!-- Métadonnées de la question -->
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b" style="border-color: var(--border-subtle);">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span id="qCategoryBadge" class="px-3 py-1 rounded-lg text-xs font-semibold elevated-box" style="color: var(--accent-cyan);">
-                            WHERE &amp; Filtres
+                        <span id="qNotionBadge" class="px-3 py-1 rounded-lg text-xs font-semibold elevated-box" style="color: var(--accent-cyan);">
+                            SELECT / WHERE
                         </span>
-                        <span id="qLevelBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold" style="background-color: rgba(52, 211, 153, 0.14); color: var(--status-ok);">
+                        <span id="qDiffBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold" style="background-color: rgba(52, 211, 153, 0.14); color: var(--status-ok);">
                             Débutant
+                        </span>
+                        <span id="qSourceTag" class="text-[11px] font-mono-code px-2 py-0.5 rounded elevated-box" style="color: var(--text-secondary);">
+                            Gabarit local
                         </span>
                     </div>
                     <span id="qStatusBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg elevated-box" style="color: var(--text-secondary);">
-                        En attente de réponse
+                        À résoudre
                     </span>
                 </div>
 
-                <!-- Titre & Énoncé -->
-                <div class="space-y-2.5">
-                    <h2 id="qTitle" class="text-base sm:text-lg font-bold">Chargement...</h2>
-                    <div id="qStatement" class="p-4 rounded-xl elevated-box text-sm sm:text-base leading-relaxed"></div>
+                <!-- Énoncé de l'exercice -->
+                <div class="space-y-2">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Consigne</h2>
+                    <div id="qStatement" class="p-4 rounded-xl elevated-box text-sm sm:text-base leading-relaxed">
+                        Chargement de l'exercice...
+                    </div>
                 </div>
 
-                <!-- Barre de raccourcis mots-clés SQL -->
+                <!-- Barre de boutons d'insertion rapide -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
                         <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
-                            Insertion rapide de mots-clés
+                            Mots-clés rapides
                         </span>
                         <button onclick="viderEditeur()" class="text-xs hover:underline cursor-pointer" style="color: var(--text-secondary);">
-                            Effacer l'éditeur
+                            Effacer
                         </button>
                     </div>
-                    <div id="keywordToolbar" class="flex flex-wrap gap-1.5"></div>
+                    <div id="keywordBar" class="flex flex-wrap gap-1.5"></div>
                 </div>
 
-                <!-- Éditeur SQL style terminal -->
+                <!-- Éditeur SQL -->
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label for="sqlEditor" class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
                             Votre requête SQL
                         </label>
                         <span class="text-xs" style="color: var(--text-secondary);">
-                            <kbd class="px-1.5 py-0.5 rounded text-[11px] font-mono-code elevated-box">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded text-[11px] font-mono-code elevated-box">Entrée</kbd> pour vérifier
+                            <kbd class="px-1.5 py-0.5 rounded text-[11px] font-mono-code elevated-box">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded text-[11px] font-mono-code elevated-box">Entrée</kbd>
                         </span>
                     </div>
                     <div class="terminal-wrapper rounded-xl flex overflow-hidden">
@@ -309,7 +329,7 @@
                             rows="4"
                             spellcheck="false"
                             autocomplete="off"
-                            placeholder="Saisissez votre requête SQL ici..."
+                            placeholder="Écrivez votre requête SQL ici..."
                             class="sql-textarea w-full py-3.5 px-3.5 font-mono-code text-sm sm:text-base resize-y"
                         ></textarea>
                     </div>
@@ -317,30 +337,27 @@
 
                 <!-- Boutons d'action -->
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <button onclick="verifierRequete()" class="btn-gradient px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer shadow-md">
-                        ✓ Vérifier
+                    <button onclick="validerRequete()" class="btn-gradient px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer shadow-md">
+                        Valider ma requête
                     </button>
                     <button onclick="basculerIndice()" class="elevated-box px-4 py-2.5 rounded-xl text-sm font-medium cursor-pointer hover:opacity-85 transition" style="color: var(--status-warn);">
                         💡 Indice
                     </button>
                     <button onclick="basculerSolution()" class="elevated-box px-4 py-2.5 rounded-xl text-sm font-medium cursor-pointer hover:opacity-85 transition" style="color: var(--text-secondary);">
-                        👁️ Solution
-                    </button>
-                    <button onclick="regenererQuestion()" class="elevated-box px-4 py-2.5 rounded-xl text-sm font-medium cursor-pointer hover:opacity-85 transition ml-auto" style="color: var(--accent-cyan);">
-                        ↻ Régénérer
+                        👁️ Voir la solution
                     </button>
                 </div>
 
-                <!-- Bloc Indice (masqué par défaut) -->
+                <!-- Encart Indice -->
                 <div id="hintPanel" class="hidden animate-fade-up p-4 rounded-xl text-sm" style="background-color: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);">
                     <div class="font-semibold mb-1" style="color: var(--status-warn);">💡 Indice</div>
                     <p id="hintContent"></p>
                 </div>
 
-                <!-- Bloc Solution (masqué par défaut) -->
+                <!-- Encart Solution -->
                 <div id="solutionPanel" class="hidden animate-fade-up p-4 rounded-xl text-sm space-y-2.5" style="background-color: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);">
                     <div class="flex items-center justify-between">
-                        <span class="font-semibold" style="color: var(--accent-cyan);">Requête attendue :</span>
+                        <span class="font-semibold" style="color: var(--accent-cyan);">Solution attendue :</span>
                         <button onclick="copierSolution()" class="text-xs underline cursor-pointer" style="color: var(--accent-indigo);">
                             Copier dans l'éditeur
                         </button>
@@ -349,16 +366,16 @@
                     <p id="solutionExplanation" class="text-xs sm:text-sm" style="color: var(--text-secondary);"></p>
                 </div>
 
-                <!-- Zone de diagnostic / résultat -->
+                <!-- Zone de feedback pédagogique -->
                 <div id="feedbackPanel" class="hidden animate-fade-up"></div>
             </section>
 
-            <!-- COLONNE DROITE : SCHÉMA DE LA BASE DE DONNÉES (REPLIABLE) -->
+            <!-- COLONNE DROITE : SCHÉMA DES 3 TABLES (RÉTRACTABLE) -->
             <aside class="lg:col-span-5 surface-card rounded-2xl p-5 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
                     <div class="flex items-center gap-2">
                         <span style="color: var(--accent-cyan);">🗄️</span>
-                        <h2 class="text-base font-bold">Schéma de la base IoT</h2>
+                        <h2 class="text-base font-bold">Schéma de la base de données</h2>
                     </div>
                     <button onclick="basculerSchema()" id="toggleSchemaBtn" class="elevated-box px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer" style="color: var(--text-secondary);">
                         Replier
@@ -367,14 +384,14 @@
 
                 <div id="schemaBody" class="space-y-4">
                     <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-                        Utilisez exactement les noms de tables et de colonnes ci-dessous. Entourez les chaînes de caractères de guillemets simples <code class="font-mono-code">'...'</code>.
+                        Respectez l'orthographe des tables et colonnes ci-dessous. Entourez les textes de guillemets simples <code class="font-mono-code">'...'</code>.
                     </p>
 
                     <!-- Table 1 : capteurs -->
                     <div class="rounded-xl overflow-hidden border" style="border-color: var(--border-subtle);">
                         <div class="px-3.5 py-2 flex items-center justify-between elevated-box border-0 border-b">
-                            <span class="font-mono-code text-xs font-bold" style="color: var(--accent-cyan);">1. capteurs</span>
-                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK: num_Capteur</span>
+                            <span class="font-mono-code text-xs font-bold" style="color: var(--accent-cyan);">capteurs</span>
+                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK : num_Capteur</span>
                         </div>
                         <div class="px-3.5 py-1.5 text-[11px] font-mono-code border-b" style="border-color: var(--border-subtle); color: var(--text-secondary);">
                             num_Capteur (INT), nom_Capteur (VARCHAR), emplacement (VARCHAR)
@@ -401,28 +418,28 @@
                     <!-- Table 2 : mesure -->
                     <div class="rounded-xl overflow-hidden border" style="border-color: var(--border-subtle);">
                         <div class="px-3.5 py-2 flex items-center justify-between elevated-box border-0 border-b">
-                            <span class="font-mono-code text-xs font-bold" style="color: var(--status-ok);">2. mesure</span>
-                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK: id_mesure • FK: num_Capteur, num_Mesure</span>
+                            <span class="font-mono-code text-xs font-bold" style="color: var(--status-ok);">mesure</span>
+                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK : id_mesure • FK : num_Capteur, num_Mesure</span>
                         </div>
                         <div class="px-3.5 py-1.5 text-[11px] font-mono-code border-b" style="border-color: var(--border-subtle); color: var(--text-secondary);">
-                            id_mesure (INT), num_Capteur (INT), num_Mesure (INT), date_Mesure (DATETIME), val_Mesure (FLOAT)
+                            id_mesure (INT), date_Mesure (DATETIME), val_Mesure (FLOAT), num_Capteur (INT), num_Mesure (INT)
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs font-mono-code">
                                 <thead style="background-color: rgba(52, 211, 153, 0.06); color: var(--text-secondary);">
                                     <tr>
-                                        <th class="px-2.5 py-1.5">id_mesure</th>
-                                        <th class="px-2.5 py-1.5">num_Capteur</th>
-                                        <th class="px-2.5 py-1.5">num_Mesure</th>
-                                        <th class="px-2.5 py-1.5">date_Mesure</th>
-                                        <th class="px-2.5 py-1.5">val_Mesure</th>
+                                        <th class="px-2 py-1.5">id_mesure</th>
+                                        <th class="px-2 py-1.5">date_Mesure</th>
+                                        <th class="px-2 py-1.5">val_Mesure</th>
+                                        <th class="px-2 py-1.5">num_Capteur</th>
+                                        <th class="px-2 py-1.5">num_Mesure</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y" style="border-color: var(--border-subtle);">
-                                    <tr><td class="px-2.5 py-1.5">14</td><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">2026-12-09 14:00</td><td class="px-2.5 py-1.5">21.5</td></tr>
-                                    <tr><td class="px-2.5 py-1.5">27</td><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">2</td><td class="px-2.5 py-1.5">2026-12-09 14:05</td><td class="px-2.5 py-1.5">1013.0</td></tr>
-                                    <tr><td class="px-2.5 py-1.5">42</td><td class="px-2.5 py-1.5">2</td><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">2026-12-09 14:10</td><td class="px-2.5 py-1.5">18.0</td></tr>
-                                    <tr><td class="px-2.5 py-1.5">68</td><td class="px-2.5 py-1.5">3</td><td class="px-2.5 py-1.5">1</td><td class="px-2.5 py-1.5">2026-12-09 14:15</td><td class="px-2.5 py-1.5">25.4</td></tr>
+                                    <tr><td class="px-2 py-1.5">14</td><td class="px-2 py-1.5">'2026-12-09 14:00'</td><td class="px-2 py-1.5">21.5</td><td class="px-2 py-1.5">1</td><td class="px-2 py-1.5">1</td></tr>
+                                    <tr><td class="px-2 py-1.5">27</td><td class="px-2 py-1.5">'2026-12-09 14:05'</td><td class="px-2 py-1.5">1013.0</td><td class="px-2 py-1.5">1</td><td class="px-2 py-1.5">2</td></tr>
+                                    <tr><td class="px-2 py-1.5">42</td><td class="px-2 py-1.5">'2026-12-09 14:10'</td><td class="px-2 py-1.5">18.0</td><td class="px-2 py-1.5">2</td><td class="px-2 py-1.5">1</td></tr>
+                                    <tr><td class="px-2 py-1.5">68</td><td class="px-2 py-1.5">'2026-12-09 14:15'</td><td class="px-2 py-1.5">25.4</td><td class="px-2 py-1.5">3</td><td class="px-2 py-1.5">1</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -431,8 +448,8 @@
                     <!-- Table 3 : mesurandes -->
                     <div class="rounded-xl overflow-hidden border" style="border-color: var(--border-subtle);">
                         <div class="px-3.5 py-2 flex items-center justify-between elevated-box border-0 border-b">
-                            <span class="font-mono-code text-xs font-bold" style="color: var(--accent-indigo);">3. mesurandes</span>
-                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK: num_Mesure</span>
+                            <span class="font-mono-code text-xs font-bold" style="color: var(--accent-indigo);">mesurandes</span>
+                            <span class="text-[11px] font-mono-code" style="color: var(--text-secondary);">PK : num_Mesure</span>
                         </div>
                         <div class="px-3.5 py-1.5 text-[11px] font-mono-code border-b" style="border-color: var(--border-subtle); color: var(--text-secondary);">
                             num_Mesure (INT), lib_Mesure (VARCHAR), unite_Mesurandes (VARCHAR)
@@ -459,715 +476,731 @@
         </div>
     </main>
 
+    <!-- MODALE CONFIGURATION CLÉ API GEMINI -->
+    <div id="apiModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(2, 6, 23, 0.75); backdrop-filter: blur(4px);">
+        <div class="surface-card rounded-2xl max-w-lg w-full p-6 space-y-4 animate-fade-up">
+            <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
+                <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                    <span>🔑</span> Configuration API Google Gemini
+                </h3>
+                <button onclick="fermerModaleApi()" class="elevated-box w-8 h-8 rounded-lg flex items-center justify-center text-sm cursor-pointer">✕</button>
+            </div>
+
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+                Activez la génération <strong>100 % infinie</strong> en collant une clé API gratuite <strong>Google AI Studio</strong> (<code>gemini-2.5-flash</code>). Votre clé est enregistrée uniquement dans le <code>localStorage</code> de votre navigateur et n'est jamais envoyée ailleurs qu'à Google.
+            </p>
+
+            <div class="p-3 rounded-xl elevated-box text-xs flex flex-wrap items-center justify-between gap-2">
+                <span style="color: var(--text-secondary);">Pas encore de clé gratuite ?</span>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-semibold underline" style="color: var(--accent-cyan);">
+                    Obtenir une clé sur Google AI Studio ↗
+                </a>
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="apiKeyInput" class="block text-xs font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">
+                    Votre clé API Gemini
+                </label>
+                <input
+                    type="password"
+                    id="apiKeyInput"
+                    placeholder="AIzaSy..."
+                    class="w-full rounded-xl px-3.5 py-2.5 font-mono-code text-sm focus:outline-none"
+                    style="background-color: var(--bg-terminal); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                >
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button onclick="effacerCleApi()" class="elevated-box px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer hover:opacity-85 transition" style="color: var(--status-ko);">
+                    Effacer la clé
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="fermerModaleApi()" class="elevated-box px-4 py-2 rounded-xl text-xs sm:text-sm font-medium cursor-pointer" style="color: var(--text-secondary);">
+                        Annuler
+                    </button>
+                    <button onclick="sauvegarderCleApi()" class="btn-gradient px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer">
+                        Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // =========================================================================
-        // 1. DONNÉES PARAMÉTRABLES POUR LE GÉNÉRATEUR INFINI
+        // 1. CONSTANTES & POOLS DE DONNÉES
         // =========================================================================
+        const STORAGE_KEYS = {
+            THEME: 'sql_rev_theme',
+            API_KEY: 'sql_rev_gemini_key',
+            STATS: 'sql_rev_stats'
+        };
+
+        const QUICK_KEYWORDS = [
+            'SELECT', 'FROM', 'WHERE', 'AND', 'OR',
+            'ORDER BY', 'GROUP BY', 'INNER JOIN', 'COUNT()',
+            'INSERT INTO', 'UPDATE', 'DELETE', '*', ';'
+        ];
+
         const POOL = {
             emplacements: ['Salon', 'Cuisine', 'Chambre', 'Bureau', 'Garage', 'Cave', 'Serre'],
             capteurs: ['BMP280', 'DHT22', 'BME680', 'DS18B20', 'SHT31'],
-            numCapteurs: [1, 2, 3, 4, 5, 6],
+            numCapteurs: [1, 2, 3, 4, 5],
+            numMesures: [1, 2, 3],
             seuils: [15, 18, 20.5, 22, 25, 30, 1013],
             prefixes: ['BMP%', 'BME%', 'DS%'],
             grandeurs: [
+                { lib: 'Temperature', unite: '°C' },
+                { lib: 'Pression', unite: 'hPa' },
                 { lib: 'Humidite', unite: '%' },
                 { lib: 'Luminosite', unite: 'lux' },
-                { lib: 'CO2', unite: 'ppm' },
-                { lib: 'Altitude', unite: 'm' }
+                { lib: 'CO2', unite: 'ppm' }
             ],
-            limites: [3, 5, 10, 15, 20]
+            limites: [3, 5, 10, 15]
         };
 
-        const SQL_KEYWORDS = [
-            'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN', 'IN', 'LIKE',
-            'ORDER BY', 'DESC', 'LIMIT', 'COUNT(*)', 'MIN()', 'MAX()', 'AVG()',
-            'INSERT INTO', 'UPDATE', 'SET', 'DELETE FROM'
-        ];
-
-        // Fonctions utilitaires de tirage aléatoire
         const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-        const pickTwoDifferent = (arr) => {
-            const first = pick(arr);
-            let second = pick(arr);
-            while (second === first) second = pick(arr);
-            return [first, second];
+        const pickTwo = (arr) => {
+            const a = pick(arr);
+            let b = pick(arr);
+            while (b === a) b = pick(arr);
+            return [a, b];
         };
         const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
         // =========================================================================
-        // 2. CATALOGUE DE 24 GABARITS PARAMÉTRÉS (6 CATÉGORIES)
+        // 2. MOTEUR LOCAL : 32 GABARITS COMBINATOIRES COUVRANT TOUTES LES NOTIONS
         // =========================================================================
-        const TEMPLATES = [
-            // --- CATÉGORIE 1 : SELECT & Colonnes ---
+        const LOCAL_TEMPLATES = [
+            // --- CATÉGORIE 1 : SELECT_WHERE (12 gabarits) ---
             {
                 id: 'sel_all_table',
-                category: 'SELECT',
-                categoryLabel: 'SELECT & Colonnes',
-                level: 'Débutant',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
-                    const tables = [
-                        { name: 'capteurs', cols: ['num_Capteur', 'nom_Capteur', 'emplacement'], sample: [[1, "'BMP280'", "'Salon'"], [2, "'DHT22'", "'Cuisine'"]] },
-                        { name: 'mesurandes', cols: ['num_Mesure', 'lib_Mesure', 'unite_Mesurandes'], sample: [[1, "'Temperature'", "'°C'"], [2, "'Pression'", "'hPa'"]] },
-                        { name: 'mesure', cols: ['id_mesure', 'num_Capteur', 'num_Mesure', 'date_Mesure', 'val_Mesure'], sample: [[14, 1, 1, "'2026-12-09 14:00'", 21.5]] }
-                    ];
-                    const t = pick(tables);
-                    const sol = `SELECT * FROM ${t.name};`;
+                    const table = pick(['capteurs', 'mesure', 'mesurandes']);
                     return {
-                        signature: `sel_all_${t.name}`,
-                        title: `Afficher l'intégralité de la table ${t.name}`,
-                        statement: `Dans la table <code>${t.name}</code>, affiche toutes les colonnes et toutes les lignes.`,
-                        hint: `Utilise <code>SELECT *</code> suivi de <code>FROM ${t.name}</code>.`,
-                        solution: sol,
-                        explanation: `Le caractère <code>*</code> sélectionne toutes les colonnes de la table <code>${t.name}</code> sans aucun filtre.`,
-                        previewHeaders: t.cols,
-                        previewRows: t.sample,
-                        check: (norm) => norm === `select * from ${t.name}`
+                        signature: `sel_all_${table}`,
+                        enonce: `Dans la table <code>${table}</code>, affiche toutes les colonnes et toutes les lignes.`,
+                        reponse_attendue: `SELECT * FROM ${table};`,
+                        alternatives_valides: [`SELECT * FROM ${table}`],
+                        indice: `Utilise <code>SELECT *</code> suivi de <code>FROM ${table}</code>.`,
+                        explication: `L'étoile <code>*</code> sélectionne toutes les colonnes de la table <code>${table}</code>.`
                     };
                 }
             },
             {
-                id: 'sel_two_cols_capteurs',
-                category: 'SELECT',
-                categoryLabel: 'SELECT & Colonnes',
-                level: 'Débutant',
+                id: 'sel_cols_capteurs',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
-                    const pairs = [
-                        ['nom_Capteur', 'emplacement', [["'BMP280'", "'Salon'"], ["'DHT22'", "'Cuisine'"]]],
-                        ['num_Capteur', 'nom_Capteur', [[1, "'BMP280'"], [2, "'DHT22'"]]],
-                        ['num_Capteur', 'emplacement', [[1, "'Salon'"], [2, "'Cuisine'"]]]
-                    ];
-                    const [c1, c2, rows] = pick(pairs);
-                    const sol = `SELECT ${c1}, ${c2} FROM capteurs;`;
+                    const [c1, c2] = pick([['nom_Capteur', 'emplacement'], ['num_Capteur', 'nom_Capteur'], ['num_Capteur', 'emplacement']]);
                     return {
-                        signature: `sel_2cols_${c1}_${c2}`,
-                        title: 'Sélectionner deux colonnes précises',
-                        statement: `Dans la table <code>capteurs</code>, affiche uniquement les colonnes <code>${c1}</code> et <code>${c2}</code>.`,
-                        hint: `Liste les deux colonnes séparées par une virgule après <code>SELECT</code> : <code>${c1}, ${c2}</code>.`,
-                        solution: sol,
-                        explanation: `Plutôt que d'utiliser <code>*</code>, on énumère les colonnes souhaitées séparées par une virgule.`,
-                        previewHeaders: [c1, c2],
-                        previewRows: rows,
-                        check: (norm) => {
-                            const m = norm.match(/^select\s+(.+?)\s+from\s+capteurs$/);
-                            if (!m) return false;
-                            const cols = m[1].split(',').map(s => s.trim());
-                            return cols.length === 2 && cols[0] === c1.toLowerCase() && cols[1] === c2.toLowerCase();
-                        }
+                        signature: `sel_cap_${c1}_${c2}`,
+                        enonce: `Dans la table <code>capteurs</code>, affiche uniquement les colonnes <code>${c1}</code> et <code>${c2}</code>.`,
+                        reponse_attendue: `SELECT ${c1}, ${c2} FROM capteurs;`,
+                        alternatives_valides: [],
+                        indice: `Sépare les deux noms de colonnes par une virgule après <code>SELECT</code>.`,
+                        explication: `Lister explicitement les colonnes permet de ne récupérer que les informations nécessaires.`
                     };
                 }
             },
             {
-                id: 'sel_two_cols_mesure',
-                category: 'SELECT',
-                categoryLabel: 'SELECT & Colonnes',
-                level: 'Débutant',
+                id: 'sel_cols_mesure',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
-                    const pairs = [
-                        ['date_Mesure', 'val_Mesure', [["'2026-12-09 14:00'", 21.5], ["'2026-12-09 14:05'", 1013.0]]],
-                        ['id_mesure', 'val_Mesure', [[14, 21.5], [27, 1013.0]]],
-                        ['num_Capteur', 'val_Mesure', [[1, 21.5], [2, 18.0]]]
-                    ];
-                    const [c1, c2, rows] = pick(pairs);
-                    const sol = `SELECT ${c1}, ${c2} FROM mesure;`;
+                    const [c1, c2] = pick([['date_Mesure', 'val_Mesure'], ['id_mesure', 'val_Mesure'], ['num_Capteur', 'val_Mesure']]);
                     return {
-                        signature: `sel_mesure_${c1}_${c2}`,
-                        title: 'Extraire deux colonnes de mesure',
-                        statement: `Dans la table <code>mesure</code>, affiche uniquement les colonnes <code>${c1}</code> et <code>${c2}</code>.`,
-                        hint: `Écris <code>SELECT ${c1}, ${c2} FROM mesure;</code>.`,
-                        solution: sol,
-                        explanation: `On cible uniquement les colonnes <code>${c1}</code> et <code>${c2}</code> dans la table <code>mesure</code>.`,
-                        previewHeaders: [c1, c2],
-                        previewRows: rows,
-                        check: (norm) => {
-                            const m = norm.match(/^select\s+(.+?)\s+from\s+mesure$/);
-                            if (!m) return false;
-                            const cols = m[1].split(',').map(s => s.trim());
-                            return cols.length === 2 && cols[0] === c1.toLowerCase() && cols[1] === c2.toLowerCase();
-                        }
+                        signature: `sel_mes_${c1}_${c2}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche uniquement les colonnes <code>${c1}</code> et <code>${c2}</code>.`,
+                        reponse_attendue: `SELECT ${c1}, ${c2} FROM mesure;`,
+                        alternatives_valides: [],
+                        indice: `Écris <code>SELECT ${c1}, ${c2} FROM mesure;</code>.`,
+                        explication: `On cible uniquement les colonnes <code>${c1}</code> et <code>${c2}</code>.`
                     };
                 }
             },
             {
                 id: 'sel_distinct',
-                category: 'SELECT',
-                categoryLabel: 'SELECT & Colonnes',
-                level: 'Intermédiaire',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
-                    const choices = [
-                        { table: 'capteurs', col: 'emplacement', rows: [["'Salon'"], ["'Cuisine'"], ["'Bureau'"]] },
-                        { table: 'mesure', col: 'num_Capteur', rows: [[1], [2], [3]] }
-                    ];
-                    const item = pick(choices);
-                    const sol = `SELECT DISTINCT ${item.col} FROM ${item.table};`;
+                    const target = pick([{ t: 'capteurs', c: 'emplacement' }, { t: 'mesure', c: 'num_Capteur' }]);
                     return {
-                        signature: `sel_distinct_${item.table}_${item.col}`,
-                        title: 'Supprimer les doublons (DISTINCT)',
-                        statement: `Dans la table <code>${item.table}</code>, affiche la liste des valeurs de <code>${item.col}</code> <strong>sans aucun doublon</strong>.`,
-                        hint: `Place le mot-clé <code>DISTINCT</code> juste entre <code>SELECT</code> et <code>${item.col}</code>.`,
-                        solution: sol,
-                        explanation: `<code>SELECT DISTINCT</code> élimine automatiquement les lignes en double dans le résultat.`,
-                        previewHeaders: [item.col],
-                        previewRows: item.rows,
-                        check: (norm) => norm === `select distinct ${item.col.toLowerCase()} from ${item.table}`
+                        signature: `sel_dist_${target.t}_${target.c}`,
+                        enonce: `Dans la table <code>${target.t}</code>, affiche la liste des valeurs de <code>${target.c}</code> sans aucun doublon.`,
+                        reponse_attendue: `SELECT DISTINCT ${target.c} FROM ${target.t};`,
+                        alternatives_valides: [],
+                        indice: `Ajoute le mot-clé <code>DISTINCT</code> juste après <code>SELECT</code>.`,
+                        explication: `<code>SELECT DISTINCT</code> élimine les valeurs en double dans le résultat.`
                     };
                 }
             },
-
-            // --- CATÉGORIE 2 : WHERE & Filtres ---
             {
                 id: 'where_eq_str',
-                category: 'WHERE',
-                categoryLabel: 'WHERE & Filtres',
-                level: 'Débutant',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
                     const lieu = pick(POOL.emplacements);
-                    const sol = `SELECT * FROM capteurs WHERE emplacement = '${lieu}';`;
                     return {
-                        signature: `where_lieu_${lieu}`,
-                        title: 'Filtrer par emplacement exact',
-                        statement: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs installés dans l'emplacement <code>'${lieu}'</code>.`,
-                        hint: `Utilise <code>WHERE emplacement = '${lieu}'</code> en entourant le texte de guillemets simples.`,
-                        solution: sol,
-                        explanation: `Les chaînes de caractères en SQL doivent toujours être entourées de guillemets simples <code>'...'</code>.`,
-                        previewHeaders: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                        previewRows: [[1, "'BMP280'", `'${lieu}'`]],
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            return new RegExp(`^select\\s+\\*\\s+from\\s+capteurs\\s+where\\s+emplacement\\s*=\\s*['"]${lieu}['"]$`, 'i').test(clean);
-                        }
+                        signature: `where_eq_${lieu}`,
+                        enonce: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs situés dans <code>'${lieu}'</code>.`,
+                        reponse_attendue: `SELECT * FROM capteurs WHERE emplacement = '${lieu}';`,
+                        alternatives_valides: [`SELECT * FROM capteurs WHERE emplacement = "${lieu}";`],
+                        indice: `Utilise <code>WHERE emplacement = '${lieu}'</code> avec des guillemets simples autour du texte.`,
+                        explication: `En SQL, les chaînes de caractères sont entourées de guillemets simples <code>'...'</code>.`
                     };
                 }
             },
             {
                 id: 'where_neq_str',
-                category: 'WHERE',
-                categoryLabel: 'WHERE & Filtres',
-                level: 'Débutant',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
                     const lieu = pick(POOL.emplacements);
-                    const sol = `SELECT * FROM capteurs WHERE emplacement != '${lieu}';`;
                     return {
                         signature: `where_neq_${lieu}`,
-                        title: 'Exclure une valeur (!= ou <>)',
-                        statement: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs qui <strong>ne sont pas</strong> situés dans <code>'${lieu}'</code>.`,
-                        hint: `L'opérateur « différent de » s'écrit <code>!=</code> ou <code>&lt;&gt;</code>.`,
-                        solution: sol,
-                        explanation: `En SQL standard et MySQL, <code>!=</code> et <code>&lt;&gt;</code> permettent tous deux d'exclure une valeur.`,
-                        previewHeaders: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                        previewRows: [[2, "'DHT22'", "'Cuisine'"], [3, "'DS18B20'", "'Bureau'"]],
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            return new RegExp(`^select\\s+\\*\\s+from\\s+capteurs\\s+where\\s+emplacement\\s*(!=|<>)\\s*['"]${lieu}['"]$`, 'i').test(clean);
-                        }
+                        enonce: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs qui ne sont pas dans <code>'${lieu}'</code>.`,
+                        reponse_attendue: `SELECT * FROM capteurs WHERE emplacement != '${lieu}';`,
+                        alternatives_valides: [`SELECT * FROM capteurs WHERE emplacement <> '${lieu}';`],
+                        indice: `L'opérateur « différent de » s'écrit <code>!=</code> ou <code>&lt;&gt;</code>.`,
+                        explication: `<code>!=</code> et <code>&lt;&gt;</code> permettent d'exclure une valeur dans une clause <code>WHERE</code>.`
                     };
                 }
             },
             {
                 id: 'where_num_cmp',
-                category: 'WHERE',
-                categoryLabel: 'WHERE & Filtres',
-                level: 'Débutant',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
                 build() {
                     const seuil = pick(POOL.seuils);
-                    const ops = [
+                    const op = pick([
                         { sym: '>', txt: 'strictement supérieure à' },
                         { sym: '>=', txt: 'supérieure ou égale à' },
                         { sym: '<', txt: 'strictement inférieure à' },
                         { sym: '<=', txt: 'inférieure ou égale à' }
-                    ];
-                    const op = pick(ops);
-                    const sol = `SELECT * FROM mesure WHERE val_Mesure ${op.sym} ${seuil};`;
+                    ]);
                     return {
                         signature: `where_cmp_${op.sym}_${seuil}`,
-                        title: 'Comparer une valeur numérique',
-                        statement: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures dont <code>val_Mesure</code> est <strong>${op.txt}</strong> <code>${seuil}</code>.`,
-                        hint: `Utilise l'opérateur <code>${op.sym}</code> sans mettre de guillemets autour du nombre <code>${seuil}</code>.`,
-                        solution: sol,
-                        explanation: `Les valeurs numériques s'écrivent directement sans guillemets avec l'opérateur <code>${op.sym}</code>.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: [[42, 2, seuil]],
-                        check: (norm) => norm === `select * from mesure where val_mesure ${op.sym} ${seuil}`
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures dont <code>val_Mesure</code> est ${op.txt} <code>${seuil}</code>.`,
+                        reponse_attendue: `SELECT * FROM mesure WHERE val_Mesure ${op.sym} ${seuil};`,
+                        alternatives_valides: [],
+                        indice: `Utilise l'opérateur <code>${op.sym}</code> sans guillemets autour du nombre <code>${seuil}</code>.`,
+                        explication: `Les nombres s'écrivent directement sans guillemets avec l'opérateur <code>${op.sym}</code>.`
+                    };
+                }
+            },
+            {
+                id: 'where_between',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Débutant',
+                build() {
+                    const [minV, maxV] = pick([[15, 22], [18, 25], [20, 30], [1000, 1020]]);
+                    return {
+                        signature: `where_btw_${minV}_${maxV}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures dont <code>val_Mesure</code> est comprise entre <code>${minV}</code> et <code>${maxV}</code> inclus.`,
+                        reponse_attendue: `SELECT * FROM mesure WHERE val_Mesure BETWEEN ${minV} AND ${maxV};`,
+                        alternatives_valides: [`SELECT * FROM mesure WHERE val_Mesure >= ${minV} AND val_Mesure <= ${maxV};`],
+                        indice: `Utilise <code>WHERE val_Mesure BETWEEN ${minV} AND ${maxV}</code>.`,
+                        explication: `<code>BETWEEN</code> inclut les deux bornes et relie toujours les valeurs avec <code>AND</code>.`
+                    };
+                }
+            },
+            {
+                id: 'where_in',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const [l1, l2] = pickTwo(POOL.emplacements);
+                    return {
+                        signature: `where_in_${l1}_${l2}`,
+                        enonce: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs situés dans <code>'${l1}'</code> ou <code>'${l2}'</code> en utilisant l'opérateur <code>IN</code>.`,
+                        reponse_attendue: `SELECT * FROM capteurs WHERE emplacement IN ('${l1}', '${l2}');`,
+                        alternatives_valides: [`SELECT * FROM capteurs WHERE emplacement IN ('${l2}', '${l1}');`],
+                        indice: `La syntaxe est <code>WHERE emplacement IN ('${l1}', '${l2}')</code>.`,
+                        explication: `<code>IN (...)</code> teste l'appartenance à une liste de valeurs.`
+                    };
+                }
+            },
+            {
+                id: 'where_like',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const pat = pick(POOL.prefixes);
+                    const root = pat.replace('%', '');
+                    return {
+                        signature: `where_like_${pat}`,
+                        enonce: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs dont le <code>nom_Capteur</code> commence par <code>${root}</code>.`,
+                        reponse_attendue: `SELECT * FROM capteurs WHERE nom_Capteur LIKE '${pat}';`,
+                        alternatives_valides: [],
+                        indice: `Utilise <code>LIKE '${pat}'</code> où <code>%</code> remplace n'importe quels caractères suivants.`,
+                        explication: `Avec <code>LIKE</code>, le symbole <code>%</code> sert de joker pour une suite de caractères.`
                     };
                 }
             },
             {
                 id: 'where_and',
-                category: 'WHERE',
-                categoryLabel: 'WHERE & Filtres',
-                level: 'Intermédiaire',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Intermédiaire',
                 build() {
-                    const numCap = pick(POOL.numCapteurs);
-                    const seuil = pick([15, 18, 20.5, 22, 25]);
-                    const sol = `SELECT * FROM mesure WHERE num_Capteur = ${numCap} AND val_Mesure > ${seuil};`;
+                    const cap = pick(POOL.numCapteurs);
+                    const seuil = pick([18, 20, 22, 25]);
                     return {
-                        signature: `where_and_${numCap}_${seuil}`,
-                        title: 'Combiner deux critères avec AND',
-                        statement: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures du capteur <code>num_Capteur = ${numCap}</code> dont <code>val_Mesure</code> est strictement supérieure à <code>${seuil}</code>.`,
-                        hint: `Relie les deux conditions dans le <code>WHERE</code> avec le mot-clé <code>AND</code>.`,
-                        solution: sol,
-                        explanation: `<code>AND</code> impose que les deux conditions soient vraies simultanément (l'ordre des deux conditions est libre).`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: [[68, numCap, seuil + 2]],
-                        check: (norm) => {
-                            const m = norm.match(/^select\s+\*\s+from\s+mesure\s+where\s+(.+)$/);
-                            if (!m) return false;
-                            const parts = m[1].split(/\s+and\s+/).map(p => p.trim());
-                            if (parts.length !== 2) return false;
-                            const c1 = parts.some(p => p === `num_capteur = ${numCap}` || p === `${numCap} = num_capteur`);
-                            const c2 = parts.some(p => p === `val_mesure > ${seuil}` || p === `${seuil} < val_mesure`);
-                            return c1 && c2;
-                        }
+                        signature: `where_and_${cap}_${seuil}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures du capteur <code>num_Capteur = ${cap}</code> dont <code>val_Mesure</code> est strictement supérieure à <code>${seuil}</code>.`,
+                        reponse_attendue: `SELECT * FROM mesure WHERE num_Capteur = ${cap} AND val_Mesure > ${seuil};`,
+                        alternatives_valides: [`SELECT * FROM mesure WHERE val_Mesure > ${seuil} AND num_Capteur = ${cap};`],
+                        indice: `Relie les deux conditions dans le <code>WHERE</code> avec <code>AND</code>.`,
+                        explication: `<code>AND</code> exige que les deux conditions soient vérifiées en même temps.`
                     };
                 }
             },
             {
                 id: 'where_or',
-                category: 'WHERE',
-                categoryLabel: 'WHERE & Filtres',
-                level: 'Intermédiaire',
+                notion: 'SELECT_WHERE',
+                notionLabel: 'SELECT / WHERE',
+                difficulte: 'Intermédiaire',
                 build() {
-                    const [l1, l2] = pickTwoDifferent(POOL.emplacements);
-                    const sol = `SELECT * FROM capteurs WHERE emplacement = '${l1}' OR emplacement = '${l2}';`;
+                    const [l1, l2] = pickTwo(POOL.emplacements);
                     return {
                         signature: `where_or_${l1}_${l2}`,
-                        title: 'Combiner deux choix avec OR',
-                        statement: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs situés dans <code>'${l1}'</code> <strong>ou</strong> dans <code>'${l2}'</code> (en utilisant <code>OR</code>).`,
-                        hint: `Répète le nom de la colonne des deux côtés : <code>emplacement = '${l1}' OR emplacement = '${l2}'</code>.`,
-                        solution: sol,
-                        explanation: `Avec <code>OR</code>, il faut toujours réécrire la comparaison complète à gauche et à droite du <code>OR</code>.`,
-                        previewHeaders: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                        previewRows: [[1, "'BMP280'", `'${l1}'`], [2, "'DHT22'", `'${l2}'`]],
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            const m = clean.match(/^select\s+\*\s+from\s+capteurs\s+where\s+(.+)$/i);
-                            if (!m) return false;
-                            const parts = m[1].split(/\s+or\s+/i).map(p => p.trim());
-                            if (parts.length !== 2) return false;
-                            const has1 = parts.some(p => new RegExp(`^emplacement\\s*=\\s*['"]${l1}['"]$`, 'i').test(p));
-                            const has2 = parts.some(p => new RegExp(`^emplacement\\s*=\\s*['"]${l2}['"]$`, 'i').test(p));
-                            return has1 && has2;
-                        }
+                        enonce: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs situés dans <code>'${l1}'</code> ou <code>'${l2}'</code> en utilisant <code>OR</code>.`,
+                        reponse_attendue: `SELECT * FROM capteurs WHERE emplacement = '${l1}' OR emplacement = '${l2}';`,
+                        alternatives_valides: [`SELECT * FROM capteurs WHERE emplacement = '${l2}' OR emplacement = '${l1}';`],
+                        indice: `Répète <code>emplacement = ...</code> de chaque côté du mot-clé <code>OR</code>.`,
+                        explication: `Avec <code>OR</code>, il faut toujours écrire une comparaison complète de part et d'autre.`
                     };
                 }
             },
 
-            // --- CATÉGORIE 3 : BETWEEN / IN / LIKE ---
-            {
-                id: 'op_between',
-                category: 'OPERATORS',
-                categoryLabel: 'BETWEEN / IN / LIKE',
-                level: 'Débutant',
-                build() {
-                    const ranges = [[15, 22], [18, 25], [20, 30], [1000, 1020]];
-                    const [minV, maxV] = pick(ranges);
-                    const sol = `SELECT * FROM mesure WHERE val_Mesure BETWEEN ${minV} AND ${maxV};`;
-                    return {
-                        signature: `op_between_${minV}_${maxV}`,
-                        title: 'Filtrer un intervalle avec BETWEEN',
-                        statement: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures dont <code>val_Mesure</code> est comprise entre <code>${minV}</code> et <code>${maxV}</code> inclus.`,
-                        hint: `La syntaxe exacte est : <code>WHERE val_Mesure BETWEEN ${minV} AND ${maxV}</code> (avec <code>AND</code>, jamais <code>TO</code>).`,
-                        solution: sol,
-                        explanation: `<code>BETWEEN borne1 AND borne2</code> inclut les deux bornes dans le résultat.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: [[14, 1, (minV + maxV) / 2]],
-                        check: (norm) => norm === `select * from mesure where val_mesure between ${minV} and ${maxV}`
-                    };
-                }
-            },
-            {
-                id: 'op_in_nums',
-                category: 'OPERATORS',
-                categoryLabel: 'BETWEEN / IN / LIKE',
-                level: 'Débutant',
-                build() {
-                    const sets = [[1, 3], [2, 4, 5], [1, 2, 6], [3, 5]];
-                    const chosen = pick(sets);
-                    const listStr = chosen.join(', ');
-                    const sol = `SELECT * FROM mesure WHERE num_Capteur IN (${listStr});`;
-                    return {
-                        signature: `op_in_num_${chosen.join('_')}`,
-                        title: 'Filtrer une liste de numéros avec IN',
-                        statement: `Dans la table <code>mesure</code>, affiche toutes les colonnes des mesures prises par les capteurs numéro <code>${chosen.join(', ')}</code> (en utilisant <code>IN</code>).`,
-                        hint: `Écris <code>WHERE num_Capteur IN (${listStr})</code> avec des parenthèses autour de la liste.`,
-                        solution: sol,
-                        explanation: `<code>IN (...)</code> permet de tester l'appartenance à une liste de valeurs de manière compacte.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: chosen.map((n, idx) => [10 + idx, n, 21.5]),
-                        check: (norm) => {
-                            const m = norm.match(/^select\s+\*\s+from\s+mesure\s+where\s+num_capteur\s+in\s*\(([^)]+)\)$/);
-                            if (!m) return false;
-                            const vals = m[1].split(',').map(v => v.trim()).sort();
-                            const expected = chosen.map(String).sort();
-                            return vals.length === expected.length && vals.every((v, i) => v === expected[i]);
-                        }
-                    };
-                }
-            },
-            {
-                id: 'op_in_str',
-                category: 'OPERATORS',
-                categoryLabel: 'BETWEEN / IN / LIKE',
-                level: 'Intermédiaire',
-                build() {
-                    const [l1, l2] = pickTwoDifferent(POOL.emplacements);
-                    const sol = `SELECT * FROM capteurs WHERE emplacement IN ('${l1}', '${l2}');`;
-                    return {
-                        signature: `op_in_str_${l1}_${l2}`,
-                        title: 'Filtrer une liste de lieux avec IN',
-                        statement: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs situés dans <code>'${l1}'</code> ou <code>'${l2}'</code> en utilisant l'opérateur <code>IN</code>.`,
-                        hint: `Chaque texte dans la parenthèse doit être entouré de guillemets simples : <code>IN ('${l1}', '${l2}')</code>.`,
-                        solution: sol,
-                        explanation: `<code>IN ('${l1}', '${l2}')</code> est strictement équivalent à <code>emplacement = '${l1}' OR emplacement = '${l2}'</code>.`,
-                        previewHeaders: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                        previewRows: [[1, "'BMP280'", `'${l1}'`], [3, "'DS18B20'", `'${l2}'`]],
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            const m = clean.match(/^select\s+\*\s+from\s+capteurs\s+where\s+emplacement\s+in\s*\(([^)]+)\)$/i);
-                            if (!m) return false;
-                            const items = m[1].split(',').map(s => s.trim());
-                            if (items.length !== 2) return false;
-                            const has1 = items.some(s => s === `'${l1}'` || s === `"${l1}"`);
-                            const has2 = items.some(s => s === `'${l2}'` || s === `"${l2}"`);
-                            return has1 && has2;
-                        }
-                    };
-                }
-            },
-            {
-                id: 'op_like_prefix',
-                category: 'OPERATORS',
-                categoryLabel: 'BETWEEN / IN / LIKE',
-                level: 'Intermédiaire',
-                build() {
-                    const prefixPattern = pick(POOL.prefixes);
-                    const root = prefixPattern.replace('%', '');
-                    const sol = `SELECT * FROM capteurs WHERE nom_Capteur LIKE '${prefixPattern}';`;
-                    return {
-                        signature: `op_like_${prefixPattern}`,
-                        title: 'Recherche par préfixe avec LIKE',
-                        statement: `Dans la table <code>capteurs</code>, affiche toutes les colonnes des capteurs dont le <code>nom_Capteur</code> commence par <code>${root}</code>.`,
-                        hint: `Utilise <code>WHERE nom_Capteur LIKE '${prefixPattern}'</code> où <code>%</code> remplace n'importe quelle suite de caractères.`,
-                        solution: sol,
-                        explanation: `Avec <code>LIKE</code>, le caractère joker <code>%</code> représente zéro, un ou plusieurs caractères.`,
-                        previewHeaders: ['num_Capteur', 'nom_Capteur', 'emplacement'],
-                        previewRows: [[1, `'${root}280'`, "'Salon'"]],
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            return new RegExp(`^select\\s+\\*\\s+from\\s+capteurs\\s+where\\s+nom_capteur\\s+like\\s+['"]${prefixPattern}['"]$`, 'i').test(clean);
-                        }
-                    };
-                }
-            },
-
-            // --- CATÉGORIE 4 : ORDER BY & LIMIT ---
+            // --- CATÉGORIE 2 : TRI_LIMITES (4 gabarits) ---
             {
                 id: 'sort_asc',
-                category: 'ORDER BY',
-                categoryLabel: 'ORDER BY & LIMIT',
-                level: 'Débutant',
+                notion: 'TRI_LIMITES',
+                notionLabel: 'Tri & Limites (ORDER BY / LIMIT)',
+                difficulte: 'Débutant',
                 build() {
-                    const configs = [
-                        { table: 'capteurs', col: 'nom_Capteur', descTxt: 'par ordre alphabétique (A à Z)', rows: [[4, "'BME680'", "'Garage'"], [1, "'BMP280'", "'Salon'"]] },
-                        { table: 'mesure', col: 'val_Mesure', descTxt: 'de la plus petite valeur à la plus grande', rows: [[42, 2, 18.0], [14, 1, 21.5]] }
-                    ];
-                    const cfg = pick(configs);
-                    const sol = `SELECT * FROM ${cfg.table} ORDER BY ${cfg.col} ASC;`;
+                    const cfg = pick([
+                        { t: 'capteurs', c: 'nom_Capteur', desc: 'par ordre alphabétique (A à Z)' },
+                        { t: 'mesure', c: 'val_Mesure', desc: 'de la plus petite valeur à la plus grande' }
+                    ]);
                     return {
-                        signature: `sort_asc_${cfg.table}_${cfg.col}`,
-                        title: 'Trier par ordre croissant (ORDER BY)',
-                        statement: `Dans la table <code>${cfg.table}</code>, affiche toutes les colonnes triées selon <code>${cfg.col}</code> ${cfg.descTxt}.`,
-                        hint: `Ajoute <code>ORDER BY ${cfg.col} ASC</code> (ou simplement <code>ORDER BY ${cfg.col}</code>) à la fin de la requête.`,
-                        solution: sol,
-                        explanation: `<code>ORDER BY</code> trie par défaut dans l'ordre croissant (<code>ASC</code> est donc optionnel).`,
-                        previewHeaders: cfg.table === 'capteurs' ? ['num_Capteur', 'nom_Capteur', 'emplacement'] : ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: cfg.rows,
-                        check: (norm) => norm === `select * from ${cfg.table} order by ${cfg.col.toLowerCase()}` || norm === `select * from ${cfg.table} order by ${cfg.col.toLowerCase()} asc`
+                        signature: `sort_asc_${cfg.t}_${cfg.c}`,
+                        enonce: `Dans la table <code>${cfg.t}</code>, affiche toutes les colonnes triées par <code>${cfg.c}</code> ${cfg.desc}.`,
+                        reponse_attendue: `SELECT * FROM ${cfg.t} ORDER BY ${cfg.c} ASC;`,
+                        alternatives_valides: [`SELECT * FROM ${cfg.t} ORDER BY ${cfg.c};`],
+                        indice: `Ajoute <code>ORDER BY ${cfg.c} ASC</code> à la fin de ta requête.`,
+                        explication: `<code>ORDER BY</code> trie par défaut par ordre croissant (<code>ASC</code> est facultatif).`
                     };
                 }
             },
             {
                 id: 'sort_desc',
-                category: 'ORDER BY',
-                categoryLabel: 'ORDER BY & LIMIT',
-                level: 'Débutant',
+                notion: 'TRI_LIMITES',
+                notionLabel: 'Tri & Limites (ORDER BY / LIMIT)',
+                difficulte: 'Débutant',
                 build() {
-                    const configs = [
-                        { table: 'mesure', col: 'id_mesure', descTxt: 'de la plus récente à la plus ancienne (par <code>id_mesure</code> décroissant)', rows: [[68, 3, 25.4], [42, 2, 18.0]] },
-                        { table: 'mesure', col: 'val_Mesure', descTxt: 'de la plus grande valeur à la plus petite', rows: [[27, 1, 1013.0], [68, 3, 25.4]] }
-                    ];
-                    const cfg = pick(configs);
-                    const sol = `SELECT * FROM ${cfg.table} ORDER BY ${cfg.col} DESC;`;
+                    const col = pick(['val_Mesure', 'id_mesure', 'date_Mesure']);
                     return {
-                        signature: `sort_desc_${cfg.col}`,
-                        title: 'Trier par ordre décroissant (DESC)',
-                        statement: `Dans la table <code>${cfg.table}</code>, affiche toutes les colonnes triées ${cfg.descTxt}.`,
-                        hint: `Utilise <code>ORDER BY ${cfg.col} DESC</code>.`,
-                        solution: sol,
-                        explanation: `Le mot-clé <code>DESC</code> (descending) inverse l'ordre de tri pour placer les plus grandes valeurs en tête.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: cfg.rows,
-                        check: (norm) => norm === `select * from ${cfg.table} order by ${cfg.col.toLowerCase()} desc`
+                        signature: `sort_desc_${col}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes triées par <code>${col}</code> par ordre décroissant.`,
+                        reponse_attendue: `SELECT * FROM mesure ORDER BY ${col} DESC;`,
+                        alternatives_valides: [],
+                        indice: `Utilise <code>ORDER BY ${col} DESC</code>.`,
+                        explication: `Le mot-clé <code>DESC</code> trie du plus grand au plus petit (ou du plus récent au plus ancien).`
                     };
                 }
             },
             {
-                id: 'sort_limit_recent',
-                category: 'ORDER BY',
-                categoryLabel: 'ORDER BY & LIMIT',
-                level: 'Intermédiaire',
+                id: 'sort_limit_n',
+                notion: 'TRI_LIMITES',
+                notionLabel: 'Tri & Limites (ORDER BY / LIMIT)',
+                difficulte: 'Intermédiaire',
                 build() {
-                    const lim = pick(POOL.limites);
-                    const sol = `SELECT * FROM mesure ORDER BY id_mesure DESC LIMIT ${lim};`;
+                    const n = pick(POOL.limites);
                     return {
-                        signature: `sort_limit_${lim}`,
-                        title: `Récupérer les ${lim} dernières mesures`,
-                        statement: `Dans la table <code>mesure</code>, affiche toutes les colonnes des <strong>${lim} dernières mesures</strong> enregistrées (triées par <code>id_mesure</code> décroissant).`,
-                        hint: `Combine <code>ORDER BY id_mesure DESC</code> avec <code>LIMIT ${lim}</code> à la toute fin.`,
-                        solution: sol,
-                        explanation: `On trie d'abord les identifiants du plus grand au plus petit avec <code>ORDER BY id_mesure DESC</code>, puis on ne garde que les ${lim} premières lignes avec <code>LIMIT ${lim}</code>.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'val_Mesure'],
-                        previewRows: [[68, 3, 25.4], [42, 2, 18.0]],
-                        check: (norm) => norm === `select * from mesure order by id_mesure desc limit ${lim}`
+                        signature: `sort_lim_${n}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes des <code>${n}</code> dernières mesures enregistrées (triées par <code>id_mesure</code> décroissant).`,
+                        reponse_attendue: `SELECT * FROM mesure ORDER BY id_mesure DESC LIMIT ${n};`,
+                        alternatives_valides: [],
+                        indice: `Combine <code>ORDER BY id_mesure DESC</code> avec <code>LIMIT ${n}</code>.`,
+                        explication: `<code>ORDER BY ... DESC</code> place les plus récentes en premier et <code>LIMIT ${n}</code> ne conserve que les ${n} premières lignes.`
                     };
                 }
             },
             {
-                id: 'sort_limit_top1',
-                category: 'ORDER BY',
-                categoryLabel: 'ORDER BY & LIMIT',
-                level: 'Intermédiaire',
+                id: 'sort_limit_max_row',
+                notion: 'TRI_LIMITES',
+                notionLabel: 'Tri & Limites (ORDER BY / LIMIT)',
+                difficulte: 'Intermédiaire',
                 build() {
-                    const sol = `SELECT * FROM mesure ORDER BY val_Mesure DESC LIMIT 1;`;
+                    const cap = pick(POOL.numCapteurs);
                     return {
-                        signature: `sort_top1_val`,
-                        title: 'Trouver la ligne complète du record',
-                        statement: `Dans la table <code>mesure</code>, affiche <strong>toutes les colonnes</strong> de la ligne ayant la plus haute <code>val_Mesure</code> (en utilisant <code>ORDER BY</code> et <code>LIMIT</code>).`,
-                        hint: `Trie par <code>val_Mesure DESC</code> et limite le résultat à <code>1</code> seule ligne.`,
-                        solution: sol,
-                        explanation: `Contrairement à <code>MAX()</code> qui ne renvoie qu'un nombre, <code>ORDER BY ... DESC LIMIT 1</code> renvoie toute la ligne associée.`,
-                        previewHeaders: ['id_mesure', 'num_Capteur', 'num_Mesure', 'date_Mesure', 'val_Mesure'],
-                        previewRows: [[27, 1, 2, "'2026-12-09 14:05'", 1013.0]],
-                        check: (norm) => norm === `select * from mesure order by val_mesure desc limit 1`
+                        signature: `sort_top1_cap_${cap}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche toutes les colonnes de la mesure ayant la plus haute <code>val_Mesure</code> pour le capteur <code>num_Capteur = ${cap}</code> (avec <code>ORDER BY</code> et <code>LIMIT</code>).`,
+                        reponse_attendue: `SELECT * FROM mesure WHERE num_Capteur = ${cap} ORDER BY val_Mesure DESC LIMIT 1;`,
+                        alternatives_valides: [],
+                        indice: `Filtre avec <code>WHERE num_Capteur = ${cap}</code>, trie par <code>val_Mesure DESC</code> et termine par <code>LIMIT 1</code>.`,
+                        explication: `L'ordre des clauses SQL est toujours : <code>SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT ...</code>.`
                     };
                 }
             },
 
-            // --- CATÉGORIE 5 : Fonctions (COUNT, MIN, MAX, AVG) ---
+            // --- CATÉGORIE 3 : AGREGATS (6 gabarits) ---
             {
-                id: 'agg_count_all',
-                category: 'AGG',
-                categoryLabel: 'Fonctions (COUNT, MIN, MAX, AVG)',
-                level: 'Débutant',
+                id: 'agg_count',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Débutant',
                 build() {
-                    const table = pick(['capteurs', 'mesure', 'mesurandes']);
-                    const sol = `SELECT COUNT(*) FROM ${table};`;
+                    const t = pick(['capteurs', 'mesure', 'mesurandes']);
                     return {
-                        signature: `agg_count_${table}`,
-                        title: `Compter les lignes de ${table}`,
-                        statement: `Affiche le nombre total d'enregistrements présents dans la table <code>${table}</code>.`,
-                        hint: `Utilise la fonction d'agrégation <code>COUNT(*)</code> après <code>SELECT</code>.`,
-                        solution: sol,
-                        explanation: `<code>COUNT(*)</code> compte toutes les lignes de la table <code>${table}</code>.`,
-                        previewHeaders: ['COUNT(*)'],
-                        previewRows: [[table === 'mesure' ? 4 : 3]],
-                        check: (norm) => /^select\s+count\s*\(\s*\*\s*\)\s+from\s+/.test(norm) && norm.endsWith(`from ${table}`)
-                    };
-                }
-            },
-            {
-                id: 'agg_count_where',
-                category: 'AGG',
-                categoryLabel: 'Fonctions (COUNT, MIN, MAX, AVG)',
-                level: 'Intermédiaire',
-                build() {
-                    const numCap = pick(POOL.numCapteurs);
-                    const sol = `SELECT COUNT(*) FROM mesure WHERE num_Capteur = ${numCap};`;
-                    return {
-                        signature: `agg_count_cap_${numCap}`,
-                        title: 'Compter les mesures d’un capteur',
-                        statement: `Dans la table <code>mesure</code>, compte combien de mesures ont été enregistrées par le capteur <code>num_Capteur = ${numCap}</code>.`,
-                        hint: `Combine <code>SELECT COUNT(*) FROM mesure</code> avec <code>WHERE num_Capteur = ${numCap}</code>.`,
-                        solution: sol,
-                        explanation: `La clause <code>WHERE</code> filtre d'abord les lignes du capteur ${numCap}, puis <code>COUNT(*)</code> les dénombre.`,
-                        previewHeaders: ['COUNT(*)'],
-                        previewRows: [[2]],
-                        check: (norm) => /^select\s+count\s*\(\s*\*\s*\)\s+from\s+mesure\s+where\s+(num_capteur\s*=\s*\d+|\d+\s*=\s*num_capteur)$/.test(norm) && norm.includes(String(numCap))
+                        signature: `agg_cnt_${t}`,
+                        enonce: `Affiche le nombre total de lignes enregistrées dans la table <code>${t}</code>.`,
+                        reponse_attendue: `SELECT COUNT(*) FROM ${t};`,
+                        alternatives_valides: [],
+                        indice: `Utilise la fonction <code>COUNT(*)</code> après <code>SELECT</code>.`,
+                        explication: `<code>COUNT(*)</code> dénombre toutes les lignes de la table <code>${t}</code>.`
                     };
                 }
             },
             {
                 id: 'agg_minmax',
-                category: 'AGG',
-                categoryLabel: 'Fonctions (COUNT, MIN, MAX, AVG)',
-                level: 'Débutant',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Débutant',
                 build() {
-                    const fn = pick([
-                        { code: 'MIN', label: 'plus petite', val: 18.0 },
-                        { code: 'MAX', label: 'plus grande', val: 1013.0 }
-                    ]);
-                    const sol = `SELECT ${fn.code}(val_Mesure) FROM mesure;`;
+                    const fn = pick([{ c: 'MIN', txt: 'plus petite' }, { c: 'MAX', txt: 'plus grande' }]);
                     return {
-                        signature: `agg_${fn.code}`,
-                        title: `Calculer le ${fn.code === 'MIN' ? 'minimum' : 'maximum'} (${fn.code})`,
-                        statement: `Dans la table <code>mesure</code>, affiche uniquement la <strong>${fn.label}</strong> valeur enregistrée dans la colonne <code>val_Mesure</code>.`,
-                        hint: `Utilise la fonction <code>${fn.code}(val_Mesure)</code> juste après <code>SELECT</code>.`,
-                        solution: sol,
-                        explanation: `La fonction <code>${fn.code}()</code> parcourt la colonne <code>val_Mesure</code> et retourne directement la valeur extrême.`,
-                        previewHeaders: [`${fn.code}(val_Mesure)`],
-                        previewRows: [[fn.val]],
-                        check: (norm) => new RegExp(`^select\\s+${fn.code.toLowerCase()}\\s*\\(\\s*val_mesure\\s*\\)\\s+from\\s+mesure$`).test(norm)
+                        signature: `agg_${fn.c}`,
+                        enonce: `Dans la table <code>mesure</code>, affiche uniquement la ${fn.txt} valeur de la colonne <code>val_Mesure</code>.`,
+                        reponse_attendue: `SELECT ${fn.c}(val_Mesure) FROM mesure;`,
+                        alternatives_valides: [],
+                        indice: `Utilise la fonction <code>${fn.c}(val_Mesure)</code>.`,
+                        explication: `<code>${fn.c}()</code> renvoie directement la valeur extrême de la colonne.`
                     };
                 }
             },
             {
                 id: 'agg_avg_where',
-                category: 'AGG',
-                categoryLabel: 'Fonctions (COUNT, MIN, MAX, AVG)',
-                level: 'Intermédiaire',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Intermédiaire',
                 build() {
-                    const numCap = pick(POOL.numCapteurs);
-                    const sol = `SELECT AVG(val_Mesure) FROM mesure WHERE num_Capteur = ${numCap};`;
+                    const cap = pick(POOL.numCapteurs);
                     return {
-                        signature: `agg_avg_${numCap}`,
-                        title: 'Calculer une moyenne filtrée (AVG)',
-                        statement: `Dans la table <code>mesure</code>, calcule la moyenne de <code>val_Mesure</code> uniquement pour le capteur <code>num_Capteur = ${numCap}</code>.`,
-                        hint: `La moyenne se calcule avec la fonction <code>AVG(val_Mesure)</code>.`,
-                        solution: sol,
-                        explanation: `<code>AVG()</code> (Average) calcule la moyenne arithmétique des valeurs numériques sélectionnées par le <code>WHERE</code>.`,
-                        previewHeaders: ['AVG(val_Mesure)'],
-                        previewRows: [[21.85]],
-                        check: (norm) => /^select\s+avg\s*\(\s*val_mesure\s*\)\s+from\s+mesure\s+where\s+(num_capteur\s*=\s*\d+|\d+\s*=\s*num_capteur)$/.test(norm) && norm.includes(String(numCap))
+                        signature: `agg_avg_${cap}`,
+                        enonce: `Dans la table <code>mesure</code>, calcule la valeur moyenne (<code>AVG</code>) de <code>val_Mesure</code> pour le capteur <code>num_Capteur = ${cap}</code>.`,
+                        reponse_attendue: `SELECT AVG(val_Mesure) FROM mesure WHERE num_Capteur = ${cap};`,
+                        alternatives_valides: [],
+                        indice: `Combine <code>SELECT AVG(val_Mesure) FROM mesure</code> et <code>WHERE num_Capteur = ${cap}</code>.`,
+                        explication: `<code>AVG()</code> calcule la moyenne des lignes filtrées par le <code>WHERE</code>.`
+                    };
+                }
+            },
+            {
+                id: 'agg_sum_where',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const mes = pick(POOL.numMesures);
+                    return {
+                        signature: `agg_sum_${mes}`,
+                        enonce: `Dans la table <code>mesure</code>, calcule la somme (<code>SUM</code>) de <code>val_Mesure</code> pour la grandeur <code>num_Mesure = ${mes}</code>.`,
+                        reponse_attendue: `SELECT SUM(val_Mesure) FROM mesure WHERE num_Mesure = ${mes};`,
+                        alternatives_valides: [],
+                        indice: `Utilise la fonction <code>SUM(val_Mesure)</code> avec <code>WHERE num_Mesure = ${mes}</code>.`,
+                        explication: `<code>SUM()</code> additionne toutes les valeurs numériques correspondant au filtre.`
+                    };
+                }
+            },
+            {
+                id: 'agg_groupby_count',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Intermédiaire',
+                build() {
+                    return {
+                        signature: `agg_gb_cap_cnt`,
+                        enonce: `Dans la table <code>mesure</code>, affiche chaque <code>num_Capteur</code> accompagné du nombre de mesures (<code>COUNT(*)</code>) qu'il a enregistrées.`,
+                        reponse_attendue: `SELECT num_Capteur, COUNT(*) FROM mesure GROUP BY num_Capteur;`,
+                        alternatives_valides: [],
+                        indice: `Sélectionne <code>num_Capteur, COUNT(*)</code> et regroupe les lignes avec <code>GROUP BY num_Capteur</code>.`,
+                        explication: `<code>GROUP BY num_Capteur</code> regroupe les lignes par capteur avant d'appliquer <code>COUNT(*)</code> à chaque groupe.`
+                    };
+                }
+            },
+            {
+                id: 'agg_groupby_avg',
+                notion: 'AGREGATS',
+                notionLabel: 'Agrégats & GROUP BY',
+                difficulte: 'Intermédiaire',
+                build() {
+                    return {
+                        signature: `agg_gb_mes_avg`,
+                        enonce: `Dans la table <code>mesure</code>, affiche pour chaque <code>num_Mesure</code> la moyenne de <code>val_Mesure</code> (<code>AVG(val_Mesure)</code>).`,
+                        reponse_attendue: `SELECT num_Mesure, AVG(val_Mesure) FROM mesure GROUP BY num_Mesure;`,
+                        alternatives_valides: [],
+                        indice: `Utilise <code>GROUP BY num_Mesure</code> après <code>FROM mesure</code>.`,
+                        explication: `<code>GROUP BY</code> permet de calculer un agrégat distinct pour chaque valeur de <code>num_Mesure</code>.`
                     };
                 }
             },
 
-            // --- CATÉGORIE 6 : INSERT / UPDATE / DELETE ---
+            // --- CATÉGORIE 4 : JOINTURES (4 gabarits) ---
+            {
+                id: 'join_mesure_capteurs',
+                notion: 'JOINTURES',
+                notionLabel: 'Jointures (INNER JOIN)',
+                difficulte: 'Intermédiaire',
+                build() {
+                    return {
+                        signature: `join_mes_cap_basic`,
+                        enonce: `Affiche le <code>nom_Capteur</code> (table <code>capteurs</code>) et la <code>val_Mesure</code> (table <code>mesure</code>) pour toutes les mesures en joignant les deux tables sur <code>num_Capteur</code>.`,
+                        reponse_attendue: `SELECT capteurs.nom_Capteur, mesure.val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`,
+                        alternatives_valides: [
+                            `SELECT nom_Capteur, val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`,
+                            `SELECT nom_Capteur, val_Mesure FROM capteurs INNER JOIN mesure ON capteurs.num_Capteur = mesure.num_Capteur;`,
+                            `SELECT capteurs.nom_Capteur, mesure.val_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`,
+                            `SELECT nom_Capteur, val_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur;`
+                        ],
+                        indice: `Utilise <code>FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur</code>.`,
+                        explication: `<code>INNER JOIN ... ON ...</code> relie la clé étrangère <code>mesure.num_Capteur</code> à la clé primaire <code>capteurs.num_Capteur</code>.`
+                    };
+                }
+            },
+            {
+                id: 'join_mesure_capteurs_where',
+                notion: 'JOINTURES',
+                notionLabel: 'Jointures (INNER JOIN)',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const lieu = pick(POOL.emplacements);
+                    return {
+                        signature: `join_mes_cap_lieu_${lieu}`,
+                        enonce: `Affiche le <code>nom_Capteur</code> et la <code>val_Mesure</code> uniquement pour les capteurs situés dans l'emplacement <code>'${lieu}'</code> (jointure entre <code>mesure</code> et <code>capteurs</code>).`,
+                        reponse_attendue: `SELECT nom_Capteur, val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur WHERE emplacement = '${lieu}';`,
+                        alternatives_valides: [
+                            `SELECT capteurs.nom_Capteur, mesure.val_Mesure FROM mesure INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur WHERE capteurs.emplacement = '${lieu}';`,
+                            `SELECT nom_Capteur, val_Mesure FROM mesure JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur WHERE emplacement = '${lieu}';`,
+                            `SELECT nom_Capteur, val_Mesure FROM capteurs INNER JOIN mesure ON capteurs.num_Capteur = mesure.num_Capteur WHERE emplacement = '${lieu}';`
+                        ],
+                        indice: `Fais d'abord la jointure <code>INNER JOIN capteurs ON mesure.num_Capteur = capteurs.num_Capteur</code>, puis ajoute <code>WHERE emplacement = '${lieu}'</code>.`,
+                        explication: `La clause <code>WHERE</code> s'écrit toujours après la clause <code>ON</code> de la jointure.`
+                    };
+                }
+            },
+            {
+                id: 'join_mesure_mesurandes',
+                notion: 'JOINTURES',
+                notionLabel: 'Jointures (INNER JOIN)',
+                difficulte: 'Intermédiaire',
+                build() {
+                    return {
+                        signature: `join_mes_mesurandes`,
+                        enonce: `Affiche le libellé de la grandeur (<code>lib_Mesure</code>), la valeur (<code>val_Mesure</code>) et l'unité (<code>unite_Mesurandes</code>) en joignant <code>mesure</code> et <code>mesurandes</code> sur <code>num_Mesure</code>.`,
+                        reponse_attendue: `SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;`,
+                        alternatives_valides: [
+                            `SELECT mesurandes.lib_Mesure, mesure.val_Mesure, mesurandes.unite_Mesurandes FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;`,
+                            `SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesure JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure;`,
+                            `SELECT lib_Mesure, val_Mesure, unite_Mesurandes FROM mesurandes INNER JOIN mesure ON mesurandes.num_Mesure = mesure.num_Mesure;`
+                        ],
+                        indice: `Relie les deux tables avec <code>INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure</code>.`,
+                        explication: `Cette jointure associe à chaque mesure numérique son libellé et son unité stockés dans <code>mesurandes</code>.`
+                    };
+                }
+            },
+            {
+                id: 'join_mesure_mesurandes_filter',
+                notion: 'JOINTURES',
+                notionLabel: 'Jointures (INNER JOIN)',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const g = pick(['Temperature', 'Pression', 'Humidite']);
+                    return {
+                        signature: `join_mes_lib_${g}`,
+                        enonce: `Affiche la <code>date_Mesure</code> et la <code>val_Mesure</code> uniquement pour la grandeur <code>lib_Mesure = '${g}'</code> en joignant <code>mesure</code> et <code>mesurandes</code>.`,
+                        reponse_attendue: `SELECT date_Mesure, val_Mesure FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure WHERE lib_Mesure = '${g}';`,
+                        alternatives_valides: [
+                            `SELECT mesure.date_Mesure, mesure.val_Mesure FROM mesure INNER JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure WHERE mesurandes.lib_Mesure = '${g}';`,
+                            `SELECT date_Mesure, val_Mesure FROM mesure JOIN mesurandes ON mesure.num_Mesure = mesurandes.num_Mesure WHERE lib_Mesure = '${g}';`
+                        ],
+                        indice: `Joins <code>mesure</code> et <code>mesurandes</code> sur <code>num_Mesure</code> puis filtre avec <code>WHERE lib_Mesure = '${g}'</code>.`,
+                        explication: `Grâce à la jointure, on peut filtrer directement sur le nom lisible <code>'${g}'</code> plutôt que sur son identifiant numérique.`
+                    };
+                }
+            },
+
+            // --- CATÉGORIE 5 : DML — INSERT / UPDATE / DELETE (6 gabarits) ---
             {
                 id: 'dml_insert_capteur',
-                category: 'DML',
-                categoryLabel: 'INSERT / UPDATE / DELETE',
-                level: 'Débutant',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Débutant',
                 build() {
                     const nom = pick(POOL.capteurs);
                     const lieu = pick(POOL.emplacements);
-                    const sol = `INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');`;
                     return {
                         signature: `dml_ins_cap_${nom}_${lieu}`,
-                        title: 'Ajouter un nouveau capteur (INSERT)',
-                        statement: `Dans la table <code>capteurs</code> (colonnes <code>nom_Capteur</code> et <code>emplacement</code>), insère un capteur nommé <code>'${nom}'</code> situé dans <code>'${lieu}'</code>.`,
-                        hint: `Structure : <code>INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');</code>`,
-                        solution: sol,
-                        explanation: `Les valeurs dans <code>VALUES (...)</code> doivent suivre exactement le même ordre que les colonnes listées entre parenthèses.`,
-                        previewMessage: `1 ligne ajoutée dans \`capteurs\` : nom_Capteur = '${nom}', emplacement = '${lieu}'.`,
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            const m = clean.match(/^insert\s+into\s+capteurs\s*\(([^)]+)\)\s*values\s*\(([^)]+)\)$/i);
-                            if (!m) return false;
-                            const cols = m[1].split(',').map(c => c.trim().toLowerCase());
-                            const vals = m[2].split(',').map(v => v.trim());
-                            if (cols.length !== 2 || vals.length !== 2) return false;
-                            const p1 = cols[0] === 'nom_capteur' && (vals[0] === `'${nom}'` || vals[0] === `"${nom}"`);
-                            const p2 = cols[1] === 'emplacement' && (vals[1] === `'${lieu}'` || vals[1] === `"${lieu}"`);
-                            const r1 = cols[0] === 'emplacement' && (vals[0] === `'${lieu}'` || vals[0] === `"${lieu}"`);
-                            const r2 = cols[1] === 'nom_capteur' && (vals[1] === `'${nom}'` || vals[1] === `"${nom}"`);
-                            return (p1 && p2) || (r1 && r2);
-                        }
+                        enonce: `Dans la table <code>capteurs</code> (colonnes <code>nom_Capteur</code> et <code>emplacement</code>), ajoute un capteur nommé <code>'${nom}'</code> situé dans <code>'${lieu}'</code>.`,
+                        reponse_attendue: `INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');`,
+                        alternatives_valides: [`INSERT INTO capteurs (emplacement, nom_Capteur) VALUES ('${lieu}', '${nom}');`],
+                        indice: `Structure : <code>INSERT INTO capteurs (nom_Capteur, emplacement) VALUES ('${nom}', '${lieu}');</code>`,
+                        explication: `L'ordre des valeurs dans <code>VALUES</code> doit correspondre à l'ordre des colonnes entre parenthèses.`
                     };
                 }
             },
             {
                 id: 'dml_insert_mesurande',
-                category: 'DML',
-                categoryLabel: 'INSERT / UPDATE / DELETE',
-                level: 'Intermédiaire',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Débutant',
                 build() {
                     const g = pick(POOL.grandeurs);
-                    const sol = `INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${g.lib}', '${g.unite}');`;
                     return {
                         signature: `dml_ins_mes_${g.lib}`,
-                        title: 'Ajouter une grandeur physique (INSERT)',
-                        statement: `Dans la table <code>mesurandes</code> (colonnes <code>lib_Mesure</code> et <code>unite_Mesurandes</code>), ajoute la grandeur <code>'${g.lib}'</code> avec l'unité <code>'${g.unite}'</code>.`,
-                        hint: `Utilise <code>INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${g.lib}', '${g.unite}');</code>`,
-                        solution: sol,
-                        explanation: `La clé primaire <code>num_Mesure</code> étant auto-incrémentée, on renseigne uniquement <code>lib_Mesure</code> et <code>unite_Mesurandes</code>.`,
-                        previewMessage: `1 ligne ajoutée dans \`mesurandes\` : lib_Mesure = '${g.lib}', unite_Mesurandes = '${g.unite}'.`,
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            const m = clean.match(/^insert\s+into\s+mesurandes\s*\(([^)]+)\)\s*values\s*\(([^)]+)\)$/i);
-                            if (!m) return false;
-                            const cols = m[1].split(',').map(c => c.trim().toLowerCase());
-                            const vals = m[2].split(',').map(v => v.trim());
-                            if (cols.length !== 2 || vals.length !== 2) return false;
-                            const p1 = cols[0] === 'lib_mesure' && (vals[0] === `'${g.lib}'` || vals[0] === `"${g.lib}"`);
-                            const p2 = cols[1] === 'unite_mesurandes' && (vals[1] === `'${g.unite}'` || vals[1] === `"${g.unite}"`);
-                            return p1 && p2;
-                        }
+                        enonce: `Dans la table <code>mesurandes</code> (colonnes <code>lib_Mesure</code> et <code>unite_Mesurandes</code>), insère la grandeur <code>'${g.lib}'</code> avec l'unité <code>'${g.unite}'</code>.`,
+                        reponse_attendue: `INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${g.lib}', '${g.unite}');`,
+                        alternatives_valides: [`INSERT INTO mesurandes (unite_Mesurandes, lib_Mesure) VALUES ('${g.unite}', '${g.lib}');`],
+                        indice: `Utilise <code>INSERT INTO mesurandes (lib_Mesure, unite_Mesurandes) VALUES ('${g.lib}', '${g.unite}');</code>`,
+                        explication: `<code>num_Mesure</code> s'incrémente automatiquement ; on précise uniquement <code>lib_Mesure</code> et <code>unite_Mesurandes</code>.`
                     };
                 }
             },
             {
                 id: 'dml_update_capteur',
-                category: 'DML',
-                categoryLabel: 'INSERT / UPDATE / DELETE',
-                level: 'Débutant',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Débutant',
                 build() {
-                    const idCap = randInt(1, 5);
+                    const id = randInt(1, 5);
                     const lieu = pick(POOL.emplacements);
-                    const sol = `UPDATE capteurs SET emplacement = '${lieu}' WHERE num_Capteur = ${idCap};`;
                     return {
-                        signature: `dml_upd_cap_${idCap}_${lieu}`,
-                        title: 'Modifier l’emplacement d’un capteur (UPDATE)',
-                        statement: `Dans la table <code>capteurs</code>, modifie l'<code>emplacement</code> du capteur ayant <code>num_Capteur = ${idCap}</code> pour le placer dans <code>'${lieu}'</code>.`,
-                        hint: `N'oublie pas la clause <code>WHERE num_Capteur = ${idCap}</code> après <code>SET emplacement = '${lieu}'</code>.`,
-                        solution: sol,
-                        explanation: `<code>UPDATE</code> modifie les lignes existantes. La clause <code>WHERE</code> évite de modifier tous les capteurs de la table.`,
-                        previewMessage: `1 ligne mise à jour dans \`capteurs\` : num_Capteur ${idCap} -> emplacement = '${lieu}'.`,
-                        check: (norm, raw) => {
-                            const clean = raw.trim().replace(/;+\s*$/, '').replace(/\s+/g, ' ');
-                            return new RegExp(`^update\\s+capteurs\\s+set\\s+emplacement\\s*=\\s*['"]${lieu}['"]\\s+where\\s+(num_capteur\\s*=\\s*${idCap}|${idCap}\\s*=\\s*num_capteur)$`, 'i').test(clean);
-                        }
+                        signature: `dml_upd_cap_${id}_${lieu}`,
+                        enonce: `Dans la table <code>capteurs</code>, modifie l'<code>emplacement</code> du capteur ayant <code>num_Capteur = ${id}</code> pour le passer à <code>'${lieu}'</code>.`,
+                        reponse_attendue: `UPDATE capteurs SET emplacement = '${lieu}' WHERE num_Capteur = ${id};`,
+                        alternatives_valides: [],
+                        indice: `Utilise <code>UPDATE capteurs SET emplacement = '${lieu}' WHERE num_Capteur = ${id};</code>`,
+                        explication: `La clause <code>WHERE</code> est indispensable pour ne mettre à jour que le capteur numéro ${id}.`
+                    };
+                }
+            },
+            {
+                id: 'dml_update_mesure',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const idMes = randInt(10, 80);
+                    const newVal = pick([19.5, 21.0, 23.4, 1012.5]);
+                    return {
+                        signature: `dml_upd_mes_${idMes}_${newVal}`,
+                        enonce: `Dans la table <code>mesure</code>, corrige la valeur <code>val_Mesure</code> à <code>${newVal}</code> uniquement pour la ligne où <code>id_mesure = ${idMes}</code>.`,
+                        reponse_attendue: `UPDATE mesure SET val_Mesure = ${newVal} WHERE id_mesure = ${idMes};`,
+                        alternatives_valides: [],
+                        indice: `Écris <code>UPDATE mesure SET val_Mesure = ${newVal} WHERE id_mesure = ${idMes};</code>`,
+                        explication: `<code>SET</code> indique la colonne à modifier et sa nouvelle valeur numérique (sans guillemets).`
                     };
                 }
             },
             {
                 id: 'dml_delete_mesure',
-                category: 'DML',
-                categoryLabel: 'INSERT / UPDATE / DELETE',
-                level: 'Débutant',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Débutant',
                 build() {
                     const idMes = randInt(10, 99);
-                    const sol = `DELETE FROM mesure WHERE id_mesure = ${idMes};`;
                     return {
                         signature: `dml_del_mes_${idMes}`,
-                        title: 'Supprimer une mesure précise (DELETE)',
-                        statement: `Dans la table <code>mesure</code>, supprime uniquement l'enregistrement dont <code>id_mesure = ${idMes}</code>.`,
-                        hint: `Écris <code>DELETE FROM mesure</code> suivi impérativement de <code>WHERE id_mesure = ${idMes}</code>.`,
-                        solution: sol,
-                        explanation: `Sans clause <code>WHERE</code>, <code>DELETE FROM mesure;</code> effacerait toutes les mesures enregistrées !`,
-                        previewMessage: `1 ligne supprimée dans \`mesure\` (id_mesure = ${idMes}).`,
-                        check: (norm) => norm === `delete from mesure where id_mesure = ${idMes}` || norm === `delete from mesure where ${idMes} = id_mesure`
+                        enonce: `Dans la table <code>mesure</code>, supprime uniquement l'enregistrement dont <code>id_mesure = ${idMes}</code>.`,
+                        reponse_attendue: `DELETE FROM mesure WHERE id_mesure = ${idMes};`,
+                        alternatives_valides: [],
+                        indice: `Écris <code>DELETE FROM mesure WHERE id_mesure = ${idMes};</code>`,
+                        explication: `Sans clause <code>WHERE</code>, <code>DELETE FROM mesure;</code> viderait toute la table !`
+                    };
+                }
+            },
+            {
+                id: 'dml_delete_aberrant',
+                notion: 'DML',
+                notionLabel: 'INSERT / UPDATE / DELETE',
+                difficulte: 'Intermédiaire',
+                build() {
+                    const seuil = pick([-50, -40, 150, 9999]);
+                    const op = seuil < 0 ? '<' : '>';
+                    return {
+                        signature: `dml_del_err_${op}_${seuil}`,
+                        enonce: `Dans la table <code>mesure</code>, supprime toutes les mesures aberrantes dont <code>val_Mesure</code> est strictement ${seuil < 0 ? 'inférieure' : 'supérieure'} à <code>${seuil}</code>.`,
+                        reponse_attendue: `DELETE FROM mesure WHERE val_Mesure ${op} ${seuil};`,
+                        alternatives_valides: [],
+                        indice: `Utilise <code>DELETE FROM mesure WHERE val_Mesure ${op} ${seuil};</code>`,
+                        explication: `On combine <code>DELETE FROM</code> avec une condition de comparaison dans le <code>WHERE</code>.`
                     };
                 }
             }
         ];
 
         // =========================================================================
-        // 3. ÉTAT DE L'APPLICATION & COMPTEURS
+        // 3. ÉTAT GLOBAL & SAUVEGARDE LOCALSTORAGE
         // =========================================================================
         let currentQuestion = null;
         let lastSignature = null;
-        let stats = {
-            success: 0,
-            streak: 0,
-            generated: 0,
-            solvedCurrent: false
-        };
+        let currentSolved = false;
+        let stats = { correct: 0, total: 0, streak: 0 };
+
+        function chargerStats() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.STATS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    stats.correct = Number(parsed.correct) || 0;
+                    stats.total = Number(parsed.total) || 0;
+                    stats.streak = Number(parsed.streak) || 0;
+                }
+            } catch (e) {
+                console.warn('Impossible de lire les statistiques :', e);
+            }
+            majAffichageStats();
+        }
+
+        function sauvegarderStats() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
+            } catch (e) {
+                console.warn('Impossible de sauvegarder les statistiques :', e);
+            }
+            majAffichageStats();
+        }
+
+        function majAffichageStats() {
+            document.getElementById('statScore').textContent = `${stats.correct} / ${stats.total}`;
+            document.getElementById('statStreak').textContent = `${stats.streak} 🔥`;
+        }
+
+        function reinitialiserStats() {
+            stats = { correct: 0, total: 0, streak: 0 };
+            sauvegarderStats();
+        }
 
         // =========================================================================
-        // 4. GESTION DU THÈME SOMBRE / CLAIR (localStorage clé "theme")
+        // 4. GESTION DU THÈME SOMBRE / CLAIR
         // =========================================================================
         function initTheme() {
-            const saved = localStorage.getItem('theme');
+            const saved = localStorage.getItem(STORAGE_KEYS.THEME);
             if (saved === 'light') {
                 document.body.classList.add('light');
                 document.getElementById('iconSun').classList.add('hidden');
@@ -1178,72 +1211,261 @@
         function basculerTheme() {
             document.body.classList.toggle('light');
             const isLight = document.body.classList.contains('light');
-            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isLight ? 'light' : 'dark');
             document.getElementById('iconSun').classList.toggle('hidden', isLight);
             document.getElementById('iconMoon').classList.toggle('hidden', !isLight);
         }
 
         // =========================================================================
-        // 5. GÉNÉRATEUR INFINI DE QUESTIONS
+        // 5. GESTION DE LA CLÉ API GEMINI & MODALE
         // =========================================================================
-        function regenererQuestion() {
-            const topicFilter = document.getElementById('topicSelect').value;
-            const levelFilter = document.getElementById('levelSelect').value;
+        function getApiKey() {
+            return (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
+        }
 
-            // Animation de rotation sur l'icône du bouton
-            const icon = document.getElementById('regenIcon');
-            icon.classList.remove('spin-once');
-            void icon.offsetWidth; // Force le reflow pour relancer l'animation
-            icon.classList.add('spin-once');
+        function majBadgeMode() {
+            const hasKey = getApiKey().length > 10;
+            const badge = document.getElementById('modeBadge');
+            const btn = document.getElementById('btnApiKey');
 
-            // Filtrage des gabarits selon les sélecteurs
-            let eligible = TEMPLATES.filter(t => {
-                const matchTopic = topicFilter === 'ALL' || t.category === topicFilter;
-                const matchLevel = levelFilter === 'ALL' || t.level === levelFilter;
-                return matchTopic && matchLevel;
+            if (hasKey) {
+                badge.textContent = '✨ Mode IA Infini (Gemini)';
+                badge.style.backgroundColor = 'rgba(52, 211, 153, 0.16)';
+                badge.style.color = 'var(--status-ok)';
+                badge.style.borderColor = 'var(--status-ok)';
+                btn.style.color = 'var(--status-ok)';
+            } else {
+                badge.textContent = '⚙️ Mode Local (Gabarits)';
+                badge.style.backgroundColor = 'var(--bg-elevated)';
+                badge.style.color = 'var(--accent-cyan)';
+                badge.style.borderColor = 'var(--border-subtle)';
+                btn.style.color = 'var(--accent-indigo)';
+            }
+        }
+
+        function ouvrirModaleApi() {
+            document.getElementById('apiKeyInput').value = getApiKey();
+            document.getElementById('apiModal').classList.remove('hidden');
+        }
+
+        function fermerModaleApi() {
+            document.getElementById('apiModal').classList.add('hidden');
+        }
+
+        function sauvegarderCleApi() {
+            const val = document.getElementById('apiKeyInput').value.trim();
+            if (val) {
+                localStorage.setItem(STORAGE_KEYS.API_KEY, val);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            }
+            majBadgeMode();
+            fermerModaleApi();
+            document.getElementById('fallbackBanner').classList.add('hidden');
+            regenererQuestion();
+        }
+
+        function effacerCleApi() {
+            localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            document.getElementById('apiKeyInput').value = '';
+            majBadgeMode();
+            fermerModaleApi();
+            document.getElementById('fallbackBanner').classList.add('hidden');
+            regenererQuestion();
+        }
+
+        // =========================================================================
+        // 6. MOTEUR HYBRIDE : APPEL API GEMINI + REPLI LOCAL AUTOMATIQUE
+        // =========================================================================
+        function genererLocal(notionFilter, diffFilter) {
+            let pool = LOCAL_TEMPLATES.filter(t => {
+                const okNotion = notionFilter === 'ALL' || t.notion === notionFilter;
+                const okDiff = diffFilter === 'ALL' || t.difficulte === diffFilter;
+                return okNotion && okDiff;
             });
 
-            // Sécurité si une combinaison catégorie + niveau est vide
-            if (eligible.length === 0) {
-                eligible = TEMPLATES.filter(t => topicFilter === 'ALL' || t.category === topicFilter);
+            if (pool.length === 0) {
+                pool = LOCAL_TEMPLATES.filter(t => notionFilter === 'ALL' || t.notion === notionFilter);
+            }
+            if (pool.length === 0) {
+                pool = LOCAL_TEMPLATES;
             }
 
-            // Génération avec garantie que la question diffère de la précédente
             let candidate = null;
-            let attempts = 0;
+            let tries = 0;
             do {
-                const tpl = pick(eligible);
-                candidate = { ...tpl.build(), categoryLabel: tpl.categoryLabel, level: tpl.level };
-                attempts++;
-            } while (candidate.signature === lastSignature && attempts < 25);
+                const tpl = pick(pool);
+                const built = tpl.build();
+                candidate = {
+                    ...built,
+                    notion: tpl.notionLabel,
+                    difficulte: tpl.difficulte,
+                    source: 'Gabarit local'
+                };
+                tries++;
+            } while (candidate.signature === lastSignature && tries < 30);
 
-            currentQuestion = candidate;
             lastSignature = candidate.signature;
-            stats.generated++;
-            stats.solvedCurrent = false;
+            return candidate;
+        }
 
-            // Mise à jour de l'interface fixe sans recharger la page
-            document.getElementById('statGenerated').textContent = stats.generated;
-            document.getElementById('qCategoryBadge').textContent = candidate.categoryLabel;
-            document.getElementById('qTitle').textContent = candidate.title;
-            document.getElementById('qStatement').innerHTML = candidate.statement;
+        async function genererViaGemini(apiKey, notionFilter, diffFilter) {
+            const notionMap = {
+                ALL: 'variée parmi SELECT, WHERE, BETWEEN, IN, LIKE, ORDER BY, LIMIT, COUNT, AVG, MIN, MAX, GROUP BY, INNER JOIN, INSERT INTO, UPDATE ou DELETE',
+                SELECT_WHERE: 'SELECT et filtrage WHERE (=, !=, >, <, >=, <=, BETWEEN, IN, LIKE, AND, OR, DISTINCT)',
+                TRI_LIMITES: 'ORDER BY (ASC ou DESC) et LIMIT',
+                AGREGATS: 'fonctions d’agrégation (COUNT, AVG, MIN, MAX, SUM) et/ou GROUP BY',
+                JOINTURES: 'jointure INNER JOIN entre deux tables',
+                DML: 'modification de données : INSERT INTO, UPDATE ou DELETE'
+            };
 
-            const levelBadge = document.getElementById('qLevelBadge');
-            levelBadge.textContent = candidate.level;
-            if (candidate.level === 'Débutant') {
-                levelBadge.style.backgroundColor = 'rgba(52, 211, 153, 0.14)';
-                levelBadge.style.color = 'var(--status-ok)';
+            const diffTxt = diffFilter === 'ALL' ? 'Débutant ou Intermédiaire' : diffFilter;
+            const notionTxt = notionMap[notionFilter] || notionMap.ALL;
+            const previousHint = currentQuestion ? `Évite absolument de refaire un exercice similaire à : "${currentQuestion.enonce}".` : '';
+
+            const prompt = `Tu es un professeur de bases de données SQL (MySQL). Génère UN SEUL exercice pratique d'écriture de requête SQL (sans QCM) sur exactement ce schéma de base de données :
+- Table \`capteurs\` : \`num_Capteur\` (INT, clé primaire), \`nom_Capteur\` (VARCHAR, ex: 'BMP280', 'DHT22', 'DS18B20', 'BME680'), \`emplacement\` (VARCHAR, ex: 'Salon', 'Cuisine', 'Bureau', 'Garage', 'Cave', 'Serre')
+- Table \`mesure\` : \`id_mesure\` (INT, clé primaire), \`date_Mesure\` (DATETIME), \`val_Mesure\` (FLOAT), \`num_Capteur\` (INT, clé étrangère vers capteurs), \`num_Mesure\` (INT, clé étrangère vers mesurandes)
+- Table \`mesurandes\` : \`num_Mesure\` (INT, clé primaire), \`lib_Mesure\` (VARCHAR, ex: 'Temperature', 'Pression', 'Humidite'), \`unite_Mesurandes\` (VARCHAR, ex: '°C', 'hPa', '%')
+
+Contraintes strictes :
+1. Notion demandée : ${notionTxt}.
+2. Niveau de difficulté : ${diffTxt}.
+3. Varie les formulations, les scénarios concrets (capteurs météo/IoT, relevés, maintenance) et les valeurs à chaque génération. ${previousHint}
+4. L'énoncé doit préciser clairement les colonnes attendues (ou "toutes les colonnes") et les conditions exactes pour qu'une seule requête SQL réponde sans ambiguïté.
+5. Respecte strictement la casse des noms de tables et de colonnes ci-dessus.
+6. Dans \`enonce\` et \`indice\`, entoure les noms de tables, colonnes et mots-clés SQL de balises HTML <code>...</code>.`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        temperature: 1.0,
+                        responseMimeType: 'application/json',
+                        responseSchema: {
+                            type: 'OBJECT',
+                            properties: {
+                                enonce: { type: 'STRING' },
+                                reponse_attendue: { type: 'STRING' },
+                                indice: { type: 'STRING' },
+                                explication: { type: 'STRING' },
+                                notion: { type: 'STRING' },
+                                difficulte: { type: 'STRING' },
+                                alternatives_valides: {
+                                    type: 'ARRAY',
+                                    items: { type: 'STRING' }
+                                }
+                            },
+                            required: [
+                                'enonce',
+                                'reponse_attendue',
+                                'indice',
+                                'explication',
+                                'notion',
+                                'difficulte',
+                                'alternatives_valides'
+                            ]
+                        }
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                let detail = `Erreur HTTP ${response.status}`;
+                try {
+                    const errJson = await response.json();
+                    if (errJson?.error?.message) detail = errJson.error.message;
+                } catch (_) {}
+                throw new Error(detail);
+            }
+
+            const data = await response.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Réponse vide reçue de Gemini.');
+
+            const parsed = JSON.parse(rawText);
+            if (!parsed.enonce || !parsed.reponse_attendue) {
+                throw new Error('Format JSON incomplet.');
+            }
+
+            return {
+                enonce: parsed.enonce,
+                reponse_attendue: parsed.reponse_attendue,
+                indice: parsed.indice || 'Vérifie la structure de ta requête SQL et les noms des colonnes.',
+                explication: parsed.explication || 'Requête SQL valide.',
+                notion: parsed.notion || notionFilter,
+                difficulte: parsed.difficulte || diffTxt,
+                alternatives_valides: Array.isArray(parsed.alternatives_valides) ? parsed.alternatives_valides : [],
+                source: '✨ Gemini 2.5 Flash'
+            };
+        }
+
+        async function regenererQuestion() {
+            const notionFilter = document.getElementById('topicFilter').value;
+            const diffFilter = document.getElementById('difficultyFilter').value;
+            const apiKey = getApiKey();
+
+            const btn = document.getElementById('btnRegenerate');
+            const icon = document.getElementById('regenIcon');
+            const label = document.getElementById('regenLabel');
+            const fallbackBanner = document.getElementById('fallbackBanner');
+
+            btn.disabled = true;
+            icon.classList.add('spinning');
+            if (apiKey) {
+                label.textContent = 'Génération IA en cours...';
+            }
+
+            let question = null;
+
+            if (apiKey) {
+                try {
+                    question = await genererViaGemini(apiKey, notionFilter, diffFilter);
+                    fallbackBanner.classList.add('hidden');
+                } catch (err) {
+                    // Repli fluide et automatique sur le générateur local
+                    document.getElementById('fallbackText').innerHTML =
+                        `⚠️ <strong>Bascule sur le mode local :</strong> l'appel Gemini a échoué (<em>${err.message}</em>). Un exercice local a été généré automatiquement.`;
+                    fallbackBanner.classList.remove('hidden');
+                    question = genererLocal(notionFilter, diffFilter);
+                }
             } else {
-                levelBadge.style.backgroundColor = 'rgba(251, 191, 36, 0.14)';
-                levelBadge.style.color = 'var(--status-warn)';
+                question = genererLocal(notionFilter, diffFilter);
+            }
+
+            currentQuestion = question;
+            currentSolved = false;
+            afficherQuestion(question);
+
+            btn.disabled = false;
+            icon.classList.remove('spinning');
+            label.textContent = 'Régénérer une question';
+        }
+
+        function afficherQuestion(q) {
+            document.getElementById('qNotionBadge').textContent = q.notion;
+            document.getElementById('qStatement').innerHTML = q.enonce;
+            document.getElementById('qSourceTag').textContent = q.source;
+
+            const diffBadge = document.getElementById('qDiffBadge');
+            diffBadge.textContent = q.difficulte;
+            if (q.difficulte.toLowerCase().includes('débutant')) {
+                diffBadge.style.backgroundColor = 'rgba(52, 211, 153, 0.14)';
+                diffBadge.style.color = 'var(--status-ok)';
+            } else {
+                diffBadge.style.backgroundColor = 'rgba(251, 191, 36, 0.14)';
+                diffBadge.style.color = 'var(--status-warn)';
             }
 
             const statusBadge = document.getElementById('qStatusBadge');
-            statusBadge.textContent = 'En attente de réponse';
+            statusBadge.textContent = 'À résoudre';
             statusBadge.style.backgroundColor = 'var(--bg-elevated)';
             statusBadge.style.color = 'var(--text-secondary)';
 
-            // Réinitialisation des panneaux et de l'éditeur
             document.getElementById('hintPanel').classList.add('hidden');
             document.getElementById('solutionPanel').classList.add('hidden');
             document.getElementById('feedbackPanel').classList.add('hidden');
@@ -1255,14 +1477,23 @@
         }
 
         // =========================================================================
-        // 6. NORMALISATION & VALIDATEUR SQL INTELLIGENT
+        // 7. VALIDATEUR SQL INTELLIGENT & DIAGNOSTIC PÉDAGOGIQUE
         // =========================================================================
-        function normaliserSQL(str) {
-            return str
-                .trim()
-                .replace(/;+\s*$/, '')               // Point-virgule final facultatif
-                .replace(/\s+/g, ' ')                 // Espaces et retours à la ligne multiples -> 1 espace
-                .replace(/\s*([(),=<>!]+)\s*/g, ' $1 ') // Espaces réguliers autour des opérateurs
+        function normaliserSQL(sql) {
+            // Protège le contenu entre guillemets (en unifiant guillemets simples et doubles)
+            const literals = [];
+            let processed = sql.trim().replace(/;+\s*$/, '');
+
+            processed = processed.replace(/(['"])((?:\\.|(?!\1).)*)\1/g, (_, quote, content) => {
+                const token = `__LIT_${literals.length}__`;
+                literals.push(`'${content}'`);
+                return token;
+            });
+
+            // Normalise les espaces, opérateurs et casse des mots-clés/identifiants hors chaînes
+            processed = processed
+                .replace(/\s+/g, ' ')
+                .replace(/\s*([(),=<>!+\-*/]+)\s*/g, ' $1 ')
                 .replace(/>\s+=/g, '>=')
                 .replace(/<\s+=/g, '<=')
                 .replace(/!\s+=/g, '!=')
@@ -1270,87 +1501,50 @@
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toLowerCase();
+
+            // Restaure les chaînes protégées
+            literals.forEach((lit, idx) => {
+                processed = processed.replace(`__lit_${idx}__`, lit);
+            });
+
+            return processed;
         }
 
-        function diagnostiquerErreur(raw, norm) {
-            const low = raw.toLowerCase();
+        function diagnostiquerErreur(raw) {
+            const low = raw.toLowerCase().trim();
 
-            // 1. Oubli de FROM dans un SELECT
             if (low.startsWith('select') && !/\bfrom\b/.test(low)) {
-                return "Il manque le mot-clé <code>FROM</code> pour indiquer dans quelle table chercher les données (<code>capteurs</code>, <code>mesure</code> ou <code>mesurandes</code>).";
+                return "Il manque la clause <code>FROM</code> pour préciser dans quelle table chercher les données (<code>capteurs</code>, <code>mesure</code> ou <code>mesurandes</code>).";
             }
-
-            // 2. Guillemets autour d'un nombre
             if (/(num_capteur|num_mesure|id_mesure|val_mesure)\s*(=|>|<|>=|<=|!=|<>)\s*['"]\d+(\.\d+)?['"]/.test(low)) {
-                return "Tu as mis des guillemets autour d'une valeur numérique (ex: <code>'25'</code>). En SQL, les nombres s'écrivent <strong>sans guillemets</strong>.";
+                return "Tu as entouré une valeur numérique de guillemets (ex : <code>'25'</code>). En SQL, les nombres s'écrivent <strong>sans guillemets</strong>.";
             }
-
-            // 3. BETWEEN X TO Y au lieu de BETWEEN X AND Y
             if (/\bbetween\b.+\bto\b/.test(low)) {
-                return "Avec <code>BETWEEN</code>, la liaison entre les deux bornes s'écrit avec <code>AND</code> et non <code>TO</code> (ex: <code>BETWEEN 18 AND 25</code>).";
+                return "Avec <code>BETWEEN</code>, les deux bornes doivent être reliées par <code>AND</code> et non <code>TO</code> (ex : <code>BETWEEN 18 AND 25</code>).";
             }
-
-            // 4. Utilisation de TOP() au lieu de MAX()
-            if (/\btop\s*\(/.test(low)) {
-                return "La fonction <code>TOP()</code> n'existe pas en SQL : utilise <code>MAX(val_Mesure)</code> pour obtenir la plus grande valeur.";
-            }
-
-            // 5. Oubli de WHERE dans un UPDATE ou DELETE
             if ((low.startsWith('update') || low.startsWith('delete')) && !/\bwhere\b/.test(low)) {
                 return "⚠️ Attention : sans clause <code>WHERE</code>, ta requête modifierait ou supprimerait <strong>toutes les lignes</strong> de la table !";
             }
-
-            // 6. DELETE * FROM au lieu de DELETE FROM
             if (/^delete\s+\*\s+from/.test(low)) {
-                return "En SQL, la suppression d'une ligne s'écrit <code>DELETE FROM nom_table WHERE ...</code> sans étoile <code>*</code>.";
+                return "La syntaxe de suppression est <code>DELETE FROM nom_table WHERE ...</code> sans étoile <code>*</code>.";
             }
-
-            // 7. Texte sans guillemets simples
             if (/emplacement\s*=\s*(salon|cuisine|chambre|bureau|garage|cave|serre)\b/.test(low)) {
-                return "Les chaînes de caractères (comme le nom d'un emplacement) doivent être entourées de guillemets simples : <code>'Salon'</code>.";
+                return "N'oublie pas d'entourer les valeurs texte de guillemets simples : <code>'Salon'</code>.";
             }
-
-            // 8. SORT BY au lieu de ORDER BY
             if (/\bsort\s+by\b/.test(low)) {
                 return "En SQL, le tri s'écrit <code>ORDER BY</code> et non <code>SORT BY</code>.";
             }
-
-            // 9. Oubli de VALUES dans un INSERT INTO
             if (low.startsWith('insert') && !/\bvalues\b/.test(low)) {
-                return "Dans une requête d'insertion, n'oublie pas le mot-clé <code>VALUES (...)</code> avant la liste des valeurs.";
+                return "Il manque le mot-clé <code>VALUES (...)</code> dans ta requête <code>INSERT INTO</code>.";
+            }
+            if (/\bjoin\b/.test(low) && !/\bon\b/.test(low)) {
+                return "Une jointure <code>INNER JOIN</code> nécessite une condition de liaison avec le mot-clé <code>ON</code> (ex : <code>ON mesure.num_Capteur = capteurs.num_Capteur</code>).";
             }
 
-            return "Vérifie l'orthographe exacte des colonnes (respecte les majuscules comme <code>val_Mesure</code> ou <code>num_Capteur</code>), les opérateurs et les guillemets simples.";
+            return "Vérifie l'orthographe exacte des tables et colonnes (<code>capteurs</code>, <code>mesure</code>, <code>mesurandes</code>), la ponctuation et les guillemets simples.";
         }
 
-        function construireTableauApercu(headers, rows) {
-            if (!headers || !rows) return '';
-            const ths = headers.map(h => `<th class="px-3 py-1.5 text-left font-semibold">${h}</th>`).join('');
-            const trs = rows.map(r => {
-                const tds = r.map(cell => `<td class="px-3 py-1.5">${cell}</td>`).join('');
-                return `<tr>${tds}</tr>`;
-            }).join('');
-
-            return `
-                <div class="mt-3 rounded-xl overflow-hidden border" style="border-color: var(--border-subtle); background-color: var(--bg-surface);">
-                    <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider elevated-box border-0 border-b" style="color: var(--text-secondary);">
-                        Aperçu du résultat retourné par MySQL
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs font-mono-code">
-                            <thead style="color: var(--accent-cyan); background-color: rgba(56, 189, 248, 0.06);">
-                                <tr>${ths}</tr>
-                            </thead>
-                            <tbody class="divide-y" style="border-color: var(--border-subtle);">
-                                ${trs}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
-        }
-
-        function verifierRequete() {
+        function validerRequete() {
             const raw = document.getElementById('sqlEditor').value;
             const feedbackPanel = document.getElementById('feedbackPanel');
             feedbackPanel.classList.remove('hidden');
@@ -1359,22 +1553,27 @@
                 feedbackPanel.innerHTML = `
                     <div class="p-4 rounded-xl text-sm" style="background-color: rgba(248, 113, 113, 0.12); border: 1px solid var(--status-ko);">
                         <div class="font-semibold" style="color: var(--status-ko);">Éditeur vide</div>
-                        <p class="mt-1">Saisissez une requête SQL dans l'éditeur avant de cliquer sur Vérifier.</p>
+                        <p class="mt-1">Saisissez une requête SQL dans l'éditeur avant de valider.</p>
                     </div>
                 `;
                 return;
             }
 
-            const norm = normaliserSQL(raw);
-            const isCorrect = currentQuestion.check(norm, raw);
+            const userNorm = normaliserSQL(raw);
+            const acceptedList = [
+                currentQuestion.reponse_attendue,
+                ...(currentQuestion.alternatives_valides || [])
+            ].map(normaliserSQL);
 
-            if (isCorrect) {
-                if (!stats.solvedCurrent) {
-                    stats.solvedCurrent = true;
-                    stats.success++;
+            const isValid = acceptedList.includes(userNorm);
+
+            if (isValid) {
+                if (!currentSolved) {
+                    currentSolved = true;
+                    stats.correct++;
+                    stats.total++;
                     stats.streak++;
-                    document.getElementById('statSuccess').textContent = stats.success;
-                    document.getElementById('statStreak').textContent = `${stats.streak} 🔥`;
+                    sauvegarderStats();
                 }
 
                 const statusBadge = document.getElementById('qStatusBadge');
@@ -1382,70 +1581,66 @@
                 statusBadge.style.backgroundColor = 'rgba(52, 211, 153, 0.15)';
                 statusBadge.style.color = 'var(--status-ok)';
 
-                const previewHTML = currentQuestion.previewMessage
-                    ? `<div class="mt-2.5 p-2.5 rounded-lg font-mono-code text-xs" style="background-color: var(--bg-terminal); color: var(--status-ok);">✓ ${currentQuestion.previewMessage}</div>`
-                    : construireTableauApercu(currentQuestion.previewHeaders, currentQuestion.previewRows);
-
                 feedbackPanel.innerHTML = `
-                    <div class="p-4 rounded-xl text-sm" style="background-color: rgba(52, 211, 153, 0.12); border: 1px solid var(--status-ok);">
+                    <div class="p-4 rounded-xl text-sm space-y-3" style="background-color: rgba(52, 211, 153, 0.12); border: 1px solid var(--status-ok);">
                         <div class="font-bold text-base flex items-center gap-2" style="color: var(--status-ok);">
-                            <span>✅</span> Requête exacte !
+                            <span>✅</span> Bravo, requête valide !
                         </div>
-                        <p class="mt-1">${currentQuestion.explanation}</p>
-                        ${previewHTML}
-                        <button onclick="regenererQuestion()" class="btn-gradient mt-3.5 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
-                            ↻ Générer une nouvelle question
+                        <p>${currentQuestion.explication}</p>
+                        <button onclick="regenererQuestion()" class="btn-gradient px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                            ↻ Question suivante
                         </button>
                     </div>
                 `;
             } else {
+                stats.total++;
                 stats.streak = 0;
-                document.getElementById('statStreak').textContent = '0 🔥';
+                sauvegarderStats();
 
                 const statusBadge = document.getElementById('qStatusBadge');
                 statusBadge.textContent = '✗ À corriger';
                 statusBadge.style.backgroundColor = 'rgba(248, 113, 113, 0.15)';
                 statusBadge.style.color = 'var(--status-ko)';
 
-                const conseil = diagnostiquerErreur(raw, norm);
+                const diagnostic = diagnostiquerErreur(raw);
                 feedbackPanel.innerHTML = `
-                    <div class="p-4 rounded-xl text-sm" style="background-color: rgba(248, 113, 113, 0.12); border: 1px solid var(--status-ko);">
+                    <div class="p-4 rounded-xl text-sm space-y-1.5" style="background-color: rgba(248, 113, 113, 0.12); border: 1px solid var(--status-ko);">
                         <div class="font-bold flex items-center gap-2" style="color: var(--status-ko);">
-                            <span>❌</span> Requête incorrecte
+                            <span>❌</span> Pas tout à fait...
                         </div>
-                        <p class="mt-1">${conseil}</p>
+                        <p>${diagnostic}</p>
                     </div>
                 `;
             }
         }
 
         // =========================================================================
-        // 7. OUTILS DE L'ÉDITEUR & PANNEAUX D'AIDE
+        // 8. OUTILS ÉDITEUR & PANNEAUX D'AIDE
         // =========================================================================
         function colorerSQL(sql) {
             const escaped = sql.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             return escaped
-                .replace(/\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|LIKE|ORDER BY|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|INSERT INTO|VALUES|UPDATE|SET|DELETE)\b/gi, '<span class="sql-kw">$1</span>')
+                .replace(/\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|LIKE|ORDER BY|GROUP BY|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|INSERT INTO|VALUES|UPDATE|SET|DELETE)\b/gi, '<span class="sql-kw">$1</span>')
                 .replace(/('[^']*')/g, '<span class="sql-str">$1</span>')
                 .replace(/\b(\d+(\.\d+)?)\b/g, '<span class="sql-num">$1</span>');
         }
 
         function basculerIndice() {
             const panel = document.getElementById('hintPanel');
-            document.getElementById('hintContent').innerHTML = currentQuestion.hint;
+            document.getElementById('hintContent').innerHTML = currentQuestion.indice;
             panel.classList.toggle('hidden');
         }
 
         function basculerSolution() {
             const panel = document.getElementById('solutionPanel');
-            document.getElementById('solutionCode').innerHTML = colorerSQL(currentQuestion.solution);
-            document.getElementById('solutionExplanation').innerHTML = currentQuestion.explanation;
+            document.getElementById('solutionCode').innerHTML = colorerSQL(currentQuestion.reponse_attendue);
+            document.getElementById('solutionExplanation').innerHTML = currentQuestion.explication;
             panel.classList.toggle('hidden');
         }
 
         function copierSolution() {
             const editor = document.getElementById('sqlEditor');
-            editor.value = currentQuestion.solution;
+            editor.value = currentQuestion.reponse_attendue;
             majNumerosLignes();
             editor.focus();
         }
@@ -1460,8 +1655,8 @@
         function basculerSchema() {
             const body = document.getElementById('schemaBody');
             const btn = document.getElementById('toggleSchemaBtn');
-            const hidden = body.classList.toggle('hidden');
-            btn.textContent = hidden ? 'Afficher' : 'Replier';
+            const isHidden = body.classList.toggle('hidden');
+            btn.textContent = isHidden ? 'Afficher' : 'Replier';
         }
 
         function insererMotCle(kw) {
@@ -1470,20 +1665,22 @@
             const end = editor.selectionEnd;
             const val = editor.value;
 
-            const needsLeadingSpace = start > 0 && !/[\s(]/.test(val[start - 1]);
-            const needsTrailingSpace = !kw.endsWith(')') && (end === val.length || !/[\s);,]/.test(val[end]));
-            const insertion = `${needsLeadingSpace ? ' ' : ''}${kw}${needsTrailingSpace ? ' ' : ''}`;
+            const noSpaceBefore = kw === ';' || kw === '*';
+            const needsLeading = !noSpaceBefore && start > 0 && !/[\s(]/.test(val[start - 1]);
+            const needsTrailing = kw !== ';' && !kw.endsWith(')') && (end === val.length || !/[\s);,]/.test(val[end]));
 
+            const insertion = `${needsLeading ? ' ' : ''}${kw}${needsTrailing ? ' ' : ''}`;
             editor.value = val.slice(0, start) + insertion + val.slice(end);
-            const cursorPos = kw.endsWith('()') ? start + insertion.length - 1 : start + insertion.length;
-            editor.setSelectionRange(cursorPos, cursorPos);
+
+            const pos = kw.endsWith('()') ? start + insertion.length - 1 : start + insertion.length;
+            editor.setSelectionRange(pos, pos);
             majNumerosLignes();
             editor.focus();
         }
 
-        function initToolbar() {
-            const toolbar = document.getElementById('keywordToolbar');
-            toolbar.innerHTML = SQL_KEYWORDS.map(kw => `
+        function initKeywordBar() {
+            const bar = document.getElementById('keywordBar');
+            bar.innerHTML = QUICK_KEYWORDS.map(kw => `
                 <button type="button" onclick="insererMotCle('${kw}')" class="elevated-box px-2.5 py-1 rounded-lg font-mono-code text-xs cursor-pointer hover:opacity-85 transition" style="color: var(--accent-cyan);">
                     ${kw}
                 </button>
@@ -1492,25 +1689,30 @@
 
         function majNumerosLignes() {
             const editor = document.getElementById('sqlEditor');
-            const lines = Math.max(4, editor.value.split('\n').length);
-            document.getElementById('lineNumbers').innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+            const count = Math.max(4, editor.value.split('\n').length);
+            document.getElementById('lineNumbers').innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br>');
         }
 
-        // Raccourci Ctrl+Entrée et mise à jour des numéros de ligne
-        const editorEl = document.getElementById('sqlEditor');
-        editorEl.addEventListener('input', majNumerosLignes);
-        editorEl.addEventListener('keydown', (e) => {
+        // Raccourcis clavier & écouteurs
+        const sqlEditor = document.getElementById('sqlEditor');
+        sqlEditor.addEventListener('input', majNumerosLignes);
+        sqlEditor.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
-                verifierRequete();
+                validerRequete();
             }
+        });
+
+        document.getElementById('apiModal').addEventListener('click', (e) => {
+            if (e.target.id === 'apiModal') fermerModaleApi();
         });
 
         // Initialisation au chargement
         window.onload = function () {
             initTheme();
-            initToolbar();
-            stats.generated = 0;
+            chargerStats();
+            initKeywordBar();
+            majBadgeMode();
             regenererQuestion();
         };
     </script>

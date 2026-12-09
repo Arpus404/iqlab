@@ -2,7 +2,7 @@
 
 Application web interactive permettant de s'entraîner à l'écriture de requêtes SQL sans QCM, avec génération dynamique d'énoncés à l'infini et correction instantanée.
 
-**Tester l'application en ligne :** [https://arpus404.github.io/revision-sql/](https://arpus404.github.io/revision-sql/)
+**Tester l'application en ligne :** https://arpus404.github.io/revision/
 
 ---
 

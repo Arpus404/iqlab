@@ -47,18 +47,26 @@ function validateExercise(value, type, requested) {
   const rawDiff = cleanText(value.diff, requested.diff, 30);
 
 const difficultyMap = {
-    "Beginner": "Débutant",
-    "Easy": "Débutant",
-    "Débutant": "Débutant",
-    "Medium": "Intermédiaire",
-    "Intermediate": "Intermédiaire",
-    "Moyen": "Intermédiaire",
-    "Medium/Hard": "Expert",
-    "Hard": "Expert",
-    "Advanced": "Expert",
-    "Difficile": "Expert",
-    "Expert": "Expert"
+    "BEGINNER": "Débutant",
+    "EASY": "Débutant",
+    "DÉBUTANT": "Débutant",
+    "DEBUTANT": "Débutant",
+    "MEDIUM": "Intermédiaire",
+    "INTERMEDIATE": "Intermédiaire",
+    "MOYEN": "Intermédiaire",
+    "MOYENNE": "Intermédiaire",
+    "HARD": "Expert",
+    "ADVANCED": "Expert",
+    "DIFFICILE": "Expert",
+    "EXPERT": "Expert"
 };
+
+const normalizedDiff = difficultyMap[rawDiff.trim().toUpperCase()] || rawDiff;
+
+// Le filtre demandé par l'utilisateur reste prioritaire.
+const diff = requested.diff === "Toutes"
+    ? normalizedDiff
+    : requested.diff;
 const diff = difficultyMap[rawDiff] || rawDiff;
   if (!prompt || !hint || !solution) throw new Error("Exercice incomplet.");
   if (!["Débutant", "Intermédiaire", "Expert"].includes(diff)) throw new Error("Difficulté invalide.");

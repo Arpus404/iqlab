@@ -16,13 +16,70 @@
             --shadow: 0 8px 24px rgba(2,6,23,.35);
             --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
-        body.light {
+        [data-theme="clair-papier"] {
             --bg: #f8fafc; --surface: #fff; --elev: #f1f5f9; --input: #f8fafc;
             --bd: rgba(15,23,42,.1); --bd-hi: rgba(15,23,42,.2);
             --tx: #0f172a; --tx2: #475569; --sky: #0284c7; --ind: #4f46e5;
             --ok: #059669; --ko: #e11d48; --warn: #d97706;
             --code-bg: rgba(2,132,199,.09); --code-tx: #0369a1;
             --shadow: 0 4px 16px rgba(15,23,42,.06);
+        }
+        [data-theme="foret-emeraude"] {
+            --bg: #071410; --surface: #0e221b; --elev: #142f26; --input: #06100d;
+            --bd: rgba(52,211,153,.16); --bd-hi: rgba(52,211,153,.3);
+            --tx: #ecfdf5; --tx2: #86efac; --sky: #34d399; --ind: #2dd4bf;
+            --ok: #4ade80; --ko: #fb7185; --warn: #fbbf24;
+            --code-bg: rgba(52,211,153,.13); --code-tx: #6ee7b7;
+        }
+        [data-theme="dracula-violet"] {
+            --bg: #151320; --surface: #1e1b2e; --elev: #28243d; --input: #110f1a;
+            --bd: rgba(192,132,252,.18); --bd-hi: rgba(192,132,252,.32);
+            --tx: #f8fafc; --tx2: #c4b5fd; --sky: #c084fc; --ind: #f472b6;
+            --ok: #50fa7b; --ko: #ff5555; --warn: #f1fa8c;
+            --code-bg: rgba(192,132,252,.14); --code-tx: #d8b4fe;
+        }
+        [data-theme="nord-polaire"] {
+            --bg: #1c212b; --surface: #252b37; --elev: #2e3544; --input: #171b24;
+            --bd: rgba(136,192,208,.18); --bd-hi: rgba(136,192,208,.32);
+            --tx: #eceff4; --tx2: #9aa7bd; --sky: #88c0d0; --ind: #81a1c1;
+            --ok: #a3be8c; --ko: #bf616a; --warn: #ebcb8b;
+            --code-bg: rgba(136,192,208,.14); --code-tx: #8fbcbb;
+        }
+        [data-theme="terminal-matrix"] {
+            --bg: #040905; --surface: #0a140d; --elev: #102015; --input: #020503;
+            --bd: rgba(34,197,94,.2); --bd-hi: rgba(34,197,94,.36);
+            --tx: #dcfce7; --tx2: #4ade80; --sky: #22c55e; --ind: #10b981;
+            --ok: #4ade80; --ko: #f87171; --warn: #facc15;
+            --code-bg: rgba(34,197,94,.14); --code-tx: #86efac;
+        }
+        [data-theme="ambre-solaire"] {
+            --bg: #16100a; --surface: #221810; --elev: #2e2116; --input: #100b07;
+            --bd: rgba(251,191,36,.18); --bd-hi: rgba(251,191,36,.32);
+            --tx: #fef3c7; --tx2: #d6b88d; --sky: #f59e0b; --ind: #fb923c;
+            --ok: #34d399; --ko: #fb7185; --warn: #fde047;
+            --code-bg: rgba(245,158,11,.14); --code-tx: #fcd34d;
+        }
+        [data-theme="ocean-abysses"] {
+            --bg: #06151d; --surface: #0c222e; --elev: #123040; --input: #041016;
+            --bd: rgba(34,211,238,.18); --bd-hi: rgba(34,211,238,.32);
+            --tx: #ecfeff; --tx2: #7dd3fc; --sky: #22d3ee; --ind: #38bdf8;
+            --ok: #2dd4bf; --ko: #fb7185; --warn: #fbbf24;
+            --code-bg: rgba(34,211,238,.13); --code-tx: #67e8f9;
+        }
+        [data-theme="cerise-nocturne"] {
+            --bg: #180b14; --surface: #24111e; --elev: #311729; --input: #12080f;
+            --bd: rgba(244,114,182,.18); --bd-hi: rgba(244,114,182,.32);
+            --tx: #fdf2f8; --tx2: #f9a8d4; --sky: #f472b6; --ind: #e879f9;
+            --ok: #34d399; --ko: #fda4af; --warn: #fcd34d;
+            --code-bg: rgba(244,114,182,.14); --code-tx: #fbcfe8;
+        }
+        [data-theme="sepia-doux"] {
+            --bg: #f5efe6; --surface: #fcf8f2; --elev: #ede4d5; --input: #f8f3eb;
+            --bd: rgba(120,83,52,.15); --bd-hi: rgba(120,83,52,.28);
+            --tx: #3b2a1e; --tx2: #6e5440; --sky: #b45309; --ind: #9a3412;
+            --ok: #15803d; --ko: #be123c; --warn: #c2410c;
+            --code-bg: rgba(180,83,9,.1); --code-tx: #92400e;
+            --shadow: 0 4px 16px rgba(59,42,30,.07);
         }
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--tx); line-height: 1.55; min-height: 100vh; transition: background .2s, color .2s; }
@@ -58,6 +115,7 @@
         .btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); color: #fff; border: none; }
         .btn-ok { background: var(--ok); color: #052e22; border: none; font-weight: 700; }
         .btn-warn { background: transparent; border-color: rgba(251,191,36,.35); color: var(--warn); font-size: .78rem; padding: 5px 10px; }
+        .theme-sel { width: auto; padding: 7px 10px; font-size: .8rem; font-weight: 600; }
 
         /* Zone Exercice & Éditeur */
         .prompt { background: var(--elev); border: 1px solid var(--bd); border-radius: 10px; padding: 15px; font-size: .95rem; line-height: 1.65; margin: 14px 0 12px; }
@@ -114,7 +172,18 @@
                 <div class="chip">Série <strong id="streakDisp">0 🔥</strong></div>
                 <button type="button" class="btn" id="apiBtn">🔑 Clé API Gemini</button>
                 <button type="button" class="btn" id="resetBtn" title="Réinitialiser le score">↺</button>
-                <button type="button" class="btn" id="themeBtn" title="Changer de thème">☀️</button>
+                <select id="themeSel" class="theme-sel" aria-label="Choisir un thème de couleurs" title="Choisir un thème de couleurs">
+                    <option value="nuit-ardoise">🌑 Nuit Ardoise</option>
+                    <option value="clair-papier">☀️ Clair Papier</option>
+                    <option value="foret-emeraude">🌲 Forêt Émeraude</option>
+                    <option value="dracula-violet">🔮 Dracula Violet</option>
+                    <option value="nord-polaire">❄️ Nord Polaire</option>
+                    <option value="terminal-matrix">💚 Terminal Matrix</option>
+                    <option value="ambre-solaire">🌅 Ambre Solaire</option>
+                    <option value="ocean-abysses">🌊 Océan Abysses</option>
+                    <option value="cerise-nocturne">🌸 Cerise Nocturne</option>
+                    <option value="sepia-doux">📜 Sépia Doux</option>
+                </select>
             </div>
         </div>
     </header>
@@ -406,15 +475,25 @@
            4. ÉTAT, STOCKAGE SÉCURISÉ & API GEMINI (EN-TÊTE HTTP + TIMEOUT)
            ===================================================================== */
         const ST_THEME = 'sql_rev_theme', ST_STATS = 'sql_rev_stats', ST_API = 'sql_rev_gemini_session';
-        const API_KEY_RX = /^AIza[0-9A-Za-z_-]{35}$/;
+        const API_KEY_RX = /^AIza[0-9A-Za-z_-]{20,}$/;
+        const VALID_THEMES = new Set([
+            'nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire',
+            'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'
+        ]);
         let cur = null, lastPrompt = '', solved = false, lastApiCall = 0;
         let stats = { ok: 0, tot: 0, streak: 0 };
 
+        function applyTheme(id) {
+            const safeId = VALID_THEMES.has(id) ? id : 'nuit-ardoise';
+            if (safeId === 'nuit-ardoise') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', safeId);
+            $('themeSel').value = safeId;
+            try { localStorage.setItem(ST_THEME, safeId); } catch (_) {}
+        }
+
         function loadState() {
-            if (localStorage.getItem(ST_THEME) === 'light') {
-                document.body.classList.add('light');
-                $('themeBtn').textContent = '🌙';
-            }
+            const saved = localStorage.getItem(ST_THEME);
+            applyTheme(saved === 'light' ? 'clair-papier' : saved);
             try {
                 const s = JSON.parse(localStorage.getItem(ST_STATS) || '{}');
                 stats.ok = Math.max(0, Math.min(99999, Number(s.ok) || 0));
@@ -627,11 +706,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
             $('kwBar').appendChild(b);
         });
 
-        $('themeBtn').onclick = () => {
-            const light = document.body.classList.toggle('light');
-            localStorage.setItem(ST_THEME, light ? 'light' : 'dark');
-            $('themeBtn').textContent = light ? '🌙' : '☀️';
-        };
+        $('themeSel').onchange = (e) => applyTheme(e.target.value);
         $('resetBtn').onclick = () => { stats = { ok: 0, tot: 0, streak: 0 }; saveStats(); };
         $('regenBtn').onclick = regenerate;
         $('diffSel').onchange = regenerate;
@@ -652,7 +727,7 @@ Notion : ${cTxt}. Difficulté : ${dTxt}. Entoure les identifiants SQL d'accents 
         $('saveKeyBtn').onclick = () => {
             const k = $('apiInput').value.trim();
             if (!API_KEY_RX.test(k)) {
-                $('apiErr').textContent = 'Format invalide : une clé Google AI Studio commence par "AIza" et contient 39 caractères.';
+                $('apiErr').textContent = 'Format invalide : une clé Google AI Studio commence par "AIza" (au moins 24 caractères).';
                 return $('apiErr').classList.remove('hidden');
             }
             sessionStorage.setItem(ST_API, k);

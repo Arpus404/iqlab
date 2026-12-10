@@ -24,6 +24,8 @@ import {
     const ST_UI = 'sql_rev_ui_v2';
     const VALID_THEMES = ['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'];
 
+    const HIGHLIGHT_TOKEN_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
+
     const SCHEMA_META = [
         { name: 'Employer', cls: 'c-cap', pk: 'PK: Id', fk: 'FK: Ref', sig: 'Id (INT), Nom (VARCHAR), Prenom (VARCHAR), Age (INT), Salaire (FLOAT), Ville (VARCHAR), Code_postal (VARCHAR), Ref (VARCHAR)' },
         { name: 'Achat', cls: 'c-mes', pk: 'PK: id', fk: '', sig: 'id (INT), client (VARCHAR), tarif (FLOAT), date (DATE)' },
@@ -88,16 +90,17 @@ import {
 
     function renderHighlightedSQL(target, sql) {
         target.replaceChildren();
-        const rx = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
-        let last = 0, m;
-        while ((m = rx.exec(sql)) !== null) {
+        HIGHLIGHT_TOKEN_RX.lastIndex = 0;
+        let last = 0;
+        let m;
+        while ((m = HIGHLIGHT_TOKEN_RX.exec(sql)) !== null) {
             if (m.index > last) target.appendChild(document.createTextNode(sql.slice(last, m.index)));
             const span = document.createElement('span');
             const tok = m[0];
             span.className = (tok.startsWith("'") || tok.startsWith('"')) ? 'tok-str' : (/^\d/.test(tok) ? 'tok-num' : 'tok-kw');
             span.textContent = tok;
             target.appendChild(span);
-            last = rx.lastIndex;
+            last = HIGHLIGHT_TOKEN_RX.lastIndex;
         }
         if (last < sql.length) target.appendChild(document.createTextNode(sql.slice(last)));
     }
@@ -1858,14 +1861,17 @@ import {
         if (/^SELECT\b/i.test(clean)) {
             const backup = { ...DB_ROWS };
             for (const [k, v] of Object.entries(dbObj)) DB_ROWS[k.toLowerCase()] = v.rows;
-            const box = $('pmaFeedback');
-            box.replaceChildren(); box.className = 'fb ok';
-            const st = document.createElement('strong'); st.style.color = 'var(--ok)'; st.textContent = '✅ Requête SELECT exécutée sur ' + wampState.activeDb;
-            box.appendChild(st);
-            renderExpectedResult(box, clean);
-            box.classList.remove('hidden');
-            Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
-            Object.assign(DB_ROWS, backup);
+            try {
+                const box = $('pmaFeedback');
+                box.replaceChildren(); box.className = 'fb ok';
+                const st = document.createElement('strong'); st.style.color = 'var(--ok)'; st.textContent = '✅ Requête SELECT exécutée sur ' + wampState.activeDb;
+                box.appendChild(st);
+                renderExpectedResult(box, clean);
+                box.classList.remove('hidden');
+            } finally {
+                Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
+                Object.assign(DB_ROWS, backup);
+            }
             return;
         }
 

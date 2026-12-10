@@ -13,9 +13,14 @@ import {
 (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
+    const on = (id, event, fn) => {
+        const el = $(id);
+        if (el) el.addEventListener(event, fn);
+        return el;
+    };
 
     /* =====================================================================
-1. DONNÉES DE RÉFÉRENCE, JEUX DE TABLES FICTIFS & ÉTAT GLOBAL
+       1. DONNÉES DE RÉFÉRENCE, JEUX DE TABLES FICTIFS & ÉTAT GLOBAL
        ===================================================================== */
     const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
     try { sessionStorage.removeItem('sql_rev_gemini_key'); } catch (_) {}
@@ -23,7 +28,11 @@ import {
     const ST_STATS = 'sql_rev_stats_v2';
     const ST_UI = 'sql_rev_ui_v2';
     const WAMP_STORAGE = 'sql_rev_wamp_dbs_v3';
-    const VALID_THEMES = ['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'];
+    const VALID_THEMES = [
+        'nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet',
+        'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses',
+        'cerise-nocturne', 'sepia-doux'
+    ];
 
     const HIGHLIGHT_TOKEN_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
 
@@ -259,15 +268,17 @@ import {
 
     function updateHeader() {
         const lvl = Math.floor((stats.xp || 0) / 100) + 1;
-        $('lvlDisp').textContent = String(lvl);
-        $('xpDisp').textContent = `${stats.xp || 0} XP`;
-        $('scoreDisp').textContent = `${stats.ok || 0} / ${stats.tot || 0}`;
-        $('streakDisp').textContent = `${stats.streak || 0} 🔥`;
+        if ($('lvlDisp')) $('lvlDisp').textContent = String(lvl);
+        if ($('xpDisp')) $('xpDisp').textContent = `${stats.xp || 0} XP`;
+        if ($('scoreDisp')) $('scoreDisp').textContent = `${stats.ok || 0} / ${stats.tot || 0}`;
+        if ($('streakDisp')) $('streakDisp').textContent = `${stats.streak || 0} 🔥`;
 
         const hasAI = aiHealth.gemini || aiHealth.cloudflare;
         const pill = $('modePill');
-        pill.textContent = hasAI ? 'IA hybride disponible' : 'Mode local (secours)';
-        pill.className = hasAI ? 'pill ai hide-md' : 'pill hide-md';
+        if (pill) {
+            pill.textContent = hasAI ? 'IA hybride disponible' : 'Mode local (secours)';
+            pill.className = hasAI ? 'pill ai hide-md' : 'pill hide-md';
+        }
 
         const badges = [
             { label: 'Première requête', ok: (stats.ok || 0) >= 1 },
@@ -286,11 +297,12 @@ import {
                 sp.textContent = `${b.ok ? '✓' : '🔒'} ${b.label}`;
                 bList.appendChild(sp);
             });
-            $('badgeCount').textContent = `${unlockedCount} / ${badges.length}`;
+            if ($('badgeCount')) $('badgeCount').textContent = `${unlockedCount} / ${badges.length}`;
         }
     }
 
     function renderRichText(target, text) {
+        if (!target) return;
         target.replaceChildren();
         for (const part of String(text || '').split(/(`[^`]+`)/g)) {
             if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
@@ -298,11 +310,14 @@ import {
                 code.className = 'code-pill';
                 code.textContent = part.slice(1, -1);
                 target.appendChild(code);
-            } else if (part) target.appendChild(document.createTextNode(part));
+            } else if (part) {
+                target.appendChild(document.createTextNode(part));
+            }
         }
     }
 
     function renderHighlightedSQL(target, sql) {
+        if (!target) return;
         target.replaceChildren();
         HIGHLIGHT_TOKEN_RX.lastIndex = 0;
         let last = 0;
@@ -320,7 +335,7 @@ import {
     }
 
     /* =====================================================================
-2. PAGE DE COURS AVEC EXEMPLES CONCRETS & SEUILS (TOUS DOMAINES)
+       2. PAGE DE COURS AVEC EXEMPLES CONCRETS & SEUILS (TOUS DOMAINES)
        ===================================================================== */
     const COURSES = {
         'SQL': {
@@ -645,11 +660,12 @@ import {
     function renderCourses(level = currentCourseLevel, domain = currentCourseDomain) {
         currentCourseLevel = level;
         currentCourseDomain = domain;
-        $('courseLvlSel').value = level;
-        $('courseDomainSel').value = domain;
-        $('courseTopDomSel').value = domain;
+        if ($('courseLvlSel')) $('courseLvlSel').value = level;
+        if ($('courseDomainSel')) $('courseDomainSel').value = domain;
+        if ($('courseTopDomSel')) $('courseTopDomSel').value = domain;
         document.querySelectorAll('.lvl-btn').forEach(b => b.classList.toggle('active', b.dataset.clvl === level));
         const box = $('courseCardsBox');
+        if (!box) return;
         box.replaceChildren();
         const list = COURSES[domain]?.[level] || [];
         list.forEach(lesson => {
@@ -657,12 +673,17 @@ import {
             card.className = 'lesson-card';
             const head = document.createElement('div');
             head.className = 'flex-bt';
-            const h3 = document.createElement('strong'); h3.style.cssText = 'font-size:.94rem;color:var(--sky);'; h3.textContent = lesson.title;
-            const tag = document.createElement('span'); tag.className = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
+            const h3 = document.createElement('strong');
+            h3.style.cssText = 'font-size:.94rem;color:var(--sky);';
+            h3.textContent = lesson.title;
+            const tag = document.createElement('span');
+            tag.className = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
             tag.textContent = level;
             head.append(h3, tag);
 
-            const desc = document.createElement('p'); desc.style.fontSize = '.85rem'; renderRichText(desc, lesson.desc);
+            const desc = document.createElement('p');
+            desc.style.fontSize = '.85rem';
+            renderRichText(desc, lesson.desc);
             card.append(head, desc);
 
             lesson.points.forEach(pt => {
@@ -689,16 +710,13 @@ import {
                 if (isCode) {
                     const d = lesson.targetTab.split(':')[1];
                     openCodeDomain(d);
-                    $('codeEditor').value = lesson.sql;
-                    $('codeEditor').focus();
+                    if ($('codeEditor')) { $('codeEditor').value = lesson.sql; $('codeEditor').focus(); }
                 } else if (lesson.targetTab === 'ddl') {
                     switchTab('ddl');
-                    $('ddlEditor').value = lesson.sql;
-                    $('ddlEditor').focus();
+                    if ($('ddlEditor')) { $('ddlEditor').value = lesson.sql; $('ddlEditor').focus(); }
                 } else {
                     switchTab('sql');
-                    $('editor').value = lesson.sql;
-                    $('editor').focus();
+                    if ($('editor')) { $('editor').value = lesson.sql; $('editor').focus(); }
                 }
             };
             actRow.appendChild(tryBtn);
@@ -708,7 +726,7 @@ import {
     }
 
     /* =====================================================================
-3. ATELIER CODE MULTI-DOMAINES (C++, MICROPYTHON, PYTHON, WEB, PHP, FLASK)
+       3. ATELIER CODE MULTI-DOMAINES (C++, MICROPYTHON, PYTHON, WEB, PHP, FLASK)
        ===================================================================== */
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -929,9 +947,11 @@ import {
 
     function renderCodeReference(domKey) {
         const cfg = CODE_DOMAINS[domKey];
-        $('codeRefTitle').textContent = cfg.refTitle;
-        $('codeRefTag').textContent = cfg.label;
+        if (!cfg) return;
+        if ($('codeRefTitle')) $('codeRefTitle').textContent = cfg.refTitle;
+        if ($('codeRefTag')) $('codeRefTag').textContent = cfg.label;
         const body = $('codeRefBody');
+        if (!body) return;
         body.replaceChildren();
         cfg.refBlocks.forEach(blk => {
             const card = document.createElement('div');
@@ -998,11 +1018,11 @@ import {
 
     async function regenerateCodeExercise() {
         const cfg = CODE_DOMAINS[activeCodeDomain];
-        const diffFilter = $('codeDiffSel').value;
-        $('regenCodeBtn').disabled = true;
-        $('regenCodeIcon').classList.add('spin');
+        const diffFilter = $('codeDiffSel')?.value || 'Toutes';
+        if ($('regenCodeBtn')) $('regenCodeBtn').disabled = true;
+        if ($('regenCodeIcon')) $('regenCodeIcon').classList.add('spin');
         let ex = null;
-        try { ex = await fetchGeminiCodeExercise(activeCodeDomain, diffFilter); } catch (_) { /* Secours local ci-dessous. */ }
+        try { ex = await fetchGeminiCodeExercise(activeCodeDomain, diffFilter); } catch (_) {}
         if (!ex) {
             let tries = 0;
             do {
@@ -1016,23 +1036,24 @@ import {
         curCodeEx = ex;
         lastCodePrompt = ex.prompt;
         codeSolved = false;
-        $('cDomPill').textContent = cfg.label;
-        $('cDiffPill').textContent = ex.diff;
-        $('cDiffPill').className = ex.diff === 'Débutant' ? 'pill ai' : (ex.diff === 'Intermédiaire' ? 'pill warn' : 'pill');
-        $('cEnginePill').textContent = ex.engine;
+        if ($('cDomPill')) $('cDomPill').textContent = cfg.label;
+        if ($('cDiffPill')) {
+            $('cDiffPill').textContent = ex.diff;
+            $('cDiffPill').className = ex.diff === 'Débutant' ? 'pill ai' : (ex.diff === 'Intermédiaire' ? 'pill warn' : 'pill');
+        }
+        if ($('cEnginePill')) $('cEnginePill').textContent = ex.engine;
         renderRichText($('codePromptBox'), ex.prompt);
-        $('codeStatusLbl').textContent = 'À résoudre';
-        $('codeStatusLbl').style.color = 'var(--tx2)';
-        $('codeHintBox').classList.add('hidden');
-        $('codeFbBox').classList.add('hidden');
-        $('codeEditor').value = '';
-        $('codeEditor').placeholder = cfg.placeholder;
-        $('regenCodeBtn').disabled = false;
-        $('regenCodeIcon').classList.remove('spin');
+        if ($('codeStatusLbl')) { $('codeStatusLbl').textContent = 'À résoudre'; $('codeStatusLbl').style.color = 'var(--tx2)'; }
+        if ($('codeHintBox')) $('codeHintBox').classList.add('hidden');
+        if ($('codeFbBox')) $('codeFbBox').classList.add('hidden');
+        if ($('codeEditor')) { $('codeEditor').value = ''; $('codeEditor').placeholder = cfg.placeholder; }
+        if ($('regenCodeBtn')) $('regenCodeBtn').disabled = false;
+        if ($('regenCodeIcon')) $('regenCodeIcon').classList.remove('spin');
     }
 
     function showCodeFeedback(type, title, msg, solText = '') {
         const box = $('codeFbBox');
+        if (!box) return;
         box.replaceChildren();
         box.className = `fb ${type}`;
         const s = document.createElement('strong');
@@ -1052,39 +1073,37 @@ import {
     }
 
     function validateCodeExercise() {
-        const raw = $('codeEditor').value;
+        const raw = $('codeEditor')?.value || '';
         if (!raw.trim()) return showCodeFeedback('ko', 'Éditeur vide', 'Écris ton code avant de lancer la validation.');
         const rules = curCodeEx?.rules || [];
         const passed = rules.length ? rules.every(rx => rx.test(raw)) : raw.trim().length > 10;
         if (passed) {
             const xpGain = curCodeEx.diff === 'Expert' ? 30 : (curCodeEx.diff === 'Intermédiaire' ? 20 : 15);
             if (!codeSolved) { codeSolved = true; stats.ok++; stats.tot++; stats.streak++; stats.xp += xpGain; saveStats(); }
-            $('codeStatusLbl').textContent = '✓ Validé';
-            $('codeStatusLbl').style.color = 'var(--ok)';
+            if ($('codeStatusLbl')) { $('codeStatusLbl').textContent = '✓ Validé'; $('codeStatusLbl').style.color = 'var(--ok)'; }
             showCodeFeedback('ok', `✅ Code validé ! (+${xpGain} XP)`, 'Tous les éléments structurels et syntaxiques attendus sont présents. Compare avec la solution de référence ci-dessous :', curCodeEx.solution);
         } else {
             stats.tot++; stats.streak = 0; saveStats();
-            $('codeStatusLbl').textContent = '✗ À corriger';
-            $('codeStatusLbl').style.color = 'var(--ko)';
+            if ($('codeStatusLbl')) { $('codeStatusLbl').textContent = '✗ À corriger'; $('codeStatusLbl').style.color = 'var(--ko)'; }
             showCodeFeedback('ko', '❌ Structure incomplète', `Il manque un mot-clé, un symbole ou une instruction attendue. Indice : ${curCodeEx.hint}`);
         }
     }
 
     function openCodeDomain(domKey) {
         activeCodeDomain = CODE_DOMAINS[domKey] ? domKey : 'CPP';
-        $('codeDomQuickSel').value = activeCodeDomain;
+        if ($('codeDomQuickSel')) $('codeDomQuickSel').value = activeCodeDomain;
         switchTab('code');
         document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(b => {
             b.classList.toggle('active', b.dataset.cdom === activeCodeDomain);
         });
-        $('codeKwBar').replaceChildren();
+        if ($('codeKwBar')) $('codeKwBar').replaceChildren();
         attachKwBar('codeKwBar', 'codeEditor', CODE_DOMAINS[activeCodeDomain].keywords);
         renderCodeReference(activeCodeDomain);
         regenerateCodeExercise();
     }
 
     /* =====================================================================
-4. PERSISTANCE, THÈMES, TYPOGRAPHIE, SCHÉMA & TEMPLATES SQL MULTI-TABLES
+       4. PERSISTANCE, THÈMES, TYPOGRAPHIE, SCHÉMA & TEMPLATES SQL MULTI-TABLES
        ===================================================================== */
     const EXTENDED_FONT_PALETTE = [
         '#ffffff', '#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#475569', '#1e293b', '#0f172a',
@@ -1123,7 +1142,7 @@ import {
         uiPrefs.theme = safe;
         if (safe === 'nuit-ardoise') document.documentElement.removeAttribute('data-theme');
         else document.documentElement.setAttribute('data-theme', safe);
-        $('themeSel').value = safe;
+        if ($('themeSel')) $('themeSel').value = safe;
         try { localStorage.setItem(ST_UI, JSON.stringify(uiPrefs)); } catch (_) {}
     }
 
@@ -1163,39 +1182,31 @@ import {
     }
 
     function initTypographySettingsControls() {
-        if ($('boldTextChk')) {
-            $('boldTextChk').onchange = (e) => {
-                uiPrefs.boldText = Boolean(e.target.checked);
-                applyUiPrefs();
-            };
-        }
+        on('boldTextChk', 'change', (e) => {
+            uiPrefs.boldText = Boolean(e.target.checked);
+            applyUiPrefs();
+        });
 
-        if ($('fontColorPicker')) {
-            $('fontColorPicker').oninput = (e) => {
-                uiPrefs.fontColor = normalizeHexColor(e.target.value);
-                applyUiPrefs();
-            };
-        }
+        on('fontColorPicker', 'input', (e) => {
+            uiPrefs.fontColor = normalizeHexColor(e.target.value);
+            applyUiPrefs();
+        });
 
-        if ($('fontColorHex')) {
-            $('fontColorHex').oninput = (e) => {
-                const hex = normalizeHexColor(e.target.value);
-                if (hex) {
-                    uiPrefs.fontColor = hex;
-                    applyUiPrefs();
-                } else if (!e.target.value.trim()) {
-                    uiPrefs.fontColor = '';
-                    applyUiPrefs();
-                }
-            };
-        }
-
-        if ($('fontColorHue')) {
-            $('fontColorHue').oninput = (e) => {
-                uiPrefs.fontColor = hslToHex(Number(e.target.value), 92, 62);
+        on('fontColorHex', 'input', (e) => {
+            const hex = normalizeHexColor(e.target.value);
+            if (hex) {
+                uiPrefs.fontColor = hex;
                 applyUiPrefs();
-            };
-        }
+            } else if (!e.target.value.trim()) {
+                uiPrefs.fontColor = '';
+                applyUiPrefs();
+            }
+        });
+
+        on('fontColorHue', 'input', (e) => {
+            uiPrefs.fontColor = hslToHex(Number(e.target.value), 92, 62);
+            applyUiPrefs();
+        });
 
         const swatchBox = $('fontPaletteSwatches');
         if (swatchBox && !swatchBox.dataset.ready) {
@@ -1216,12 +1227,10 @@ import {
             });
         }
 
-        if ($('resetFontColorBtn')) {
-            $('resetFontColorBtn').onclick = () => {
-                uiPrefs.fontColor = '';
-                applyUiPrefs();
-            };
-        }
+        on('resetFontColorBtn', 'click', () => {
+            uiPrefs.fontColor = '';
+            applyUiPrefs();
+        });
     }
 
     function loadState() {
@@ -1239,7 +1248,9 @@ import {
     function startExamTimer() {
         clearInterval(examTimer);
         const pill = $('timerPill');
-        const onSql = !$('sqlView').classList.contains('hidden');
+        const sqlView = $('sqlView');
+        if (!pill || !sqlView) return;
+        const onSql = !sqlView.classList.contains('hidden');
         if (!uiPrefs.examMode || !onSql || solved) { pill.classList.add('hidden'); return; }
         examLeft = 90;
         pill.classList.remove('hidden');
@@ -1259,6 +1270,7 @@ import {
 
     function buildSchemaUI() {
         const body = $('schemaBody');
+        if (!body) return;
         body.replaceChildren();
         SCHEMA_META.forEach(meta => {
             const card = document.createElement('div');
@@ -1365,16 +1377,16 @@ import {
     }
 
     async function regenerate() {
-        const diff = $('diffSel').value, concept = $('conceptSel').value;
-        $('regenBtn').disabled = true;
-        $('regenIcon').classList.add('spin');
+        const diff = $('diffSel')?.value || 'Toutes';
+        const concept = $('conceptSel')?.value || 'Toutes';
+        if ($('regenBtn')) $('regenBtn').disabled = true;
+        if ($('regenIcon')) $('regenIcon').classList.add('spin');
         let ex = null;
         try {
             ex = await fetchGeminiExercise(diff, concept);
         } catch (error) {
-            console.error('Erreur IA :', error);
-            $('alertTxt').textContent = `IA indisponible : ${error.message}. Bascule sur le moteur local.`;
-            $('alertBar').classList.remove('hidden');
+            if ($('alertTxt')) $('alertTxt').textContent = `IA indisponible : ${error.message}. Bascule sur le moteur local.`;
+            if ($('alertBar')) $('alertBar').classList.remove('hidden');
         }
         const pool = getLocalTemplatesForActivePack();
         if (!ex) {
@@ -1390,22 +1402,21 @@ import {
         cur = ex;
         lastSig = ex.prompt;
         solved = false;
-        $('bConcept').textContent = ex.concept;
-        $('bDiff').textContent = ex.diff;
-        $('bEngine').textContent = ex.engine;
+        if ($('bConcept')) $('bConcept').textContent = ex.concept;
+        if ($('bDiff')) $('bDiff').textContent = ex.diff;
+        if ($('bEngine')) $('bEngine').textContent = ex.engine;
         renderRichText($('promptBox'), ex.prompt);
-        $('statusLbl').textContent = 'À résoudre';
-        $('statusLbl').style.color = 'var(--tx2)';
-        $('hintBox').classList.add('hidden');
-        $('fbBox').classList.add('hidden');
-        $('editor').value = '';
-        $('regenBtn').disabled = false;
-        $('regenIcon').classList.remove('spin');
+        if ($('statusLbl')) { $('statusLbl').textContent = 'À résoudre'; $('statusLbl').style.color = 'var(--tx2)'; }
+        if ($('hintBox')) $('hintBox').classList.add('hidden');
+        if ($('fbBox')) $('fbBox').classList.add('hidden');
+        if ($('editor')) $('editor').value = '';
+        if ($('regenBtn')) $('regenBtn').disabled = false;
+        if ($('regenIcon')) $('regenIcon').classList.remove('spin');
         startExamTimer();
     }
 
     /* =====================================================================
-5. EXÉCUTION EN MÉMOIRE & VALIDATION SQL
+       5. EXÉCUTION EN MÉMOIRE & VALIDATION SQL
        ===================================================================== */
     function evalSelect(sql) {
         return runSelect(sql, DB_ROWS);
@@ -1416,34 +1427,69 @@ import {
     }
 
     function renderExpectedResult(container, sql) {
+        if (!container) return;
         const exec = /^\s*SELECT\b/i.test(sql) ? evalSelect(sql) : evalDML(sql);
         const box = document.createElement('div');
         box.className = 'res-box';
         const head = document.createElement('div');
         head.className = 'res-head';
-        const title = document.createElement('span'); title.textContent = '📊 Résultat attendu sur la base';
-        const badge = document.createElement('span'); badge.className = 'pill';
+        const title = document.createElement('span');
+        title.textContent = '📊 Résultat attendu sur la base';
+        const badge = document.createElement('span');
+        badge.className = 'pill';
         badge.textContent = exec?.kind === 'table' ? `${exec.rows.length} ligne(s)` : (exec?.kind === 'scalar' ? 'Valeur agrégée' : 'Simulation');
         head.append(title, badge);
         box.appendChild(head);
-        if (!exec) { const p = document.createElement('p'); p.className = 'res-note'; p.textContent = 'Aperçu non disponible pour cette variante ; reportez-vous à la solution ci-dessus.'; box.appendChild(p); container.appendChild(box); return; }
-        if (exec.kind === 'scalar') {
-            const note = document.createElement('p'); note.className = 'res-note'; note.textContent = `${exec.label} calculé sur ${exec.count} ligne(s) correspondante(s) :`;
-            const pill = document.createElement('span'); pill.className = 'scalar-pill'; pill.textContent = String(exec.value);
-            box.append(note, pill); container.appendChild(box); return;
+        if (!exec) {
+            const p = document.createElement('p');
+            p.className = 'res-note';
+            p.textContent = 'Aperçu non disponible pour cette variante ; reportez-vous à la solution ci-dessus.';
+            box.appendChild(p);
+            container.appendChild(box);
+            return;
         }
-        if (exec.summary) { const sum = document.createElement('p'); sum.className = 'res-note'; renderRichText(sum, exec.summary); box.appendChild(sum); }
-        const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
+        if (exec.kind === 'scalar') {
+            const note = document.createElement('p');
+            note.className = 'res-note';
+            note.textContent = `${exec.label} calculé sur ${exec.count} ligne(s) correspondante(s) :`;
+            const pill = document.createElement('span');
+            pill.className = 'scalar-pill';
+            pill.textContent = String(exec.value);
+            box.append(note, pill);
+            container.appendChild(box);
+            return;
+        }
+        if (exec.summary) {
+            const sum = document.createElement('p');
+            sum.className = 'res-note';
+            renderRichText(sum, exec.summary);
+            box.appendChild(sum);
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'tbl-wrap';
         const tbl = document.createElement('table');
         const hr = tbl.createTHead().insertRow();
         exec.cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; hr.appendChild(th); });
         const tbody = tbl.createTBody();
         if (!exec.rows.length) {
-            const td = tbody.insertRow().insertCell(); td.colSpan = Math.max(1, exec.cols.length); td.style.color = 'var(--tx2)'; td.textContent = 'Aucune ligne retournée';
+            const td = tbody.insertRow().insertCell();
+            td.colSpan = Math.max(1, exec.cols.length);
+            td.style.color = 'var(--tx2)';
+            td.textContent = 'Aucune ligne retournée';
         } else {
-            exec.rows.forEach(r => { const tr = tbody.insertRow(); exec.cols.forEach(c => { const td = tr.insertCell(); const v = r[c]; td.textContent = v == null ? 'NULL' : String(v); if (typeof v === 'number') td.style.color = 'var(--warn)'; }); });
+            exec.rows.forEach(r => {
+                const tr = tbody.insertRow();
+                exec.cols.forEach(c => {
+                    const td = tr.insertCell();
+                    const v = r[c];
+                    td.textContent = v == null ? 'NULL' : String(v);
+                    if (typeof v === 'number') td.style.color = 'var(--warn)';
+                });
+            });
         }
-        wrap.appendChild(tbl); box.appendChild(wrap); container.appendChild(box);
+        wrap.appendChild(tbl);
+        box.appendChild(wrap);
+        container.appendChild(box);
     }
 
     function diagnose(raw) {
@@ -1462,14 +1508,22 @@ import {
 
     function showFeedback(type, title, msg, sqlText, showResult = false) {
         const box = $('fbBox');
+        if (!box) return;
         box.replaceChildren();
         box.className = `fb ${type}`;
         const strong = document.createElement('strong');
         strong.style.color = type === 'ok' ? 'var(--ok)' : (type === 'ko' ? 'var(--ko)' : 'var(--sky)');
         strong.textContent = title;
-        const p = document.createElement('p'); p.style.marginTop = '5px'; renderRichText(p, msg);
+        const p = document.createElement('p');
+        p.style.marginTop = '5px';
+        renderRichText(p, msg);
         box.append(strong, p);
-        if (sqlText) { const pre = document.createElement('pre'); pre.className = 'sol-pre mono'; renderHighlightedSQL(pre, sqlText); box.appendChild(pre); }
+        if (sqlText) {
+            const pre = document.createElement('pre');
+            pre.className = 'sol-pre mono';
+            renderHighlightedSQL(pre, sqlText);
+            box.appendChild(pre);
+        }
         if (showResult && sqlText) renderExpectedResult(box, sqlText);
         box.classList.remove('hidden');
     }
@@ -1479,7 +1533,7 @@ import {
     }
 
     function validate() {
-        const raw = $('editor').value;
+        const raw = $('editor')?.value || '';
         if (!raw.trim()) return showFeedback('ko', 'Éditeur vide', 'Saisis une requête SQL avant de valider.');
         const expectedQueries = [cur.solution, ...(cur.alts || [])].filter(Boolean);
         const exactMatch = expectedQueries.some(query => normSQL(query) === normSQL(raw));
@@ -1489,17 +1543,17 @@ import {
         if (exactMatch || equivalentMatch) {
             const bonus = uiPrefs.examMode && examLeft > 0 ? 10 : 0;
             if (!solved) { solved = true; clearInterval(examTimer); stats.ok++; stats.tot++; stats.streak++; stats.xp += (15 + bonus); saveStats(); }
-            $('statusLbl').textContent = '✓ Validée'; $('statusLbl').style.color = 'var(--ok)';
+            if ($('statusLbl')) { $('statusLbl').textContent = '✓ Validée'; $('statusLbl').style.color = 'var(--ok)'; }
             showFeedback('ok', `${equivalentMatch ? '✓ Résultat équivalent' : '✓ Requête exacte'} (+${15 + bonus} XP)`, equivalentMatch ? 'Ta requête produit le même résultat que la solution sur les données actives.' : 'Bien joué, la syntaxe et la logique sont conformes.', raw.trim(), true);
         } else {
             stats.tot++; stats.streak = 0; saveStats();
-            $('statusLbl').textContent = '✗ Incorrecte'; $('statusLbl').style.color = 'var(--ko)';
+            if ($('statusLbl')) { $('statusLbl').textContent = '✗ Incorrecte'; $('statusLbl').style.color = 'var(--ko)'; }
             showFeedback('ko', '❌ Pas tout à fait...', diagnose(raw));
         }
     }
 
     /* =====================================================================
-6. ATELIER CRÉATION & MODIFICATION (CREATE, PK, FK, ALTER, UPDATE, LCD)
+       6. ATELIER CRÉATION & MODIFICATION (CREATE, PK, FK, ALTER, UPDATE, LCD)
        ===================================================================== */
     const DDL_EXERCISES = [
         {
@@ -1599,8 +1653,14 @@ import {
         const m = clean.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s*\((.+)\)\s*;?$/i);
         if (!m) return { ok: false, msg: 'Syntaxe attendue : `CREATE TABLE nom_table (colonnes, contraintes);`.' };
         if (m[1].toLowerCase() !== expectedTbl) return { ok: false, msg: `Nom de table attendu : \`${expectedTbl}\` (reçu \`${m[1]}\`).` };
-        const defs = []; let depth = 0, buf = '';
-        for (const ch of m[2]) { if (ch === '(') depth++; else if (ch === ')') depth--; if (ch === ',' && depth === 0) { defs.push(buf.trim()); buf = ''; } else buf += ch; }
+        const defs = [];
+        let depth = 0, buf = '';
+        for (const ch of m[2]) {
+            if (ch === '(') depth++;
+            else if (ch === ')') depth--;
+            if (ch === ',' && depth === 0) { defs.push(buf.trim()); buf = ''; }
+            else buf += ch;
+        }
         if (buf.trim()) defs.push(buf.trim());
         const foundCols = new Map(), foundPK = new Set(), foundFK = [];
         for (const d of defs) {
@@ -1633,6 +1693,7 @@ import {
 
     let ddlIdx = 0, ddlSolved = false;
     function renderColsTable(target, cols) {
+        if (!target) return;
         target.replaceChildren();
         const tbl = document.createElement('table');
         const hr = tbl.createTHead().insertRow();
@@ -1652,7 +1713,7 @@ import {
     }
 
     function loadDdlExercise(next = false) {
-        const cat = $('ddlCatSel').value;
+        const cat = $('ddlCatSel')?.value || 'Toutes';
         const pool = DDL_EXERCISES.map((e, i) => ({ e, i })).filter(x => cat === 'Toutes' || x.e.cat === cat);
         if (!pool.length) return;
         if (next) {
@@ -1663,35 +1724,39 @@ import {
         }
         const ex = DDL_EXERCISES[ddlIdx];
         ddlSolved = false;
-        $('ddlCatPill').textContent = ex.cat === 'CREATE' ? 'CREATE TABLE' : (ex.cat === 'ALTER' ? 'ALTER TABLE' : 'UPDATE');
-        $('ddlDiffPill').textContent = ex.diff;
+        if ($('ddlCatPill')) $('ddlCatPill').textContent = ex.cat === 'CREATE' ? 'CREATE TABLE' : (ex.cat === 'ALTER' ? 'ALTER TABLE' : 'UPDATE');
+        if ($('ddlDiffPill')) $('ddlDiffPill').textContent = ex.diff;
         renderRichText($('ddlPrompt'), ex.prompt);
-        $('ddlStatusLbl').textContent = 'À exécuter'; $('ddlStatusLbl').style.color = 'var(--tx2)';
-        $('ddlHintBox').classList.add('hidden');
-        $('ddlFbBox').classList.add('hidden');
-        $('ddlEditor').value = '';
-        $('ddlStateTag').textContent = 'Avant modification'; $('ddlStateTag').className = 'pill';
+        if ($('ddlStatusLbl')) { $('ddlStatusLbl').textContent = 'À exécuter'; $('ddlStatusLbl').style.color = 'var(--tx2)'; }
+        if ($('ddlHintBox')) $('ddlHintBox').classList.add('hidden');
+        if ($('ddlFbBox')) $('ddlFbBox').classList.add('hidden');
+        if ($('ddlEditor')) $('ddlEditor').value = '';
+        if ($('ddlStateTag')) { $('ddlStateTag').textContent = 'Avant modification'; $('ddlStateTag').className = 'pill'; }
         renderRichText($('ddlTableDesc'), ex.beforeDesc);
         renderColsTable($('ddlLiveTableWrap'), ex.beforeCols);
 
-        if (ex.sampleTable && DB_ROWS[ex.sampleTable.toLowerCase()]) {
-            $('ddlSampleWrap').classList.remove('hidden');
-            $('ddlSampleWrap').replaceChildren();
-            const tbl = document.createElement('table');
-            const rows = DB_ROWS[ex.sampleTable.toLowerCase()], keys = Object.keys(rows[0] || {});
-            const hr = tbl.createTHead().insertRow();
-            keys.forEach(k => { const th = document.createElement('th'); th.textContent = k; hr.appendChild(th); });
-            const tb = tbl.createTBody();
-            rows.forEach(r => { const tr = tb.insertRow(); keys.forEach(k => { const td = tr.insertCell(); td.textContent = r[k] == null ? 'NULL' : String(r[k]); }); });
-            $('ddlSampleWrap').appendChild(tbl);
-        } else {
-            $('ddlSampleWrap').classList.add('hidden');
+        const sampleWrap = $('ddlSampleWrap');
+        if (sampleWrap) {
+            if (ex.sampleTable && DB_ROWS[ex.sampleTable.toLowerCase()]) {
+                sampleWrap.classList.remove('hidden');
+                sampleWrap.replaceChildren();
+                const tbl = document.createElement('table');
+                const rows = DB_ROWS[ex.sampleTable.toLowerCase()], keys = Object.keys(rows[0] || {});
+                const hr = tbl.createTHead().insertRow();
+                keys.forEach(k => { const th = document.createElement('th'); th.textContent = k; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                rows.forEach(r => { const tr = tb.insertRow(); keys.forEach(k => { const td = tr.insertCell(); td.textContent = r[k] == null ? 'NULL' : String(r[k]); }); });
+                sampleWrap.appendChild(tbl);
+            } else {
+                sampleWrap.classList.add('hidden');
+            }
         }
     }
 
     function validateDdlExercise() {
-        const ex = DDL_EXERCISES[ddlIdx], raw = $('ddlEditor').value;
+        const ex = DDL_EXERCISES[ddlIdx], raw = $('ddlEditor')?.value || '';
         const box = $('ddlFbBox');
+        if (!box) return;
         box.replaceChildren();
         if (!raw.trim()) {
             box.className = 'fb ko';
@@ -1702,21 +1767,21 @@ import {
         const res = ex.check(raw);
         if (!res.ok) {
             stats.tot++; stats.streak = 0; saveStats();
-            $('ddlStatusLbl').textContent = '✗ Erreur'; $('ddlStatusLbl').style.color = 'var(--ko)';
+            if ($('ddlStatusLbl')) { $('ddlStatusLbl').textContent = '✗ Erreur'; $('ddlStatusLbl').style.color = 'var(--ko)'; }
             box.className = 'fb ko';
             const s = document.createElement('strong'); s.style.color = 'var(--ko)'; s.textContent = '❌ Structure ou syntaxe incorrecte';
             const p = document.createElement('p'); p.style.marginTop = '5px'; renderRichText(p, res.msg);
             box.append(s, p); box.classList.remove('hidden'); return;
         }
         if (!ddlSolved) { ddlSolved = true; stats.ok++; stats.tot++; stats.streak++; stats.ddlDone++; stats.xp += 25; saveStats(); }
-        $('ddlStatusLbl').textContent = '✓ Exécutée'; $('ddlStatusLbl').style.color = 'var(--ok)';
+        if ($('ddlStatusLbl')) { $('ddlStatusLbl').textContent = '✓ Exécutée'; $('ddlStatusLbl').style.color = 'var(--ok)'; }
         box.className = 'fb ok';
         const s = document.createElement('strong'); s.style.color = 'var(--ok)'; s.textContent = '✅ Opération exécutée avec succès ! (+25 XP)';
         const p = document.createElement('p'); p.style.marginTop = '5px'; p.textContent = 'Le schéma ou les données de la table ont été mis à jour à droite.';
         const pre = document.createElement('pre'); pre.className = 'sol-pre mono'; renderHighlightedSQL(pre, raw.trim());
         box.append(s, p, pre);
         if (res.afterCols) {
-            $('ddlStateTag').textContent = '✓ Après exécution'; $('ddlStateTag').className = 'pill ai';
+            if ($('ddlStateTag')) { $('ddlStateTag').textContent = '✓ Après exécution'; $('ddlStateTag').className = 'pill ai'; }
             renderColsTable($('ddlLiveTableWrap'), res.afterCols);
         }
         if (res.sqlForSim) renderExpectedResult(box, res.sqlForSim);
@@ -1724,7 +1789,7 @@ import {
     }
 
     /* =====================================================================
-7. MODULE MODÉLISATION MCD -> MLD -> SQL (DDL)
+       7. MODULE MODÉLISATION MCD -> MLD -> SQL (DDL)
        ===================================================================== */
     const SCENARIOS = [
         {
@@ -1772,10 +1837,16 @@ import {
     ];
 
     let mState = { idx: 0, step: 1, answers: {}, mcdValidated: false, ddlDone: false };
-    const svgEl = (tag, attrs = {}) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); return el; };
+    const svgEl = (tag, attrs = {}) => {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        return el;
+    };
 
     function renderMCDSVG(sc) {
-        const box = $('mcdSvgBox'); box.replaceChildren();
+        const box = $('mcdSvgBox');
+        if (!box) return;
+        box.replaceChildren();
         const svg = svgEl('svg', { viewBox: '0 0 650 185', role: 'img', 'aria-label': `Diagramme MCD ${sc.title}` });
         const ents = sc.mcd.entities;
         sc.mcd.assocs.forEach(a => {
@@ -1786,4 +1857,967 @@ import {
             const tR = svgEl('text', { x: (x2 + a.cx) / 2 + 6, y: (y2 + a.cy) / 2 + 4, fill: 'var(--warn)', 'font-size': 11, 'font-family': 'var(--mono)', 'font-weight': 700 }); tR.textContent = `(${a.right.card})`;
             svg.append(tL, tR);
             svg.appendChild(svgEl('rect', { x: a.cx - 48, y: a.cy - 17, width: 96, height: 34, rx: 17, fill: 'var(--elev)', stroke: 'var(--ind)', 'stroke-width': 1.8 }));
-            const lbl = svgEl('text', { x: a.cx, y: a.cy + 4, 'text-anchor': 'middle', fill: 'var(--tx)', 'font-size': 10.5, 'font-family': 'var(--mono)', 'font-weight': 700
+            const lbl = svgEl('text', { x: a.cx, y: a.cy + 4, 'text-anchor': 'middle', fill: 'var(--tx)', 'font-size': 10.5, 'font-family': 'var(--mono)', 'font-weight': 700 }); lbl.textContent = a.name; svg.appendChild(lbl);
+            if (a.attr) { const sub = svgEl('text', { x: a.cx, y: a.cy + 30, 'text-anchor': 'middle', fill: 'var(--ok)', 'font-size': 10, 'font-family': 'var(--mono)' }); sub.textContent = a.attr; svg.appendChild(sub); }
+        });
+        ents.forEach(e => {
+            svg.appendChild(svgEl('rect', { x: e.x, y: e.y, width: e.w, height: 84, rx: 8, fill: 'var(--surface)', stroke: 'var(--sky)', 'stroke-width': 1.8 }));
+            svg.appendChild(svgEl('line', { x1: e.x, y1: e.y + 24, x2: e.x + e.w, y2: e.y + 24, stroke: 'var(--sky)', 'stroke-width': 1.2 }));
+            const head = svgEl('text', { x: e.x + e.w / 2, y: e.y + 16, 'text-anchor': 'middle', fill: 'var(--sky)', 'font-size': 11.5, 'font-family': 'var(--mono)', 'font-weight': 700 }); head.textContent = e.name; svg.appendChild(head);
+            e.attrs.forEach((at, i) => {
+                const t = svgEl('text', { x: e.x + 10, y: e.y + 41 + i * 16, fill: at === e.pk ? 'var(--warn)' : 'var(--tx)', 'font-size': 11, 'font-family': 'var(--mono)', 'font-weight': at === e.pk ? 700 : 400, 'text-decoration': at === e.pk ? 'underline' : 'none' });
+                t.textContent = at; svg.appendChild(t);
+            });
+        });
+        box.appendChild(svg);
+    }
+
+    function showModelFeedback(type, title, msg, sqlText = '', schemaCols = null) {
+        const box = $('mFbBox');
+        if (!box) return;
+        box.replaceChildren();
+        box.className = `fb ${type}`;
+        const strong = document.createElement('strong');
+        strong.style.color = type === 'ok' ? 'var(--ok)' : (type === 'ko' ? 'var(--ko)' : 'var(--sky)');
+        strong.textContent = title;
+        const p = document.createElement('p');
+        p.style.marginTop = '5px';
+        renderRichText(p, msg);
+        box.append(strong, p);
+        if (sqlText) { const pre = document.createElement('pre'); pre.className = 'sol-pre mono'; renderHighlightedSQL(pre, sqlText); box.appendChild(pre); }
+        if (schemaCols) { const wrap = document.createElement('div'); wrap.className = 'tbl-wrap'; wrap.style.marginTop = '10px'; renderColsTable(wrap, schemaCols); box.appendChild(wrap); }
+        box.classList.remove('hidden');
+    }
+
+    function renderModelStep() {
+        const sc = SCENARIOS[mState.idx];
+        if ($('mThemeTag')) $('mThemeTag').textContent = sc.title;
+        renderRichText($('mBrief'), sc.brief);
+        renderMCDSVG(sc);
+        ['st1', 'st2', 'st3'].forEach((id, i) => {
+            if ($(id)) $(id).className = 'step-pill' + (mState.step === i + 1 ? ' active' : (mState.step > i + 1 ? ' done' : ''));
+        });
+        const box = $('mStepContainer');
+        if (!box) return;
+        box.replaceChildren();
+
+        if (mState.step === 1) {
+            sc.questions.forEach((item, qi) => {
+                const card = document.createElement('div'); card.className = 'card-q';
+                const qTxt = document.createElement('div'); qTxt.style.fontSize = '.88rem'; renderRichText(qTxt, `${qi + 1}. ${item.q}`);
+                const row = document.createElement('div'); row.className = 'opt-row';
+                item.opts.forEach(opt => {
+                    const btn = document.createElement('button'); btn.type = 'button';
+                    btn.className = 'opt-btn' + (mState.answers[qi] === opt ? ' sel' : '');
+                    btn.textContent = opt;
+                    btn.onclick = () => { mState.answers[qi] = opt; renderModelStep(); };
+                    row.appendChild(btn);
+                });
+                card.append(qTxt, row); box.appendChild(card);
+            });
+            const act = document.createElement('button'); act.type = 'button'; act.className = 'btn btn-ok'; act.textContent = 'Vérifier le MCD & passer au MLD →';
+            act.onclick = () => {
+                if (Object.keys(mState.answers).length < sc.questions.length) return showModelFeedback('ko', 'Questions incomplètes', 'Réponds aux 3 questions avant de continuer.');
+                if (!sc.questions.every((it, idx) => mState.answers[idx] === it.ans)) return showModelFeedback('ko', '❌ Erreur de modélisation', 'Relis les cardinalités : côté `(1,1)` l\'entité absorbe `#FK`, tandis que `(0,N) — (0,N)` crée une table associative.');
+                if (!mState.mcdValidated) { mState.mcdValidated = true; stats.mcdDone++; stats.xp += 20; saveStats(); }
+                mState.step = 2; showModelFeedback('ok', '✅ MCD validé ! (+20 XP)', 'Voici le Modèle Logique de Données (MLD) généré.'); renderModelStep();
+            };
+            box.appendChild(act);
+        } else if (mState.step === 2) {
+            const intro = document.createElement('p'); intro.style.cssText = 'font-size:.85rem;color:var(--tx2);margin-bottom:10px;';
+            renderRichText(intro, 'Tables relationnelles obtenues (`PK` soulignée, `#FK` en indigo) :'); box.appendChild(intro);
+            sc.mld.forEach(t => {
+                const line = document.createElement('div'); line.className = 'mld-line';
+                const b = document.createElement('strong'); b.style.color = 'var(--sky)'; b.textContent = `${t.tbl} (`; line.appendChild(b);
+                t.cols.forEach((c, idx) => {
+                    const sp = document.createElement('span'); sp.textContent = c.n;
+                    if (c.k === 'pk') sp.className = 'pk-u'; else if (c.k === 'fk') sp.className = 'fk-t'; else if (c.k === 'pkfk') sp.className = 'pk-u fk-t';
+                    line.appendChild(sp);
+                    if (idx < t.cols.length - 1) line.appendChild(document.createTextNode(', '));
+                });
+                line.appendChild(document.createTextNode(')')); box.appendChild(line);
+            });
+            const row = document.createElement('div'); row.className = 'row';
+            const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = '← Retour MCD'; back.onclick = () => { mState.step = 1; $('mFbBox')?.classList.add('hidden'); renderModelStep(); };
+            const next = document.createElement('button'); next.type = 'button'; next.className = 'btn btn-primary'; next.textContent = 'Passer à CREATE TABLE →'; next.onclick = () => { mState.step = 3; $('mFbBox')?.classList.add('hidden'); renderModelStep(); };
+            row.append(back, next); box.appendChild(row);
+        } else {
+            const task = document.createElement('div'); task.className = 'card-q'; renderRichText(task, sc.ddlTask);
+            const ddlEd = document.createElement('textarea'); ddlEd.maxLength = 700; ddlEd.spellcheck = false; ddlEd.placeholder = 'CREATE TABLE ... (\n  ...\n);';
+            const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '10px';
+            const bCheck = document.createElement('button'); bCheck.type = 'button'; bCheck.className = 'btn btn-ok'; bCheck.textContent = 'Valider le CREATE TABLE';
+            bCheck.onclick = () => {
+                const res = parseCreateTable(ddlEd.value, sc.ddlTarget.table, sc.ddlTarget.cols, sc.ddlTarget.pk, sc.ddlTarget.fks);
+                if (!res.ok) return showModelFeedback('ko', '❌ Contrainte SQL incorrecte', res.msg);
+                if (!mState.ddlDone) { mState.ddlDone = true; stats.ddlDone++; stats.xp += 35; saveStats(); }
+                showModelFeedback('ok', '🎉 Table créée ! (+35 XP)', 'Toutes les clés primaires et étrangères sont valides.', ddlEd.value.trim(), res.afterCols);
+            };
+            const bSol = document.createElement('button'); bSol.type = 'button'; bSol.className = 'btn'; bSol.textContent = 'Afficher la solution';
+            bSol.onclick = () => showModelFeedback('info', '📘 Script DDL de référence', 'Vérifie la syntaxe `PRIMARY KEY` et `FOREIGN KEY (...) REFERENCES ...(...)`.', sc.ddlSolution);
+            const bBack = document.createElement('button'); bBack.type = 'button'; bBack.className = 'btn'; bBack.textContent = '← Voir MLD';
+            bBack.onclick = () => { mState.step = 2; $('mFbBox')?.classList.add('hidden'); renderModelStep(); };
+            row.append(bCheck, bSol, bBack); box.append(task, ddlEd, row);
+        }
+    }
+
+    function loadScenario(index) {
+        mState = { idx: index % SCENARIOS.length, step: 1, answers: {}, mcdValidated: false, ddlDone: false };
+        if ($('scenarioSel')) $('scenarioSel').value = String(mState.idx);
+        if ($('mFbBox')) $('mFbBox').classList.add('hidden');
+        renderModelStep();
+    }
+
+    /* =====================================================================
+       8. SIMULATEUR WAMPSERVER / PHPMYADMIN EN TEMPS RÉEL
+       ===================================================================== */
+    let wampState = {
+        dbs: {
+            cours_sql: DATASET_PACKS.cours.getWampDb(),
+            universite_lab: DATASET_PACKS.universite.getWampDb(),
+            logistique_lab: DATASET_PACKS.logistique.getWampDb()
+        },
+        activeDb: 'cours_sql',
+        activeTbl: 'Employer',
+        pmaTab: 'overview',
+        builderTableName: 'Projet_Tache',
+        builderCols: [
+            { name: 'id_tache', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+            { name: 'titre', type: 'VARCHAR', len: '120', pk: false, ai: false, fk: '' },
+            { name: 'statut', type: 'VARCHAR', len: '30', pk: false, ai: false, fk: '' }
+        ]
+    };
+
+    function loadWampState() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(WAMP_STORAGE) || 'null');
+            if (raw && raw.dbs && typeof raw.dbs === 'object' && Object.keys(raw.dbs).length) {
+                wampState.dbs = raw.dbs;
+                wampState.activeDb = wampState.dbs[raw.activeDb] ? raw.activeDb : Object.keys(wampState.dbs)[0];
+                const tbls = Object.keys(wampState.dbs[wampState.activeDb] || {});
+                wampState.activeTbl = tbls.includes(raw.activeTbl) ? raw.activeTbl : (tbls[0] || '');
+            }
+        } catch (_) {}
+    }
+
+    function saveWampState() {
+        try {
+            localStorage.setItem(WAMP_STORAGE, JSON.stringify({
+                dbs: wampState.dbs,
+                activeDb: wampState.activeDb,
+                activeTbl: wampState.activeTbl
+            }));
+        } catch (_) {}
+    }
+
+    function syncSchemaMetaFromWampDb(dbObj) {
+        const nextMeta = Object.entries(dbObj || {}).map(([tName, tDef], idx) => {
+            const cls = ['c-cap', 'c-mes', 'c-mnd'][idx % 3];
+            const pks = (tDef.cols || []).filter(c => c.pk).map(c => c.name);
+            const fks = (tDef.cols || []).filter(c => c.fk).map(c => c.name);
+            const sig = (tDef.cols || []).map(c => `${c.name} (${c.len ? `${c.type}(${c.len})` : c.type})`).join(', ');
+            return {
+                name: tName,
+                cls,
+                pk: pks.length ? `PK: ${pks.join(', ')}` : 'PK: —',
+                fk: fks.length ? `FK: ${fks.join(', ')}` : '',
+                sig
+            };
+        });
+        SCHEMA_META = nextMeta.length ? nextMeta : DEFAULT_SCHEMA_META.map(m => ({ ...m }));
+        buildSchemaUI();
+    }
+
+    function syncCurrentWampToEngine({ openSqlTab = false, announce = false } = {}) {
+        const dbObj = wampState.dbs[wampState.activeDb] || {};
+        const nextRows = {};
+        for (const [tName, tDef] of Object.entries(dbObj)) {
+            nextRows[tName.toLowerCase()] = (tDef.rows || []).map(r => ({ ...r }));
+        }
+        replaceDbRowsWith(nextRows);
+        syncSchemaMetaFromWampDb(dbObj);
+        if ($('restoreDbBtn')) $('restoreDbBtn').classList.toggle('hidden', wampState.activeDb === 'cours_sql' && activePackKey === 'cours');
+        if (openSqlTab) {
+            switchTab('sql');
+            const firstTbl = Object.keys(dbObj)[0];
+            if (firstTbl && $('editor') && !$('editor').value.trim()) $('editor').value = `SELECT * FROM ${firstTbl};`;
+        }
+        if (announce && openSqlTab) {
+            showFeedback('info', `🔗 Base Wamp « ${wampState.activeDb} » active en temps réel`, 'Les tables et lignes de WampServer sont synchronisées avec le moteur SQL.');
+        }
+    }
+
+    function showPmaFeedback(type, title, msg, sqlText = '') {
+        const box = $('pmaFeedback');
+        if (!box) return;
+        box.replaceChildren();
+        box.className = `fb ${type}`;
+        const st = document.createElement('strong');
+        st.style.color = type === 'ok' ? 'var(--ok)' : (type === 'ko' ? 'var(--ko)' : 'var(--sky)');
+        st.textContent = title;
+        const p = document.createElement('p');
+        p.style.marginTop = '4px';
+        renderRichText(p, msg);
+        box.append(st, p);
+        if (sqlText) {
+            const pre = document.createElement('pre');
+            pre.className = 'sol-pre mono';
+            renderHighlightedSQL(pre, sqlText);
+            box.appendChild(pre);
+        }
+        box.classList.remove('hidden');
+    }
+
+    function sanitizeIdent(raw) {
+        return String(raw || '').trim().replace(/[^a-zA-Z0-9_]/g, '').slice(0, 32);
+    }
+
+    function getAllFkTargets(dbObj, excludeTbl = '') {
+        const out = [''];
+        for (const [tName, tDef] of Object.entries(dbObj || {})) {
+            if (tName === excludeTbl) continue;
+            (tDef.cols || []).filter(c => c.pk).forEach(c => out.push(`${tName}.${c.name}`));
+        }
+        return out;
+    }
+
+    function buildCreateSqlFromBuilder(dbObj) {
+        const tName = sanitizeIdent(wampState.builderTableName) || 'NouvelleTable';
+        const validCols = wampState.builderCols.filter(c => sanitizeIdent(c.name));
+        if (!validCols.length) return `CREATE TABLE ${tName} (\n  id INT PRIMARY KEY\n);`;
+        const lines = validCols.map(c => {
+            const cn = sanitizeIdent(c.name);
+            const tp = c.len && ['VARCHAR', 'CHAR', 'INT'].includes(c.type) ? `${c.type}(${sanitizeIdent(c.len)})` : c.type;
+            return `  ${cn} ${tp}${c.ai ? ' AUTO_INCREMENT' : ''}`;
+        });
+        const pks = validCols.filter(c => c.pk).map(c => sanitizeIdent(c.name));
+        if (pks.length) lines.push(`  PRIMARY KEY (${pks.join(', ')})`);
+        const validTargets = new Set(getAllFkTargets(dbObj).filter(Boolean));
+        validCols.filter(c => c.fk && validTargets.has(c.fk)).forEach(c => {
+            const [rt, rc] = c.fk.split('.');
+            lines.push(`  FOREIGN KEY (${sanitizeIdent(c.name)}) REFERENCES ${rt}(${rc})`);
+        });
+        return `CREATE TABLE ${tName} (\n${lines.join(',\n')}\n);`;
+    }
+
+    function renderWampTree() {
+        const tree = $('pmaTree');
+        if (!tree) return;
+        tree.replaceChildren();
+        const dbNames = Object.keys(wampState.dbs);
+        if ($('wampDbCount')) $('wampDbCount').textContent = String(dbNames.length);
+        if ($('sbWampDbLbl')) $('sbWampDbLbl').textContent = wampState.activeDb;
+        if ($('pmaActiveDbPill')) $('pmaActiveDbPill').textContent = `BDD: ${wampState.activeDb}`;
+        if ($('dropDbBtn')) $('dropDbBtn').classList.toggle('hidden', wampState.activeDb === 'cours_sql');
+
+        if ($('pmaActiveTblPill')) {
+            if (wampState.activeTbl && wampState.dbs[wampState.activeDb]?.[wampState.activeTbl]) {
+                $('pmaActiveTblPill').textContent = `Table: ${wampState.activeTbl}`;
+                $('pmaActiveTblPill').classList.remove('hidden');
+            } else {
+                $('pmaActiveTblPill').classList.add('hidden');
+            }
+        }
+
+        dbNames.forEach(dbName => {
+            const isCurDb = dbName === wampState.activeDb;
+            const dbRow = document.createElement('div');
+            dbRow.className = `pma-tree-item ${isCurDb ? 'active' : ''}`;
+            const left = document.createElement('span');
+            left.textContent = `${isCurDb ? '📂' : '📁'} ${dbName}`;
+            const cnt = document.createElement('span');
+            cnt.className = 'soon-tag';
+            cnt.textContent = `${Object.keys(wampState.dbs[dbName]).length} tbl`;
+            dbRow.append(left, cnt);
+            dbRow.onclick = () => {
+                wampState.activeDb = dbName;
+                const tList = Object.keys(wampState.dbs[dbName]);
+                wampState.activeTbl = tList[0] || '';
+                $('pmaFeedback')?.classList.add('hidden');
+                saveWampState();
+                syncCurrentWampToEngine({ openSqlTab: false, announce: false });
+                renderWampAll();
+            };
+            tree.appendChild(dbRow);
+
+            if (isCurDb) {
+                const sub = document.createElement('div');
+                sub.className = 'pma-sub';
+                const tNames = Object.keys(wampState.dbs[dbName]);
+                if (!tNames.length) {
+                    const empty = document.createElement('span');
+                    empty.style.cssText = 'font-size:.73rem;color:var(--tx2);padding:3px 6px;';
+                    empty.textContent = '(Aucune table)';
+                    sub.appendChild(empty);
+                }
+                tNames.forEach(tName => {
+                    const tRow = document.createElement('div');
+                    tRow.className = `pma-tree-item ${wampState.activeTbl === tName ? 'active' : ''}`;
+                    const tl = document.createElement('span');
+                    tl.textContent = `📄 ${tName}`;
+                    const rc = document.createElement('span');
+                    rc.style.fontSize = '.68rem';
+                    rc.textContent = `(${wampState.dbs[dbName][tName].rows.length})`;
+                    tRow.append(tl, rc);
+                    tRow.onclick = () => {
+                        wampState.activeTbl = tName;
+                        if (wampState.pmaTab === 'overview') wampState.pmaTab = 'browse';
+                        $('pmaFeedback')?.classList.add('hidden');
+                        saveWampState();
+                        renderWampAll();
+                    };
+                    sub.appendChild(tRow);
+                });
+                tree.appendChild(sub);
+            }
+        });
+    }
+
+    function executeWampSql(rawSql) {
+        const clean = rawSql.trim().replace(/;+\s*$/, '');
+        if (!clean) return showPmaFeedback('ko', 'Console vide', 'Saisis une requête SQL (`CREATE DATABASE`, `CREATE TABLE`, `ALTER TABLE`, `INSERT INTO`, `UPDATE`, `DELETE`, `SELECT`, `DROP TABLE`).');
+        const dbObj = wampState.dbs[wampState.activeDb];
+
+        let m = clean.match(/^CREATE\s+DATABASE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)$/i);
+        if (m) {
+            const name = sanitizeIdent(m[1]);
+            if (!name) return showPmaFeedback('ko', 'Nom invalide', 'Utilise uniquement lettres, chiffres et underscores.');
+            if (wampState.dbs[name]) return showPmaFeedback('ko', 'Base existante', `La base \`${name}\` existe déjà sur localhost.`);
+            wampState.dbs[name] = {};
+            wampState.activeDb = name;
+            wampState.activeTbl = '';
+            stats.xp += 15; saveStats();
+            saveWampState();
+            syncCurrentWampToEngine();
+            renderWampAll();
+            return showPmaFeedback('ok', '✅ Base de données créée (+15 XP)', `Base \`${name}\` créée et sélectionnée en temps réel dans WampServer.`, `CREATE DATABASE ${name};`);
+        }
+
+        m = clean.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)$/i);
+        if (m) {
+            const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+            if (!t) return showPmaFeedback('ko', 'Table introuvable', `La table \`${m[1]}\` n'existe pas dans \`${wampState.activeDb}\`.`);
+            delete dbObj[t];
+            wampState.activeTbl = Object.keys(dbObj)[0] || '';
+            saveWampState();
+            syncCurrentWampToEngine();
+            renderWampAll();
+            return showPmaFeedback('ok', '🗑️ Table supprimée', `La table \`${t}\` a été supprimée de \`${wampState.activeDb}\`.`, clean + ';');
+        }
+
+        m = clean.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s*\((.+)\)$/is);
+        if (m) {
+            const tName = sanitizeIdent(m[1]);
+            if (!tName) return showPmaFeedback('ko', 'Nom de table invalide', 'Nom de table non valide.');
+            if (dbObj[tName]) return showPmaFeedback('ko', 'Table existante', `La table \`${tName}\` existe déjà dans \`${wampState.activeDb}\`.`);
+            const defs = [];
+            let depth = 0, buf = '';
+            for (const ch of m[2]) {
+                if (ch === '(') depth++;
+                else if (ch === ')') depth--;
+                if (ch === ',' && depth === 0) { defs.push(buf.trim()); buf = ''; }
+                else buf += ch;
+            }
+            if (buf.trim()) defs.push(buf.trim());
+            const cols = [], pkSet = new Set(), fkMap = new Map();
+            for (const d of defs) {
+                let cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)$/i);
+                if (cm) { cm[1].split(',').forEach(c => pkSet.add(c.trim().toLowerCase())); continue; }
+                cm = d.match(/^(?:CONSTRAINT\s+\w+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+                if (cm) { fkMap.set(cm[1].trim().toLowerCase(), `${cm[2].trim()}.${cm[3].trim()}`); continue; }
+                const colM = d.match(/^([a-zA-Z0-9_]+)\s+([a-zA-Z]+)(?:\s*\(([^)]+)\))?(.*)$/i);
+                if (colM) {
+                    const cName = sanitizeIdent(colM[1]), cType = colM[2].toUpperCase(), cLen = colM[3] || '', rest = colM[4].toUpperCase();
+                    if (/\bPRIMARY\s+KEY\b/.test(rest)) pkSet.add(cName.toLowerCase());
+                    const refM = rest.match(/REFERENCES\s+([A-Z0-9_]+)\s*\(([^)]+)\)/);
+                    if (refM) fkMap.set(cName.toLowerCase(), `${refM[1].toLowerCase()}.${refM[2].trim()}`);
+                    cols.push({ name: cName, type: cType, len: cLen, pk: false, ai: /\bAUTO_INCREMENT\b/.test(rest), fk: '' });
+                }
+            }
+            if (!cols.length) return showPmaFeedback('ko', 'Aucune colonne détectée', 'Définis au moins une colonne dans `CREATE TABLE`.');
+            cols.forEach(c => {
+                if (pkSet.has(c.name.toLowerCase())) c.pk = true;
+                if (fkMap.has(c.name.toLowerCase())) c.fk = fkMap.get(c.name.toLowerCase());
+            });
+            dbObj[tName] = { cols, rows: [] };
+            wampState.activeTbl = tName;
+            wampState.pmaTab = 'structure';
+            stats.xp += 20; saveStats();
+            saveWampState();
+            syncCurrentWampToEngine();
+            renderWampAll();
+            return showPmaFeedback('ok', '✅ Table créée en temps réel (+20 XP)', `Table \`${tName}\` (${cols.length} colonnes) créée dans \`${wampState.activeDb}\`.`, clean + ';');
+        }
+
+        m = clean.match(/^ALTER\s+TABLE\s+([a-zA-Z0-9_]+)\s+ADD(?:\s+COLUMN)?\s+([a-zA-Z0-9_]+)\s+([a-zA-Z]+)(?:\s*\(([^)]+)\))?/i);
+        if (m) {
+            const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+            if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+            const cName = sanitizeIdent(m[2]);
+            dbObj[t].cols.push({ name: cName, type: m[3].toUpperCase(), len: m[4] || '', pk: false, ai: false, fk: '' });
+            dbObj[t].rows.forEach(r => { r[cName] = null; });
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', '✅ Colonne ajoutée', `Colonne \`${cName}\` ajoutée à \`${t}\`.`, clean + ';');
+        }
+
+        m = clean.match(/^INSERT\s+INTO\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)$/is);
+        if (m) {
+            const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+            if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+            const cols = splitTopLevel(m[2], ',').map(s => s.trim()), vals = splitTopLevel(m[3], ',').map(parseLit);
+            const rowObj = {};
+            dbObj[t].cols.forEach(c => {
+                if (c.ai) {
+                    const maxId = dbObj[t].rows.reduce((mx, r) => Math.max(mx, Number(r[c.name]) || 0), 0);
+                    rowObj[c.name] = maxId + 1;
+                } else rowObj[c.name] = null;
+            });
+            cols.forEach((colIn, i) => {
+                const realCol = dbObj[t].cols.find(c => c.name.toLowerCase() === colIn.toLowerCase());
+                if (realCol) rowObj[realCol.name] = vals[i] ?? null;
+            });
+
+            for (const c of dbObj[t].cols) {
+                if (c.fk && c.fk.includes('.') && rowObj[c.name] != null) {
+                    const [refTblName, refColName] = c.fk.split('.');
+                    const refTbl = Object.entries(dbObj).find(([k]) => k.toLowerCase() === refTblName.toLowerCase())?.[1];
+                    if (refTbl && refTbl.rows.length > 0) {
+                        const exists = refTbl.rows.some(rr => String(rr[refColName]) === String(rowObj[c.name]));
+                        if (!exists) {
+                            return showPmaFeedback('ko', '🔗 Violation de clé étrangère (FK)', `La valeur \`${rowObj[c.name]}\` pour \`${c.name}\` n'existe pas dans \`${refTblName}.${refColName}\`.`);
+                        }
+                    }
+                }
+            }
+
+            dbObj[t].rows.push(rowObj);
+            wampState.activeTbl = t;
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', '✅ 1 ligne insérée en temps réel', `Enregistrement ajouté dans \`${t}\`.`, clean + ';');
+        }
+
+        m = clean.match(/^UPDATE\s+([a-zA-Z0-9_]+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/is);
+        if (m) {
+            const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+            if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+            const sets = splitTopLevel(m[2], ',').map(p => {
+                const eqIdx = p.indexOf('=');
+                return eqIdx > 0 ? [p.slice(0, eqIdx).trim(), p.slice(eqIdx + 1).trim()] : null;
+            }).filter(Boolean);
+            let n = 0;
+            dbObj[t].rows.forEach(r => {
+                if (!m[3] || matchWhere(r, m[3])) {
+                    sets.forEach(([k, expr]) => {
+                        const rc = dbObj[t].cols.find(c => c.name.toLowerCase() === k.toLowerCase());
+                        if (!rc) return;
+                        const arith = expr.match(/^([a-zA-Z0-9_.]+)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)$/);
+                        if (arith && typeof r[rc.name] === 'number') {
+                            const rhs = Number(arith[3]), base = Number(r[rc.name]);
+                            let next = base;
+                            if (arith[2] === '+') next = base + rhs;
+                            else if (arith[2] === '-') next = base - rhs;
+                            else if (arith[2] === '*') next = base * rhs;
+                            else if (arith[2] === '/' && rhs !== 0) next = base / rhs;
+                            r[rc.name] = Math.round(next * 100) / 100;
+                        } else {
+                            r[rc.name] = parseLit(expr);
+                        }
+                    });
+                    n++;
+                }
+            });
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', `✅ ${n} ligne(s) modifiée(s)`, `Table \`${t}\` mise à jour en temps réel.`, clean + ';');
+        }
+
+        m = clean.match(/^DELETE\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+(.+))?$/i);
+        if (m) {
+            const t = Object.keys(dbObj).find(k => k.toLowerCase() === m[1].toLowerCase());
+            if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
+            const before = dbObj[t].rows.length;
+            dbObj[t].rows = m[2] ? dbObj[t].rows.filter(r => !matchWhere(r, m[2])) : [];
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', `✅ ${before - dbObj[t].rows.length} ligne(s) supprimée(s)`, `Table \`${t}\` actualisée en temps réel.`, clean + ';');
+        }
+
+        if (/^SELECT\b/i.test(clean)) {
+            const backup = { ...DB_ROWS };
+            for (const [k, v] of Object.entries(dbObj)) DB_ROWS[k.toLowerCase()] = v.rows;
+            try {
+                const box = $('pmaFeedback');
+                if (box) {
+                    box.replaceChildren();
+                    box.className = 'fb ok';
+                    const st = document.createElement('strong');
+                    st.style.color = 'var(--ok)';
+                    st.textContent = '✅ Requête SELECT exécutée sur ' + wampState.activeDb;
+                    box.appendChild(st);
+                    renderExpectedResult(box, clean);
+                    box.classList.remove('hidden');
+                }
+            } finally {
+                Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
+                Object.assign(DB_ROWS, backup);
+            }
+            return;
+        }
+
+        showPmaFeedback('ko', 'Instruction non reconnue', 'Commandes supportées : `CREATE DATABASE`, `CREATE TABLE`, `ALTER TABLE ... ADD`, `DROP TABLE`, `INSERT INTO`, `UPDATE`, `DELETE FROM`, `SELECT`.');
+    }
+
+    function renderPmaPanel() {
+        const panel = $('pmaPanel');
+        if (!panel) return;
+        panel.replaceChildren();
+        document.querySelectorAll('.pma-tab').forEach(b => b.classList.toggle('active', b.dataset.pmatab === wampState.pmaTab));
+        const dbObj = wampState.dbs[wampState.activeDb] || {};
+        const tblNames = Object.keys(dbObj);
+        const curTblObj = wampState.activeTbl ? dbObj[wampState.activeTbl] : null;
+
+        if (wampState.pmaTab === 'overview') {
+            if (tblNames.length) {
+                const wrap = document.createElement('div'); wrap.className = 'tbl-wrap'; wrap.style.marginBottom = '15px';
+                const tbl = document.createElement('table');
+                const hr = tbl.createTHead().insertRow();
+                ['Table', 'Lignes', 'Colonnes', 'Clé primaire', 'Actions'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+                const tb = tbl.createTBody();
+                tblNames.forEach(tName => {
+                    const tDef = dbObj[tName];
+                    const tr = tb.insertRow();
+                    const pks = tDef.cols.filter(c => c.pk).map(c => c.name).join(', ') || '—';
+                    [tName, String(tDef.rows.length), String(tDef.cols.length), pks].forEach((val, idx) => {
+                        const td = tr.insertCell(); td.textContent = val;
+                        if (idx === 0) { td.style.color = 'var(--sky)'; td.style.fontWeight = '700'; }
+                    });
+                    const actTd = tr.insertCell();
+                    const bBrowse = document.createElement('button'); bBrowse.type = 'button'; bBrowse.className = 'btn'; bBrowse.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bBrowse.textContent = 'Parcourir';
+                    bBrowse.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'browse'; saveWampState(); renderWampAll(); };
+                    const bStruct = document.createElement('button'); bStruct.type = 'button'; bStruct.className = 'btn'; bStruct.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bStruct.textContent = 'Structure';
+                    bStruct.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'structure'; saveWampState(); renderWampAll(); };
+                    const bDrop = document.createElement('button'); bDrop.type = 'button'; bDrop.className = 'btn'; bDrop.style.cssText = 'padding:3px 7px;font-size:.72rem;color:var(--ko);'; bDrop.textContent = 'Supprimer';
+                    bDrop.onclick = () => executeWampSql(`DROP TABLE ${tName}`);
+                    actTd.append(bBrowse, bStruct, bDrop);
+                });
+                wrap.appendChild(tbl);
+                panel.appendChild(wrap);
+            }
+
+            const box = document.createElement('div');
+            box.style.cssText = 'background:var(--elev);border:1px solid var(--bd);border-radius:10px;padding:12px;';
+            const title = document.createElement('strong'); title.style.cssText = 'display:block;font-size:.88rem;margin-bottom:9px;color:var(--sky);';
+            title.textContent = `➕ Constructeur temps réel — Nouvelle table dans « ${wampState.activeDb} »`;
+
+            const previewBox = document.createElement('pre');
+            previewBox.className = 'sol-pre mono';
+            previewBox.style.marginBottom = '10px';
+            const refreshLiveSqlPreview = () => renderHighlightedSQL(previewBox, buildCreateSqlFromBuilder(dbObj));
+
+            const topRow = document.createElement('div'); topRow.className = 'row'; topRow.style.marginBottom = '10px';
+            const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'wamp-in'; nameIn.style.maxWidth = '240px';
+            nameIn.placeholder = 'Nom de la table (ex: Projet_Tache)';
+            nameIn.value = wampState.builderTableName;
+            nameIn.oninput = () => { wampState.builderTableName = nameIn.value; refreshLiveSqlPreview(); };
+
+            const addColBtn = document.createElement('button'); addColBtn.type = 'button'; addColBtn.className = 'btn'; addColBtn.textContent = '+ Ajouter une colonne';
+            addColBtn.onclick = () => {
+                wampState.builderCols.push({ name: '', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' });
+                renderPmaPanel();
+            };
+            topRow.append(nameIn, addColBtn);
+            box.append(title, topRow);
+
+            const fkTargets = getAllFkTargets(dbObj);
+            wampState.builderCols.forEach((col, idx) => {
+                const r = document.createElement('div'); r.className = 'col-builder-row';
+                const cName = document.createElement('input'); cName.type = 'text'; cName.className = 'wamp-in'; cName.placeholder = 'Nom colonne'; cName.value = col.name;
+                cName.oninput = () => { col.name = cName.value; refreshLiveSqlPreview(); };
+
+                const cType = document.createElement('select'); cType.className = 'wamp-in';
+                ['INT', 'VARCHAR', 'CHAR', 'FLOAT', 'DATE', 'DATETIME', 'BOOLEAN'].forEach(tp => {
+                    const o = document.createElement('option'); o.value = tp; o.textContent = tp; if (col.type === tp) o.selected = true; cType.appendChild(o);
+                });
+                cType.onchange = () => { col.type = cType.value; refreshLiveSqlPreview(); };
+
+                const cLen = document.createElement('input'); cLen.type = 'text'; cLen.className = 'wamp-in'; cLen.placeholder = 'Taille'; cLen.value = col.len;
+                cLen.oninput = () => { col.len = cLen.value; refreshLiveSqlPreview(); };
+
+                const pkLbl = document.createElement('label'); pkLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--warn);font-weight:700;';
+                const pkChk = document.createElement('input'); pkChk.type = 'checkbox'; pkChk.checked = col.pk;
+                pkChk.onchange = () => { col.pk = pkChk.checked; refreshLiveSqlPreview(); };
+                pkLbl.append(pkChk, document.createTextNode('PK'));
+
+                const aiLbl = document.createElement('label'); aiLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--tx2);';
+                const aiChk = document.createElement('input'); aiChk.type = 'checkbox'; aiChk.checked = col.ai;
+                aiChk.onchange = () => { col.ai = aiChk.checked; refreshLiveSqlPreview(); };
+                aiLbl.append(aiChk, document.createTextNode('A_I'));
+
+                const fkSel = document.createElement('select'); fkSel.className = 'wamp-in'; fkSel.title = 'Clé étrangère (REFERENCES)';
+                fkTargets.forEach(tgt => {
+                    const o = document.createElement('option'); o.value = tgt; o.textContent = tgt ? `FK → ${tgt}` : 'Aucune FK'; if (col.fk === tgt) o.selected = true; fkSel.appendChild(o);
+                });
+                fkSel.onchange = () => { col.fk = fkSel.value; refreshLiveSqlPreview(); };
+
+                const delB = document.createElement('button'); delB.type = 'button'; delB.className = 'btn'; delB.style.cssText = 'padding:4px 7px;color:var(--ko);'; delB.textContent = '✕';
+                delB.onclick = () => { if (wampState.builderCols.length > 1) { wampState.builderCols.splice(idx, 1); renderPmaPanel(); } };
+
+                r.append(cName, cType, cLen, pkLbl, aiLbl, fkSel, delB);
+                box.appendChild(r);
+            });
+
+            refreshLiveSqlPreview();
+            const execCreateBtn = document.createElement('button'); execCreateBtn.type = 'button'; execCreateBtn.className = 'btn btn-ok'; execCreateBtn.style.marginTop = '8px';
+            execCreateBtn.textContent = '⚡ Exécuter ce CREATE TABLE en temps réel';
+            execCreateBtn.onclick = () => {
+                const tName = sanitizeIdent(nameIn.value);
+                if (!tName) return showPmaFeedback('ko', 'Nom requis', 'Saisis un nom valide pour la nouvelle table.');
+                const validCols = wampState.builderCols.filter(c => sanitizeIdent(c.name));
+                if (!validCols.length) return showPmaFeedback('ko', 'Colonnes manquantes', 'Renseigne au moins un nom de colonne.');
+                executeWampSql(buildCreateSqlFromBuilder(dbObj));
+            };
+            box.append(previewBox, execCreateBtn);
+            panel.appendChild(box);
+            return;
+        }
+
+        if (wampState.pmaTab === 'sql') {
+            const info = document.createElement('p'); info.style.cssText = 'font-size:.82rem;color:var(--tx2);margin-bottom:8px;';
+            renderRichText(info, `Exécute directement des commandes SQL sur \`${wampState.activeDb}\` (\`CREATE TABLE\`, \`ALTER TABLE\`, \`INSERT INTO\`, \`SELECT\`, \`UPDATE\`, \`DELETE\`) :`);
+            const ed = document.createElement('textarea'); ed.maxLength = 1000; ed.spellcheck = false;
+            ed.placeholder = curTblObj ? `SELECT * FROM ${wampState.activeTbl};` : 'CREATE TABLE Utilisateur (Id INT PRIMARY KEY, Nom VARCHAR(100));';
+            const runBtn = document.createElement('button'); runBtn.type = 'button'; runBtn.className = 'btn btn-ok'; runBtn.style.marginTop = '9px'; runBtn.textContent = '▶ Exécuter sur WampServer';
+            runBtn.onclick = () => executeWampSql(ed.value);
+            panel.append(info, ed, runBtn);
+            return;
+        }
+
+        if (!curTblObj) {
+            const empty = document.createElement('p'); empty.style.cssText = 'font-size:.84rem;color:var(--tx2);';
+            empty.textContent = 'Aucune table sélectionnée. Crée d\'abord une table dans l\'onglet « Tables & Nouvelle table ».';
+            panel.appendChild(empty);
+            return;
+        }
+
+        if (wampState.pmaTab === 'structure') {
+            const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
+            const tbl = document.createElement('table');
+            const hr = tbl.createTHead().insertRow();
+            ['#', 'Nom', 'Type', 'Clé / Index', 'Extra'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+            const tb = tbl.createTBody();
+            curTblObj.cols.forEach((c, i) => {
+                const tr = tb.insertRow();
+                const keyTxt = [c.pk ? '🔑 PRIMARY' : '', c.fk ? `🔗 FK → ${c.fk}` : ''].filter(Boolean).join(' · ') || '—';
+                [String(i + 1), c.name, c.len ? `${c.type}(${c.len})` : c.type, keyTxt, c.ai ? 'AUTO_INCREMENT' : '—'].forEach((v, ci) => {
+                    const td = tr.insertCell(); td.textContent = v;
+                    if (ci === 3 && c.pk) td.style.color = 'var(--warn)';
+                    else if (ci === 3 && c.fk) td.style.color = 'var(--ind)';
+                });
+            });
+            wrap.appendChild(tbl);
+            panel.appendChild(wrap);
+        } else if (wampState.pmaTab === 'browse') {
+            const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
+            const tbl = document.createElement('table');
+            const hr = tbl.createTHead().insertRow();
+            curTblObj.cols.forEach(c => { const th = document.createElement('th'); th.textContent = c.name; hr.appendChild(th); });
+            const tb = tbl.createTBody();
+            if (!curTblObj.rows.length) {
+                const td = tb.insertRow().insertCell(); td.colSpan = Math.max(1, curTblObj.cols.length); td.style.color = 'var(--tx2)'; td.textContent = 'Table vide (0 ligne). Utilise l\'onglet « Insérer » pour ajouter des données.';
+            } else {
+                curTblObj.rows.forEach(r => {
+                    const tr = tb.insertRow();
+                    curTblObj.cols.forEach(c => {
+                        const td = tr.insertCell();
+                        const v = r[c.name];
+                        td.textContent = v == null ? 'NULL' : String(v);
+                        if (typeof v === 'number') td.style.color = 'var(--warn)';
+                    });
+                });
+            }
+            wrap.appendChild(tbl);
+            panel.appendChild(wrap);
+        } else if (wampState.pmaTab === 'insert') {
+            const wrap = document.createElement('div'); wrap.className = 'tbl-wrap'; wrap.style.marginBottom = '10px';
+            const tbl = document.createElement('table');
+            const hr = tbl.createTHead().insertRow();
+            ['Colonne', 'Type', 'Valeur'].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+            const tb = tbl.createTBody();
+            const inputs = {};
+            curTblObj.cols.forEach(c => {
+                const tr = tb.insertRow();
+                const td1 = tr.insertCell(); td1.textContent = c.name;
+                const td2 = tr.insertCell(); td2.textContent = c.len ? `${c.type}(${c.len})` : c.type;
+                const td3 = tr.insertCell();
+                const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'wamp-in';
+                inp.placeholder = c.ai ? '(Auto-incrément)' : (c.fk ? `Ex: ${c.fk}` : (c.type === 'DATE' ? '2026-12-10' : ''));
+                inputs[c.name] = { inp, col: c };
+                td3.appendChild(inp);
+            });
+            wrap.appendChild(tbl);
+            const insBtn = document.createElement('button'); insBtn.type = 'button'; insBtn.className = 'btn btn-ok'; insBtn.textContent = '➕ Exécuter INSERT INTO';
+            insBtn.onclick = () => {
+                const cNames = [], cVals = [];
+                for (const [name, { inp, col }] of Object.entries(inputs)) {
+                    const rawV = inp.value.trim();
+                    if (!rawV && col.ai) continue;
+                    cNames.push(name);
+                    if (!rawV) cVals.push('NULL');
+                    else if (['INT', 'FLOAT'].includes(col.type) && /^-?\d+(?:\.\d+)?$/.test(rawV)) cVals.push(rawV);
+                    else cVals.push(`'${rawV.replace(/'/g, "''")}'`);
+                }
+                executeWampSql(`INSERT INTO ${wampState.activeTbl} (${cNames.join(', ')}) VALUES (${cVals.join(', ')});`);
+                wampState.pmaTab = 'browse';
+                renderWampAll();
+            };
+            panel.append(wrap, insBtn);
+        }
+    }
+
+    function exportWampSqlDump() {
+        const dbObj = wampState.dbs[wampState.activeDb] || {};
+        const lines = [`-- Dump SQL généré par WampServer Virtuel`, `-- Base de données : \`${wampState.activeDb}\``, `CREATE DATABASE IF NOT EXISTS \`${wampState.activeDb}\`;`, `USE \`${wampState.activeDb}\`;`, ''];
+        for (const [tName, tDef] of Object.entries(dbObj)) {
+            const colLines = tDef.cols.map(c => `  \`${c.name}\` ${c.len ? `${c.type}(${c.len})` : c.type}${c.ai ? ' AUTO_INCREMENT' : ''}`);
+            const pks = tDef.cols.filter(c => c.pk).map(c => `\`${c.name}\``);
+            if (pks.length) colLines.push(`  PRIMARY KEY (${pks.join(', ')})`);
+            tDef.cols.filter(c => c.fk && c.fk.includes('.')).forEach(c => {
+                const [rt, rc] = c.fk.split('.');
+                colLines.push(`  FOREIGN KEY (\`${c.name}\`) REFERENCES \`${rt}\`(\`${rc}\`)`);
+            });
+            lines.push(`CREATE TABLE \`${tName}\` (\n${colLines.join(',\n')}\n);`);
+            tDef.rows.forEach(r => {
+                const cols = tDef.cols.map(c => `\`${c.name}\``).join(', ');
+                const vals = tDef.cols.map(c => r[c.name] == null ? 'NULL' : (typeof r[c.name] === 'number' ? String(r[c.name]) : `'${String(r[c.name]).replace(/'/g, "''")}'`)).join(', ');
+                lines.push(`INSERT INTO \`${tName}\` (${cols}) VALUES (${vals});`);
+            });
+            lines.push('');
+        }
+        const blob = new Blob([lines.join('\n')], { type: 'application/sql;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${wampState.activeDb}.sql`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showPmaFeedback('ok', '💾 Export .SQL téléchargé', `Fichier \`${wampState.activeDb}.sql\` généré avec structure et données.`);
+    }
+
+    function renderWampAll() {
+        renderWampTree();
+        renderPmaPanel();
+    }
+
+    /* =====================================================================
+       9. NAVIGATION, INITIALISATION & ÉCOUTEURS
+       ===================================================================== */
+    function switchTab(mode) {
+        const views = { sql: 'sqlView', ddl: 'ddlView', model: 'modelView', wamp: 'wampView', code: 'codeView', course: 'courseView' };
+        const filters = { sql: 'sqlFiltersBox', ddl: 'ddlFiltersBox', model: 'modelFiltersBox', wamp: 'wampFiltersBox', code: 'codeFiltersBox', course: 'courseFiltersBox' };
+        const tabs = { sql: ['tabSqlBtn', 'miniSqlBtn'], ddl: ['tabDdlBtn', 'miniDdlBtn'], model: ['tabModelBtn', 'miniModelBtn'], wamp: ['tabWampBtn', 'miniWampBtn'], code: ['miniCodeBtn'], course: ['tabCourseBtn', 'miniCourseBtn'] };
+        const sectionTitles = {
+            sql: 'Parcours & Filtres · SQL',
+            ddl: 'Parcours & Filtres · DDL / DML',
+            model: 'Parcours & Filtres · MCD → MLD',
+            wamp: 'Parcours & Filtres · WampServer',
+            course: 'Parcours & Filtres · Cours',
+            code: `Atelier Code · ${CODE_DOMAINS[activeCodeDomain]?.label || 'Programmation'}`
+        };
+        if ($('sidebarSectionTitle')) $('sidebarSectionTitle').textContent = sectionTitles[mode] || 'Parcours & Filtres';
+        for (const k of Object.keys(views)) {
+            const active = k === mode;
+            if ($(views[k])) $(views[k]).classList.toggle('hidden', !active);
+            if ($(filters[k])) $(filters[k]).classList.toggle('hidden', !active);
+            tabs[k].forEach(id => { if ($(id)) $(id).classList.toggle('active', active); });
+        }
+        if (mode !== 'code') {
+            document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(b => b.classList.remove('active'));
+        }
+        if (mode === 'wamp') renderWampAll();
+        startExamTimer();
+    }
+
+    function attachKwBar(barId, editorId, kws) {
+        const bar = $(barId);
+        if (!bar) return;
+        kws.forEach(k => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'kw'; b.textContent = k;
+            b.onclick = () => {
+                const ed = $(editorId);
+                if (!ed) return;
+                const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value;
+                const ins = `${s > 0 && !/[\s(]/.test(v[s - 1]) ? ' ' : ''}${k}${e === v.length || !/[\s);,]/.test(v[e]) ? ' ' : ''}`;
+                ed.value = v.slice(0, s) + ins + v.slice(e);
+                ed.setSelectionRange(s + ins.length, s + ins.length);
+                ed.focus();
+            };
+            bar.appendChild(b);
+        });
+    }
+
+    attachKwBar('kwBar', 'editor', ['SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN', 'IN', 'LIKE', 'IS NOT NULL', 'ORDER BY', 'ASC', 'DESC', 'LIMIT', 'COUNT', 'AVG', 'SUM', 'GROUP BY', 'HAVING', 'JOIN', 'ON', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM']);
+    attachKwBar('ddlKwBar', 'ddlEditor', ['CREATE TABLE', 'ALTER TABLE', 'ADD', 'MODIFY', 'CHANGE', 'DROP', 'PRIMARY KEY', 'FOREIGN KEY', 'REFERENCES', 'INT', 'VARCHAR(100)', 'CHAR(2)', 'DATE', 'FLOAT', 'NOT NULL', 'DEFAULT', 'UPDATE', 'SET', 'WHERE']);
+
+    if ($('scenarioSel')) {
+        SCENARIOS.forEach((s, i) => {
+            const opt = document.createElement('option');
+            opt.value = String(i);
+            opt.textContent = `${i + 1}. ${s.title}`;
+            $('scenarioSel').appendChild(opt);
+        });
+    }
+
+    if ($('datasetPackSel')) {
+        Object.entries(DATASET_PACKS).forEach(([k, pack]) => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = pack.label;
+            $('datasetPackSel').appendChild(opt);
+        });
+        on('datasetPackSel', 'change', (e) => applyDatasetPack(e.target.value, { syncWamp: true, reloadExercise: true }));
+    }
+
+    on('tabSqlBtn', 'click', () => switchTab('sql'));
+    on('miniSqlBtn', 'click', () => switchTab('sql'));
+    on('tabDdlBtn', 'click', () => switchTab('ddl'));
+    on('miniDdlBtn', 'click', () => switchTab('ddl'));
+    on('tabModelBtn', 'click', () => switchTab('model'));
+    on('miniModelBtn', 'click', () => switchTab('model'));
+    on('tabWampBtn', 'click', () => switchTab('wamp'));
+    on('miniWampBtn', 'click', () => switchTab('wamp'));
+    on('miniCodeBtn', 'click', () => openCodeDomain(activeCodeDomain));
+    on('tabCourseBtn', 'click', () => switchTab('course'));
+    on('miniCourseBtn', 'click', () => switchTab('course'));
+    on('sbToggleBtn', 'click', () => { uiPrefs.sidebarCollapsed = !uiPrefs.sidebarCollapsed; applyUiPrefs(); });
+
+    document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(btn => {
+        btn.onclick = () => openCodeDomain(btn.dataset.cdom);
+    });
+    on('codeDomQuickSel', 'change', (e) => openCodeDomain(e.target.value));
+    on('codeDiffSel', 'change', regenerateCodeExercise);
+    on('regenCodeBtn', 'click', regenerateCodeExercise);
+    on('valCodeBtn', 'click', validateCodeExercise);
+    on('solCodeBtn', 'click', () => showCodeFeedback('info', '📘 Solution de référence', curCodeEx.hint, curCodeEx.solution));
+    on('codeHintBtn', 'click', () => { renderRichText($('codeHintBox'), `Indice : ${curCodeEx.hint}`); $('codeHintBox')?.classList.toggle('hidden'); });
+    on('clearCodeBtn', 'click', () => { if ($('codeEditor')) { $('codeEditor').value = ''; $('codeEditor').focus(); } });
+    on('codeEditor', 'keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); validateCodeExercise(); } });
+    on('openDomainCourseBtn', 'click', () => { switchTab('course'); renderCourses(currentCourseLevel, activeCodeDomain); });
+
+    // Écouteurs WampServer / phpMyAdmin
+    on('createDbBtn', 'click', () => {
+        const name = sanitizeIdent($('newDbInput')?.value);
+        if (!name) return showPmaFeedback('ko', 'Nom requis', 'Saisis un nom valide pour créer une base de données.');
+        if ($('newDbInput')) $('newDbInput').value = '';
+        executeWampSql(`CREATE DATABASE ${name}`);
+    });
+    on('dropDbBtn', 'click', () => {
+        const old = wampState.activeDb;
+        if (old === 'cours_sql') return;
+        delete wampState.dbs[old];
+        wampState.activeDb = 'cours_sql';
+        wampState.activeTbl = Object.keys(wampState.dbs.cours_sql || {})[0] || 'Employer';
+        saveWampState();
+        syncCurrentWampToEngine();
+        renderWampAll();
+        showPmaFeedback('info', '🗑️ Base supprimée', `La base virtuelle \`${old}\` a été supprimée.`);
+    });
+    document.querySelectorAll('.pma-tab').forEach(b => {
+        b.onclick = () => { wampState.pmaTab = b.dataset.pmatab; $('pmaFeedback')?.classList.add('hidden'); renderPmaPanel(); };
+    });
+    on('wampRestartBtn', 'click', () => {
+        ['wampMainLed', 'sbWampLed'].forEach(id => { if ($(id)) $(id).className = 'wamp-led warn'; });
+        setTimeout(() => {
+            ['wampMainLed', 'sbWampLed'].forEach(id => { if ($(id)) $(id).className = 'wamp-led'; });
+            showPmaFeedback('ok', '🟢 Services WampServer redémarrés', 'Apache 2.4, MariaDB 10.11 et PHP 8.3 sont opérationnels.');
+        }, 300);
+    });
+    on('wampSyncSqlBtn', 'click', () => {
+        syncCurrentWampToEngine({ openSqlTab: true, announce: true });
+    });
+    on('restoreDbBtn', 'click', () => {
+        applyDatasetPack('cours', { syncWamp: false, reloadExercise: false });
+        $('restoreDbBtn')?.classList.add('hidden');
+        showFeedback('info', '↩️ Base du cours rétablie', 'Les tables `Employer`, `Achat`, `Agence` et `Utilisateur` ont été rechargées.');
+    });
+    on('wampDumpBtn', 'click', exportWampSqlDump);
+    on('sbExportSqlBtn', 'click', exportWampSqlDump);
+
+    // Écouteurs Atelier DDL/ALTER/UPDATE
+    on('ddlCatSel', 'change', () => loadDdlExercise(false));
+    on('regenDdlBtn', 'click', () => loadDdlExercise(true));
+    on('valDdlBtn', 'click', validateDdlExercise);
+    on('solDdlBtn', 'click', () => {
+        const ex = DDL_EXERCISES[ddlIdx], box = $('ddlFbBox');
+        if (!box) return;
+        box.replaceChildren(); box.className = 'fb info';
+        const s = document.createElement('strong'); s.style.color = 'var(--sky)'; s.textContent = '📘 Solution de référence';
+        const p = document.createElement('p'); p.style.marginTop = '5px'; renderRichText(p, ex.hint);
+        const pre = document.createElement('pre'); pre.className = 'sol-pre mono'; renderHighlightedSQL(pre, ex.solution);
+        box.append(s, p, pre); box.classList.remove('hidden');
+    });
+    on('ddlHintBtn', 'click', () => { renderRichText($('ddlHintBox'), `Indice : ${DDL_EXERCISES[ddlIdx].hint}`); $('ddlHintBox')?.classList.toggle('hidden'); });
+    on('clearDdlBtn', 'click', () => { if ($('ddlEditor')) { $('ddlEditor').value = ''; $('ddlEditor').focus(); } });
+    on('ddlEditor', 'keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); validateDdlExercise(); } });
+
+    // Écouteurs Cours & Scénarios
+    on('courseLvlSel', 'change', (e) => renderCourses(e.target.value, currentCourseDomain));
+    on('courseDomainSel', 'change', (e) => renderCourses(currentCourseLevel, e.target.value));
+    on('courseTopDomSel', 'change', (e) => renderCourses(currentCourseLevel, e.target.value));
+    document.querySelectorAll('.lvl-btn').forEach(b => { b.onclick = () => renderCourses(b.dataset.clvl, currentCourseDomain); });
+    on('scenarioSel', 'change', (e) => loadScenario(Number(e.target.value) || 0));
+    on('nextScenarioBtn', 'click', () => loadScenario(mState.idx + 1));
+
+    // Paramètres & Modale API
+    on('settingsBtn', 'click', () => $('settingsModal')?.classList.remove('hidden'));
+    on('closeSettingsBtn', 'click', () => $('settingsModal')?.classList.add('hidden'));
+    on('doneSettingsBtn', 'click', () => $('settingsModal')?.classList.add('hidden'));
+    on('settingsModal', 'click', e => { if (e.target.id === 'settingsModal') $('settingsModal')?.classList.add('hidden'); });
+    on('themeSel', 'change', (e) => applyTheme(e.target.value));
+    on('scaleRange', 'input', (e) => { uiPrefs.scale = Number(e.target.value); applyUiPrefs(); });
+    on('fontRange', 'input', (e) => { uiPrefs.font = Number(e.target.value); applyUiPrefs(); });
+    on('examChk', 'change', (e) => { uiPrefs.examMode = e.target.checked; applyUiPrefs(); startExamTimer(); });
+    on('resetUiBtn', 'click', () => {
+        applyTheme('nuit-ardoise');
+        uiPrefs.scale = 100;
+        uiPrefs.font = 15;
+        uiPrefs.boldText = false;
+        uiPrefs.fontColor = '';
+        uiPrefs.examMode = false;
+        applyUiPrefs();
+        startExamTimer();
+    });
+
+    on('resetBtn', 'click', () => { stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 }; saveStats(); });
+    on('regenBtn', 'click', regenerate);
+    on('diffSel', 'change', regenerate);
+    on('conceptSel', 'change', regenerate);
+    on('valBtn', 'click', validate);
+    on('solBtn', 'click', () => showFeedback('info', '📘 Solution attendue', cur.hint, cur.solution));
+    on('hintBtn', 'click', () => { renderRichText($('hintBox'), `Indice : ${cur.hint}`); $('hintBox')?.classList.toggle('hidden'); });
+    on('clearBtn', 'click', () => { if ($('editor')) { $('editor').value = ''; $('editor').focus(); } });
+    on('schemaBtn', 'click', () => { if ($('schemaBtn') && $('schemaBody')) $('schemaBtn').textContent = $('schemaBody').classList.toggle('hidden') ? 'Afficher' : 'Replier'; });
+    on('closeAlertBtn', 'click', () => $('alertBar')?.classList.add('hidden'));
+    on('editor', 'keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); validate(); } });
+
+    on('apiBtn', 'click', () => { $('apiModal')?.classList.remove('hidden'); checkAIHealth(); });
+    on('closeModalBtn', 'click', () => $('apiModal')?.classList.add('hidden'));
+    on('cancelKeyBtn', 'click', () => $('apiModal')?.classList.add('hidden'));
+    on('apiModal', 'click', e => { if (e.target.id === 'apiModal') $('apiModal')?.classList.add('hidden'); });
+    on('checkAIButton', 'click', checkAIHealth);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            $('settingsModal')?.classList.add('hidden');
+            $('apiModal')?.classList.add('hidden');
+        }
+    });
+
+    buildSchemaUI();
+    loadState();
+    initTypographySettingsControls();
+    loadWampState();
+    loadDdlExercise(false);
+    loadScenario(0);
+    renderCourses('Débutant', 'SQL');
+    regenerate();
+    checkAIHealth();
+})();

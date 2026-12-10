@@ -171,7 +171,7 @@
             <div id="alertBar" class="alert-bar hidden">
                 <div class="alert-box flex-bt">
                     <span id="alertTxt"></span>
-                    <button type="button" id="closeAlertBtn" style="background:none;border:none;color:inherit;font-weight:700;cursor:pointer;">✕</button>
+                    <button type="button" id="closeAlertBtn" aria-label="Fermer l'alerte" style="background:none;border:none;color:inherit;font-weight:700;cursor:pointer;">✕</button>
                 </div>
             </div>
 
@@ -454,11 +454,11 @@
     </div>
 
     <!-- Modale Paramètres -->
-    <div id="settingsModal" class="backdrop hidden">
+    <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal">
             <div class="flex-bt" style="margin-bottom:12px;">
-                <strong style="font-size:1rem;">⚙️ Paramètres de l'interface</strong>
-                <button type="button" id="closeSettingsBtn" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
+                <strong id="settingsModalTitle" style="font-size:1rem;">⚙️ Paramètres de l'interface</strong>
+                <button type="button" id="closeSettingsBtn" aria-label="Fermer les paramètres" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
             </div>
             <div class="set-row">
                 <div>
@@ -513,11 +513,11 @@
     </div>
 
     <!-- Modale état du service IA hybride -->
-    <div id="apiModal" class="backdrop hidden">
+    <div id="apiModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
         <div class="modal">
             <div class="flex-bt" style="margin-bottom:10px;">
-                <strong style="font-size:.98rem;">Service IA hybride IQ Lab</strong>
-                <button type="button" id="closeModalBtn" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
+                <strong id="apiModalTitle" style="font-size:.98rem;">Service IA hybride IQ Lab</strong>
+                <button type="button" id="closeModalBtn" aria-label="Fermer la fenêtre IA" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
             </div>
             <p style="font-size:.82rem;color:var(--tx2);margin-bottom:10px;">
                 Les clés API sont conservées uniquement dans les secrets Cloudflare. Elles ne sont jamais demandées ni stockées dans ton navigateur.
@@ -531,6 +531,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/app.js" defer></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>

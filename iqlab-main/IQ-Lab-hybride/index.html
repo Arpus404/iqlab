@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://iqlab.arpus.workers.dev; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';">
+    <title>IQ Lab — Révision SQL & Modélisation</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="top-row">
+            <div class="top-left">
+                <div class="logo">∞</div>
+                <strong class="brand-title">IQ Lab</strong>
+                <span id="modePill" class="pill hide-md">⚡ Mode Local (35 gabarits)</span>
+                <span id="timerPill" class="pill timer-pill hidden">⏱️ 01:30</span>
+            </div>
+            <div class="top-right">
+                <div class="chip xp-pill">Niv. <strong id="lvlDisp">1</strong> · <strong id="xpDisp">0 XP</strong></div>
+                <div class="chip hide-md">Score <strong id="scoreDisp">0 / 0</strong></div>
+                <div class="chip hide-md">Série <strong id="streakDisp">0 🔥</strong></div>
+                <button type="button" class="btn" id="apiBtn" title="État de l’IA">IA</button>
+                <button type="button" class="btn" id="settingsBtn" title="Paramètres d'affichage">⚙️ Paramètres</button>
+                <button type="button" class="btn" id="resetBtn" title="Réinitialiser la progression">↺</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-shell">
+        <aside id="leftSidebar" class="sidebar-left" aria-label="Navigation et filtres d'exercices">
+            <div class="sb-head">
+                <span id="sidebarSectionTitle" class="lbl sb-full" style="margin:0;color:var(--sky);">Parcours & Filtres · SQL</span>
+                <button type="button" id="sbToggleBtn" class="btn sb-toggle" title="Replier ou déplier le panneau" aria-expanded="true">«</button>
+            </div>
+
+            <div class="sb-sec sb-mini">
+                <button type="button" id="miniSqlBtn" class="btn mini-icon-btn active" title="Requêtes SQL">⚡</button>
+                <button type="button" id="miniDdlBtn" class="btn mini-icon-btn" title="Création & Modification (CREATE / ALTER / UPDATE)">🛠️</button>
+                <button type="button" id="miniModelBtn" class="btn mini-icon-btn" title="Modélisation MCD → MLD → SQL">📐</button>
+                <button type="button" id="miniWampBtn" class="btn mini-icon-btn" title="Serveur Wamp / phpMyAdmin">🖥️</button>
+                <button type="button" id="miniCodeBtn" class="btn mini-icon-btn" title="Atelier Code Multi-Domaines (C++, Python, Web, PHP, Flask)">💻</button>
+                <button type="button" id="miniCourseBtn" class="btn mini-icon-btn" title="Cours & Exemples (Débutant / Intermédiaire / Expert)">📚</button>
+            </div>
+
+            <div class="sb-sec sb-full">
+                <span class="lbl">Base de données & SQL</span>
+                <div class="nav-vert" role="tablist">
+                    <button type="button" class="domain-btn active" id="tabSqlBtn"><span>⚡ Requêtes SQL</span></button>
+                    <button type="button" class="domain-btn" id="tabDdlBtn"><span>🛠️ Création & Modif.</span></button>
+                    <button type="button" class="domain-btn" id="tabModelBtn"><span>📐 MCD → MLD → SQL</span></button>
+                    <button type="button" class="domain-btn" id="tabWampBtn"><span>🖥️ Serveur Wamp</span></button>
+                    <button type="button" class="domain-btn" id="tabCourseBtn"><span>📚 Cours & Exemples</span></button>
+                </div>
+            </div>
+
+            <div id="sqlFiltersBox" class="sb-sec sb-full">
+                <span class="lbl">Filtres SQL</span>
+                <div>
+                    <label class="lbl" for="diffSel" style="font-size:.65rem;">Difficulté</label>
+                    <select id="diffSel">
+                        <option value="Toutes">Toutes</option>
+                        <option value="Débutant">Débutant</option>
+                        <option value="Intermédiaire">Intermédiaire</option>
+                        <option value="Expert">Expert</option>
+                    </select>
+                </div>
+                <div style="margin-top:4px;">
+                    <label class="lbl" for="conceptSel" style="font-size:.65rem;">Notion SQL</label>
+                    <select id="conceptSel">
+                        <option value="Toutes">Toutes</option>
+                        <option value="SELECT">SELECT</option>
+                        <option value="WHERE">WHERE</option>
+                        <option value="ORDER BY">ORDER BY</option>
+                        <option value="Agrégation">Agrégation</option>
+                        <option value="JOIN">JOIN</option>
+                        <option value="GROUP BY">GROUP BY</option>
+                        <option value="DML">INSERT / UPDATE / DELETE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="ddlFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Filtre DDL / DML</span>
+                <select id="ddlCatSel" aria-label="Filtrer par opération">
+                    <option value="Toutes">Toutes les opérations</option>
+                    <option value="CREATE">CREATE TABLE (PK / FK)</option>
+                    <option value="ALTER">ALTER TABLE (ADD / MODIFY / DROP)</option>
+                    <option value="UPDATE">UPDATE (SET / WHERE)</option>
+                </select>
+            </div>
+
+            <div id="modelFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Scénario BDD</span>
+                <select id="scenarioSel" aria-label="Choisir un scénario"></select>
+                <button type="button" id="nextScenarioBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">🎲 Scénario suivant</button>
+            </div>
+
+            <div id="courseFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Filtres du Cours</span>
+                <div>
+                    <label class="lbl" for="courseDomainSel" style="font-size:.65rem;">Domaine étudié</label>
+                    <select id="courseDomainSel" aria-label="Choisir le domaine du cours">
+                        <option value="SQL">⚡ SQL & Modélisation</option>
+                        <option value="CPP">⚙️ C++ POO</option>
+                        <option value="MICROPYTHON">🔌 MicroPython (ESP32)</option>
+                        <option value="PYTHON">🐍 Python</option>
+                        <option value="WEB">🌐 HTML / CSS / JS</option>
+                        <option value="PHPAJAX">🐘 PHP / AJAX</option>
+                        <option value="FLASK">🌶️ Flask / Jinja2</option>
+                    </select>
+                </div>
+                <div style="margin-top:4px;">
+                    <label class="lbl" for="courseLvlSel" style="font-size:.65rem;">Niveau de cours</label>
+                    <select id="courseLvlSel" aria-label="Choisir le seuil du cours">
+                        <option value="Débutant">🟢 Seuil 1 : Débutant</option>
+                        <option value="Intermédiaire">🟡 Seuil 2 : Intermédiaire</option>
+                        <option value="Expert">🔴 Seuil 3 : Expert</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="codeFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Filtres Code</span>
+                <div>
+                    <label class="lbl" for="codeDiffSel" style="font-size:.65rem;">Palier de difficulté</label>
+                    <select id="codeDiffSel">
+                        <option value="Toutes">Tous les paliers</option>
+                        <option value="Débutant">🟢 Débutant</option>
+                        <option value="Intermédiaire">🟡 Intermédiaire</option>
+                        <option value="Expert">🔴 Expert</option>
+                    </select>
+                </div>
+                <div style="margin-top:4px;">
+                    <label class="lbl" for="codeDomQuickSel" style="font-size:.65rem;">Langage / Atelier</label>
+                    <select id="codeDomQuickSel" aria-label="Changer de domaine de programmation">
+                        <option value="CPP">⚙️ C++ POO</option>
+                        <option value="MICROPYTHON">🔌 MicroPython</option>
+                        <option value="PYTHON">🐍 Python</option>
+                        <option value="WEB">🌐 HTML / CSS / JS</option>
+                        <option value="PHPAJAX">🐘 PHP / AJAX</option>
+                        <option value="FLASK">🌶️ Flask / Jinja2</option>
+                    </select>
+                </div>
+                <button type="button" id="openDomainCourseBtn" class="btn" style="width:100%;justify-content:center;margin-top:4px;">📚 Voir le cours associé</button>
+            </div>
+
+            <div id="wampFiltersBox" class="sb-sec sb-full hidden">
+                <span class="lbl">Instance WampServer</span>
+                <div class="chip" style="display:flex;align-items:center;gap:7px;">
+                    <span class="wamp-led" id="sbWampLed"></span>
+                    <span id="sbWampDbLbl" class="mono">cours_sql</span>
+                </div>
+                <button type="button" id="sbExportSqlBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">💾 Exporter dump .sql</button>
+            </div>
+
+            <div class="sb-sec sb-full" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--bd);">
+                <span class="lbl">Domaines Programmation</span>
+                <div class="nav-vert" id="codeDomainsNav">
+                    <button type="button" class="domain-btn" data-cdom="CPP"><span>⚙️ C++ POO</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="MICROPYTHON"><span>🔌 MicroPython</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="PYTHON"><span>🐍 Python</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="WEB"><span>🌐 HTML / CSS / JS</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="PHPAJAX"><span>🐘 PHP / AJAX</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="FLASK"><span>🌶️ Flask / Jinja2</span><span class="soon-tag">Actif</span></button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-area">
+            <div id="alertBar" class="alert-bar hidden">
+                <div class="alert-box flex-bt">
+                    <span id="alertTxt"></span>
+                    <button type="button" id="closeAlertBtn" style="background:none;border:none;color:inherit;font-weight:700;cursor:pointer;">✕</button>
+                </div>
+            </div>
+
+            <!-- VUE 1 : REQUÊTES SQL -->
+            <main id="sqlView" class="grid">
+                <div class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <div class="row">
+                                <span id="bConcept" class="pill">SELECT</span>
+                                <span id="bDiff" class="pill ai">Débutant</span>
+                                <span id="bEngine" class="pill" style="color:var(--tx2);">Local</span>
+                            </div>
+                            <button type="button" id="regenBtn" class="btn btn-primary">
+                                <span id="regenIcon">🔄</span>
+                                <span id="regenLbl">Régénérer une question</span>
+                            </button>
+                        </div>
+                        <div id="promptBox" class="prompt"></div>
+                        <div class="flex-bt">
+                            <button type="button" id="hintBtn" class="btn btn-warn">💡 Indice</button>
+                            <span id="statusLbl" style="font-size:.78rem;color:var(--tx2);font-weight:600;">À résoudre</span>
+                        </div>
+                        <div id="hintBox" class="hint hidden"></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:8px;">
+                            <span class="lbl" style="margin:0;">Insertion rapide</span>
+                            <button type="button" id="clearBtn" style="background:none;border:none;color:var(--tx2);font-size:.76rem;cursor:pointer;text-decoration:underline;">Vider</button>
+                        </div>
+                        <div id="kwBar" class="kw-bar"></div>
+                        <textarea id="editor" maxlength="600" spellcheck="false" autocomplete="off" placeholder="Écrivez votre requête SQL ici... (ex: SELECT * FROM Employer;)"></textarea>
+                        <div class="row" style="margin-top:11px;">
+                            <button type="button" id="valBtn" class="btn btn-ok">Valider (Ctrl+Entrée)</button>
+                            <button type="button" id="solBtn" class="btn">Afficher la solution</button>
+                        </div>
+                    </section>
+
+                    <section id="fbBox" class="hidden"></section>
+                </div>
+
+                <aside class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <strong style="font-size:.95rem;">🗄️ Schéma de la base</strong>
+                            <div class="row">
+                                <button type="button" id="restoreDbBtn" class="btn hidden" style="padding:4px 9px;font-size:.75rem;">↩️ Base cours</button>
+                                <button type="button" id="schemaBtn" class="btn" style="padding:4px 9px;font-size:.75rem;">Replier</button>
+                            </div>
+                        </div>
+                        <div id="schemaBody"></div>
+                    </section>
+                </aside>
+            </main>
+
+            <!-- VUE 2 : CRÉATION & MODIFICATION DE TABLES (CREATE, PK, FK, ALTER, UPDATE) -->
+            <main id="ddlView" class="grid hidden">
+                <div class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <div class="row">
+                                <span id="ddlCatPill" class="pill">CREATE TABLE</span>
+                                <span id="ddlDiffPill" class="pill ai">Intermédiaire</span>
+                            </div>
+                            <button type="button" id="regenDdlBtn" class="btn btn-primary">🔄 Nouvel exercice DDL/DML</button>
+                        </div>
+                        <div id="ddlPrompt" class="prompt"></div>
+                        <div class="flex-bt">
+                            <button type="button" id="ddlHintBtn" class="btn btn-warn">💡 Indice structurel</button>
+                            <span id="ddlStatusLbl" style="font-size:.78rem;color:var(--tx2);font-weight:600;">À exécuter</span>
+                        </div>
+                        <div id="ddlHintBox" class="hint hidden"></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:8px;">
+                            <span class="lbl" style="margin:0;">Mots-clés DDL / DML</span>
+                            <button type="button" id="clearDdlBtn" style="background:none;border:none;color:var(--tx2);font-size:.76rem;cursor:pointer;text-decoration:underline;">Vider</button>
+                        </div>
+                        <div id="ddlKwBar" class="kw-bar"></div>
+                        <textarea id="ddlEditor" maxlength="750" spellcheck="false" autocomplete="off" placeholder="Ex: CREATE TABLE ... ou ALTER TABLE ... ou UPDATE ..."></textarea>
+                        <div class="row" style="margin-top:11px;">
+                            <button type="button" id="valDdlBtn" class="btn btn-ok">Exécuter & Valider (Ctrl+Entrée)</button>
+                            <button type="button" id="solDdlBtn" class="btn">Afficher la solution</button>
+                        </div>
+                    </section>
+
+                    <section id="ddlFbBox" class="hidden"></section>
+                </div>
+
+                <aside class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--bd);">
+                            <strong style="font-size:.95rem;">🧱 Structure de la table cible (Temps réel)</strong>
+                            <span id="ddlStateTag" class="pill">Avant modification</span>
+                        </div>
+                        <p id="ddlTableDesc" style="font-size:.8rem;color:var(--tx2);margin-bottom:9px;"></p>
+                        <div id="ddlLiveTableWrap" class="tbl-wrap"></div>
+                        <div id="ddlSampleWrap" class="tbl-wrap hidden" style="margin-top:10px;"></div>
+                    </section>
+                </aside>
+            </main>
+
+            <!-- VUE 3 : MODÉLISATION MCD -> MLD -> SQL (DDL) -->
+            <main id="modelView" class="grid hidden">
+                <div class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <div class="row">
+                                <span class="pill">Conception BDD</span>
+                                <span id="mThemeTag" class="pill ai">Bibliothèque</span>
+                            </div>
+                            <span style="font-size:.76rem;color:var(--tx2);">Choisis un scénario à gauche</span>
+                        </div>
+                        <div id="mBrief" class="prompt"></div>
+                        <div class="stepper">
+                            <div id="st1" class="step-pill active">1. MCD & Cardinalités</div>
+                            <div id="st2" class="step-pill">2. MLD Relationnel</div>
+                            <div id="st3" class="step-pill">3. SQL CREATE TABLE</div>
+                        </div>
+                        <div id="mStepContainer"></div>
+                    </section>
+                    <section id="mFbBox" class="hidden"></section>
+                </div>
+
+                <aside class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--bd);">
+                            <strong style="font-size:.95rem;">📐 Diagramme MCD (Entités / Associations)</strong>
+                            <span class="pill" style="font-size:.7rem;">SVG Natif</span>
+                        </div>
+                        <div id="mcdSvgBox" class="mcd-box"></div>
+                        <p style="font-size:.75rem;color:var(--tx2);margin-top:8px;">
+                            Les attributs soulignés sont les clés primaires. Les cardinalités <code class="code-pill">(1,1)</code> ou <code class="code-pill">(0,N)</code> dictent le placement des clés étrangères (<code class="code-pill">#FK</code>).
+                        </p>
+                    </section>
+
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:8px;">
+                            <strong style="font-size:.92rem;">🏆 Progression & Badges</strong>
+                            <span id="badgeCount" class="pill">0 / 4</span>
+                        </div>
+                        <div id="badgeList" class="badge-list"></div>
+                    </section>
+                </aside>
+            </main>
+
+            <!-- VUE 4 : COURS & EXEMPLES CONCRETS PAR SEUIL (DÉBUTANT / INTERMÉDIAIRE / EXPERT) -->
+            <main id="courseView" class="hidden">
+                <section class="card" style="margin-bottom:16px;">
+                    <div class="flex-bt">
+                        <div>
+                            <strong style="font-size:1.05rem;">📚 Parcours de Cours Multi-Domaines</strong>
+                            <p style="font-size:.82rem;color:var(--tx2);margin-top:3px;">Choisis une matière et un seuil de progression pour étudier les notions clés avec des exemples concrets prêts à tester dans l'éditeur.</p>
+                        </div>
+                        <div class="row">
+                            <select id="courseTopDomSel" style="width:auto;min-width:185px;" aria-label="Domaine du cours">
+                                <option value="SQL">⚡ SQL & Modélisation</option>
+                                <option value="CPP">⚙️ C++ POO</option>
+                                <option value="MICROPYTHON">🔌 MicroPython (ESP32)</option>
+                                <option value="PYTHON">🐍 Python</option>
+                                <option value="WEB">🌐 HTML / CSS / JS</option>
+                                <option value="PHPAJAX">🐘 PHP / AJAX</option>
+                                <option value="FLASK">🌶️ Flask / Jinja2</option>
+                            </select>
+                            <div class="level-bar" style="margin:0;">
+                                <button type="button" class="lvl-btn active" data-clvl="Débutant">🟢 Débutant</button>
+                                <button type="button" class="lvl-btn" data-clvl="Intermédiaire">🟡 Intermédiaire</button>
+                                <button type="button" class="lvl-btn" data-clvl="Expert">🔴 Expert</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <div id="courseCardsBox" class="course-grid"></div>
+            </main>
+
+            <!-- VUE 5 : ATELIER DE CODE MULTI-DOMAINES -->
+            <main id="codeView" class="grid hidden">
+                <div class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <div class="row">
+                                <span id="cDomPill" class="pill">⚙️ C++ POO</span>
+                                <span id="cDiffPill" class="pill ai">Débutant</span>
+                                <span id="cEnginePill" class="pill" style="color:var(--tx2);">Local</span>
+                            </div>
+                            <button type="button" id="regenCodeBtn" class="btn btn-primary">
+                                <span id="regenCodeIcon">🔄</span>
+                                <span>Régénérer un exercice</span>
+                            </button>
+                        </div>
+                        <div id="codePromptBox" class="prompt"></div>
+                        <div class="flex-bt">
+                            <button type="button" id="codeHintBtn" class="btn btn-warn">💡 Indice</button>
+                            <span id="codeStatusLbl" style="font-size:.78rem;color:var(--tx2);font-weight:600;">À résoudre</span>
+                        </div>
+                        <div id="codeHintBox" class="hint hidden"></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:8px;">
+                            <span class="lbl" style="margin:0;">Insertion rapide</span>
+                            <button type="button" id="clearCodeBtn" style="background:none;border:none;color:var(--tx2);font-size:.76rem;cursor:pointer;text-decoration:underline;">Vider</button>
+                        </div>
+                        <div id="codeKwBar" class="kw-bar"></div>
+                        <textarea id="codeEditor" maxlength="1400" spellcheck="false" autocomplete="off" style="min-height:150px;" placeholder="Écrivez votre code ici..."></textarea>
+                        <div class="row" style="margin-top:11px;">
+                            <button type="button" id="valCodeBtn" class="btn btn-ok">Valider le code (Ctrl+Entrée)</button>
+                            <button type="button" id="solCodeBtn" class="btn">Afficher la solution</button>
+                        </div>
+                    </section>
+
+                    <section id="codeFbBox" class="hidden"></section>
+                </div>
+
+                <aside class="col">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid var(--bd);">
+                            <strong id="codeRefTitle" style="font-size:.95rem;">📘 Mémo syntaxique & Contexte</strong>
+                            <span id="codeRefTag" class="pill">Référence</span>
+                        </div>
+                        <div id="codeRefBody"></div>
+                    </section>
+                </aside>
+            </main>
+
+            <!-- VUE 6 : SERVEUR LOCAL WAMP / PHPMYADMIN VIRTUEL -->
+            <main id="wampView" class="hidden">
+                <div class="wamp-bar">
+                    <div class="row">
+                        <span class="wamp-led" id="wampMainLed"></span>
+                        <strong style="font-size:.94rem;">WampServer 3.3.5 — <span class="mono" style="color:var(--sky);">localhost:3306</span></strong>
+                        <span class="pill ai">Apache 2.4 · MariaDB 10.11 · PHP 8.3</span>
+                    </div>
+                    <div class="row">
+                        <button type="button" id="wampRestartBtn" class="btn">🔄 Redémarrer services</button>
+                        <button type="button" id="wampSyncSqlBtn" class="btn" title="Utiliser cette BDD dans l'éditeur Requêtes SQL">🔗 Tester dans Requêtes SQL</button>
+                        <button type="button" id="wampDumpBtn" class="btn btn-primary">💾 Export .SQL</button>
+                    </div>
+                </div>
+
+                <div class="pma-shell">
+                    <section class="card">
+                        <div class="flex-bt" style="padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--bd);">
+                            <strong style="font-size:.88rem;">🗄️ Bases de données</strong>
+                            <span id="wampDbCount" class="pill">1</span>
+                        </div>
+                        <div class="row" style="margin-bottom:10px;flex-wrap:nowrap;">
+                            <input type="text" id="newDbInput" class="wamp-in" maxlength="32" placeholder="nouvelle_bdd">
+                            <button type="button" id="createDbBtn" class="btn btn-ok" style="flex-shrink:0;">+ Créer</button>
+                        </div>
+                        <div id="pmaTree"></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="flex-bt" style="margin-bottom:10px;">
+                            <div class="row">
+                                <span class="pill">Serveur: localhost</span>
+                                <span id="pmaActiveDbPill" class="pill ai">BDD: cours_sql</span>
+                                <span id="pmaActiveTblPill" class="pill hidden">Table: —</span>
+                            </div>
+                            <button type="button" id="dropDbBtn" class="btn btn-warn" title="Supprimer la base sélectionnée">🗑️ Supprimer BDD</button>
+                        </div>
+
+                        <div class="pma-tabs" role="tablist">
+                            <button type="button" class="pma-tab active" data-pmatab="overview">📋 Tables & Nouvelle table</button>
+                            <button type="button" class="pma-tab" data-pmatab="browse">🔍 Parcourir</button>
+                            <button type="button" class="pma-tab" data-pmatab="structure">🧱 Structure (PK / FK)</button>
+                            <button type="button" class="pma-tab" data-pmatab="insert">➕ Insérer</button>
+                            <button type="button" class="pma-tab" data-pmatab="sql">⚡ Console SQL</button>
+                        </div>
+
+                        <div id="pmaPanel"></div>
+                        <div id="pmaFeedback" class="hidden" style="margin-top:12px;"></div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modale Paramètres -->
+    <div id="settingsModal" class="backdrop hidden">
+        <div class="modal">
+            <div class="flex-bt" style="margin-bottom:12px;">
+                <strong style="font-size:1rem;">⚙️ Paramètres de l'interface</strong>
+                <button type="button" id="closeSettingsBtn" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
+            </div>
+            <div class="set-row">
+                <div>
+                    <strong style="font-size:.85rem;">Thème de couleurs</strong>
+                    <div style="font-size:.75rem;color:var(--tx2);">10 palettes optimisées pour la lecture</div>
+                </div>
+                <select id="themeSel" style="width:175px;" aria-label="Choisir un thème">
+                    <option value="nuit-ardoise">🌑 Nuit Ardoise</option>
+                    <option value="clair-papier">☀️ Clair Papier</option>
+                    <option value="foret-emeraude">🌲 Forêt Émeraude</option>
+                    <option value="dracula-violet">🔮 Dracula Violet</option>
+                    <option value="nord-polaire">❄️ Nord Polaire</option>
+                    <option value="terminal-matrix">💚 Terminal Matrix</option>
+                    <option value="ambre-solaire">🌅 Ambre Solaire</option>
+                    <option value="ocean-abysses">🌊 Océan Abysses</option>
+                    <option value="cerise-nocturne">🌸 Cerise Nocturne</option>
+                    <option value="sepia-doux">📜 Sépia Doux</option>
+                </select>
+            </div>
+            <div class="set-row">
+                <div>
+                    <strong style="font-size:.85rem;">Échelle de l'interface</strong>
+                    <div style="font-size:.75rem;color:var(--tx2);">Zoom global (85 % à 120 %)</div>
+                </div>
+                <div class="range-wrap">
+                    <input type="range" id="scaleRange" min="85" max="120" step="5" value="100">
+                    <span id="scaleVal" class="mono" style="font-size:.8rem;min-width:42px;">100%</span>
+                </div>
+            </div>
+            <div class="set-row">
+                <div>
+                    <strong style="font-size:.85rem;">Taille de la police</strong>
+                    <div style="font-size:.75rem;color:var(--tx2);">Texte et éditeur SQL (13 px à 18 px)</div>
+                </div>
+                <div class="range-wrap">
+                    <input type="range" id="fontRange" min="13" max="18" step="1" value="15">
+                    <span id="fontVal" class="mono" style="font-size:.8rem;min-width:42px;">15px</span>
+                </div>
+            </div>
+            <div class="set-row">
+                <div>
+                    <strong style="font-size:.85rem;">⏱️ Mode Examen (Chrono 90s)</strong>
+                    <div style="font-size:.75rem;color:var(--tx2);">Compte à rebours par question SQL (+10 XP bonus)</div>
+                </div>
+                <input type="checkbox" id="examChk" class="switch-chk">
+            </div>
+            <div class="flex-bt" style="margin-top:14px;">
+                <button type="button" id="resetUiBtn" class="btn">Valeurs par défaut</button>
+                <button type="button" id="doneSettingsBtn" class="btn btn-primary">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale état du service IA hybride -->
+    <div id="apiModal" class="backdrop hidden">
+        <div class="modal">
+            <div class="flex-bt" style="margin-bottom:10px;">
+                <strong style="font-size:.98rem;">Service IA hybride IQ Lab</strong>
+                <button type="button" id="closeModalBtn" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
+            </div>
+            <p style="font-size:.82rem;color:var(--tx2);margin-bottom:10px;">
+                Les clés API sont conservées uniquement dans les secrets Cloudflare. Elles ne sont jamais demandées ni stockées dans ton navigateur.
+            </p>
+            <div id="apiStatus" role="status" aria-live="polite" style="font-size:.85rem;margin:12px 0;">État non vérifié.</div>
+            <p style="font-size:.78rem;color:var(--tx2);margin-bottom:10px;">Ordre de génération : Gemini, puis Cloudflare Workers AI, puis les exercices locaux intégrés. La correction SQL reste effectuée par le moteur pédagogique local.</p>
+            <div class="flex-bt" style="margin-top:14px;">
+                <button type="button" id="checkAIButton" class="btn btn-primary">Tester la connexion</button>
+                <button type="button" id="cancelKeyBtn" class="btn">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app.js" defer></script>
+</body>
+</html>

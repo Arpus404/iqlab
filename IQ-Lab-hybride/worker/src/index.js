@@ -120,7 +120,6 @@ const SQL_CLAUSE_KEYWORDS = new Set([
   "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
 ]);
 
-// Regex précompilées pour éviter leur reconstruction à chaque requête
 const RX_DML_START = /^\s*(INSERT|UPDATE|DELETE)\b/;
 const RX_GROUP_BY = /\b(GROUP\s+BY|HAVING)\b/;
 const RX_JOIN = /\bJOIN\b/;
@@ -151,7 +150,6 @@ const RX_QUALIFIED_COL = /\b([a-zA-Z_][a-zA-Z0-9_]*)\.([a-zA-Z_][a-zA-Z0-9_]*)\b
 const RX_STRIP_QUALIFIED = /\b[a-zA-Z_][a-zA-Z0-9_]*\.[a-zA-Z_][a-zA-Z0-9_]*\b/g;
 const RX_IDENT = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
 
-// Cache léger des origines autorisées par chaîne de configuration
 const originsCache = new Map();
 function getAllowedOriginSet(env) {
   const raw = typeof env?.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS : "";
@@ -517,8 +515,8 @@ async function handleGenerate(request, env) {
 
   const contentLengthHeader = request.headers.get("Content-Length");
   if (contentLengthHeader) {
-    const declaredSize = Number(contentLengthHeader);
-    if (Number.isFinite(declaredSize) && declaredSize > MAX_BODY_BYTES) {
+    const declaredSize = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isSafeInteger(declaredSize) && declaredSize > MAX_BODY_BYTES) {
       return jsonResponse({ error: "Requête trop volumineuse." }, 413);
     }
   }

@@ -15,25 +15,231 @@ import {
     const $ = (id) => document.getElementById(id);
 
     /* =====================================================================
-1. DONNÉES DE RÉFÉRENCE, CONSTANTES & ÉTAT GLOBAL
+1. DONNÉES DE RÉFÉRENCE, JEUX DE TABLES FICTIFS & ÉTAT GLOBAL
        ===================================================================== */
     const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
     try { sessionStorage.removeItem('sql_rev_gemini_key'); } catch (_) {}
     let aiHealth = { checked: false, gemini: false, cloudflare: false };
     const ST_STATS = 'sql_rev_stats_v2';
     const ST_UI = 'sql_rev_ui_v2';
+    const WAMP_STORAGE = 'sql_rev_wamp_dbs_v3';
     const VALID_THEMES = ['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'];
 
     const HIGHLIGHT_TOKEN_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
 
-    const SCHEMA_META = [
+    const DEFAULT_SCHEMA_META = [
         { name: 'Employer', cls: 'c-cap', pk: 'PK: Id', fk: 'FK: Ref', sig: 'Id (INT), Nom (VARCHAR), Prenom (VARCHAR), Age (INT), Salaire (FLOAT), Ville (VARCHAR), Code_postal (VARCHAR), Ref (VARCHAR)' },
         { name: 'Achat', cls: 'c-mes', pk: 'PK: id', fk: '', sig: 'id (INT), client (VARCHAR), tarif (FLOAT), date (DATE)' },
         { name: 'Agence', cls: 'c-mnd', pk: 'PK: Ref', fk: '', sig: 'Ref (VARCHAR), Localite (VARCHAR), Region (VARCHAR)' },
         { name: 'Utilisateur', cls: 'c-cap', pk: 'PK: Id', fk: '', sig: 'Id (INT), Nom (VARCHAR), Prenom (VARCHAR), Email (VARCHAR), Age (INT), Pays (VARCHAR), Ville (VARCHAR), Code_postal (VARCHAR)' }
     ];
 
+    const DATASET_PACKS = {
+        cours: {
+            label: '📚 Cours SQL (Employer, Achat, Agence, Utilisateur)',
+            dbName: 'cours_sql',
+            schemaMeta: DEFAULT_SCHEMA_META,
+            getRows: () => cloneDefaultDbRows(),
+            getWampDb: () => ({
+                Employer: {
+                    cols: [
+                        { name: 'Id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                        { name: 'Nom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Prenom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Age', type: 'INT', len: '', pk: false, ai: false, fk: '' },
+                        { name: 'Salaire', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' },
+                        { name: 'Ville', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Code_postal', type: 'VARCHAR', len: '10', pk: false, ai: false, fk: '' },
+                        { name: 'Ref', type: 'VARCHAR', len: '20', pk: false, ai: false, fk: 'Agence.Ref' }
+                    ],
+                    rows: cloneDefaultDbRows().employer
+                },
+                Achat: {
+                    cols: [
+                        { name: 'id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                        { name: 'client', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
+                        { name: 'tarif', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' },
+                        { name: 'date', type: 'DATE', len: '', pk: false, ai: false, fk: '' }
+                    ],
+                    rows: cloneDefaultDbRows().achat
+                },
+                Agence: {
+                    cols: [
+                        { name: 'Ref', type: 'VARCHAR', len: '20', pk: true, ai: false, fk: '' },
+                        { name: 'Localite', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
+                        { name: 'Region', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' }
+                    ],
+                    rows: cloneDefaultDbRows().agence
+                },
+                Utilisateur: {
+                    cols: [
+                        { name: 'Id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                        { name: 'Nom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Prenom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Email', type: 'VARCHAR', len: '255', pk: false, ai: false, fk: '' },
+                        { name: 'Age', type: 'INT', len: '', pk: false, ai: false, fk: '' },
+                        { name: 'Pays', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' },
+                        { name: 'Ville', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                        { name: 'Code_postal', type: 'VARCHAR', len: '10', pk: false, ai: false, fk: '' }
+                    ],
+                    rows: cloneDefaultDbRows().utilisateur
+                }
+            })
+        },
+        universite: {
+            label: '🎓 Université Fictive (Etudiant, Cours, Inscription)',
+            dbName: 'universite_lab',
+            schemaMeta: [
+                { name: 'Etudiant', cls: 'c-cap', pk: 'PK: id_etudiant', fk: '', sig: 'id_etudiant (INT), nom (VARCHAR), filiere (VARCHAR), promo (INT)' },
+                { name: 'Cours', cls: 'c-mnd', pk: 'PK: code_cours', fk: '', sig: 'code_cours (VARCHAR), intitule (VARCHAR), credits (INT), semestre (VARCHAR)' },
+                { name: 'Inscription', cls: 'c-mes', pk: 'PK: id_insc', fk: 'FK: id_etudiant, code_cours', sig: 'id_insc (INT), id_etudiant (INT), code_cours (VARCHAR), note (FLOAT)' }
+            ],
+            getRows: () => ({
+                etudiant: [
+                    { id_etudiant: 1, nom: 'Durand', filiere: 'Informatique', promo: 2026 },
+                    { id_etudiant: 2, nom: 'Moreau', filiere: 'Informatique', promo: 2026 },
+                    { id_etudiant: 3, nom: 'Bernard', filiere: 'Réseaux', promo: 2025 },
+                    { id_etudiant: 4, nom: 'Petit', filiere: 'Data', promo: 2026 }
+                ],
+                cours: [
+                    { code_cours: 'SQL101', intitule: 'Bases de Données', credits: 6, semestre: 'S1' },
+                    { code_cours: 'NET202', intitule: 'Réseaux IP', credits: 5, semestre: 'S2' },
+                    { code_cours: 'PY303', intitule: 'Python & API', credits: 6, semestre: 'S2' }
+                ],
+                inscription: [
+                    { id_insc: 10, id_etudiant: 1, code_cours: 'SQL101', note: 16.5 },
+                    { id_insc: 11, id_etudiant: 1, code_cours: 'PY303', note: 15.0 },
+                    { id_insc: 12, id_etudiant: 2, code_cours: 'SQL101', note: 12.0 },
+                    { id_insc: 13, id_etudiant: 3, code_cours: 'NET202', note: 14.5 },
+                    { id_insc: 14, id_etudiant: 4, code_cours: 'PY303', note: 18.0 }
+                ]
+            }),
+            getWampDb: () => {
+                const r = DATASET_PACKS.universite.getRows();
+                return {
+                    Etudiant: {
+                        cols: [
+                            { name: 'id_etudiant', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                            { name: 'nom', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
+                            { name: 'filiere', type: 'VARCHAR', len: '60', pk: false, ai: false, fk: '' },
+                            { name: 'promo', type: 'INT', len: '', pk: false, ai: false, fk: '' }
+                        ],
+                        rows: r.etudiant
+                    },
+                    Cours: {
+                        cols: [
+                            { name: 'code_cours', type: 'VARCHAR', len: '15', pk: true, ai: false, fk: '' },
+                            { name: 'intitule', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                            { name: 'credits', type: 'INT', len: '', pk: false, ai: false, fk: '' },
+                            { name: 'semestre', type: 'VARCHAR', len: '10', pk: false, ai: false, fk: '' }
+                        ],
+                        rows: r.cours
+                    },
+                    Inscription: {
+                        cols: [
+                            { name: 'id_insc', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                            { name: 'id_etudiant', type: 'INT', len: '', pk: false, ai: false, fk: 'Etudiant.id_etudiant' },
+                            { name: 'code_cours', type: 'VARCHAR', len: '15', pk: false, ai: false, fk: 'Cours.code_cours' },
+                            { name: 'note', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' }
+                        ],
+                        rows: r.inscription
+                    }
+                };
+            }
+        },
+        logistique: {
+            label: '📦 Logistique Fictive (Entrepot, Colis, Livreur)',
+            dbName: 'logistique_lab',
+            schemaMeta: [
+                { name: 'Entrepot', cls: 'c-mnd', pk: 'PK: id_entrepot', fk: '', sig: 'id_entrepot (INT), ville (VARCHAR), capacite (INT)' },
+                { name: 'Livreur', cls: 'c-cap', pk: 'PK: id_livreur', fk: 'FK: id_entrepot', sig: 'id_livreur (INT), nom (VARCHAR), zone (VARCHAR), id_entrepot (INT)' },
+                { name: 'Colis', cls: 'c-mes', pk: 'PK: id_colis', fk: 'FK: id_livreur', sig: 'id_colis (INT), destinataire (VARCHAR), poids_kg (FLOAT), statut (VARCHAR), id_livreur (INT)' }
+            ],
+            getRows: () => ({
+                entrepot: [
+                    { id_entrepot: 1, ville: 'Lyon', capacite: 5000 },
+                    { id_entrepot: 2, ville: 'Valence', capacite: 2500 },
+                    { id_entrepot: 3, ville: 'Grenoble', capacite: 3200 }
+                ],
+                livreur: [
+                    { id_livreur: 101, nom: 'Lambert', zone: 'Drôme', id_entrepot: 2 },
+                    { id_livreur: 102, nom: 'Rousseau', zone: 'Rhône', id_entrepot: 1 },
+                    { id_livreur: 103, nom: 'Girard', zone: 'Isère', id_entrepot: 3 }
+                ],
+                colis: [
+                    { id_colis: 501, destinataire: 'Atelier Upie', poids_kg: 12.4, statut: 'EN_TRANSIT', id_livreur: 101 },
+                    { id_colis: 502, destinataire: 'Studio Nord', poids_kg: 3.2, statut: 'LIVRE', id_livreur: 102 },
+                    { id_colis: 503, destinataire: 'Labo Sud', poids_kg: 24.0, statut: 'EN_TRANSIT', id_livreur: 101 },
+                    { id_colis: 504, destinataire: 'Boutique Est', poids_kg: 7.5, statut: 'RETARD', id_livreur: 103 }
+                ]
+            }),
+            getWampDb: () => {
+                const r = DATASET_PACKS.logistique.getRows();
+                return {
+                    Entrepot: {
+                        cols: [
+                            { name: 'id_entrepot', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                            { name: 'ville', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
+                            { name: 'capacite', type: 'INT', len: '', pk: false, ai: false, fk: '' }
+                        ],
+                        rows: r.entrepot
+                    },
+                    Livreur: {
+                        cols: [
+                            { name: 'id_livreur', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                            { name: 'nom', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
+                            { name: 'zone', type: 'VARCHAR', len: '60', pk: false, ai: false, fk: '' },
+                            { name: 'id_entrepot', type: 'INT', len: '', pk: false, ai: false, fk: 'Entrepot.id_entrepot' }
+                        ],
+                        rows: r.livreur
+                    },
+                    Colis: {
+                        cols: [
+                            { name: 'id_colis', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+                            { name: 'destinataire', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
+                            { name: 'poids_kg', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' },
+                            { name: 'statut', type: 'VARCHAR', len: '30', pk: false, ai: false, fk: '' },
+                            { name: 'id_livreur', type: 'INT', len: '', pk: false, ai: false, fk: 'Livreur.id_livreur' }
+                        ],
+                        rows: r.colis
+                    }
+                };
+            }
+        }
+    };
+
+    let activePackKey = 'cours';
+    let SCHEMA_META = DEFAULT_SCHEMA_META.map(m => ({ ...m }));
     const DB_ROWS = cloneDefaultDbRows();
+
+    function replaceDbRowsWith(nextRows) {
+        Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
+        Object.assign(DB_ROWS, nextRows);
+    }
+
+    function applyDatasetPack(packKey, { syncWamp = true, reloadExercise = true } = {}) {
+        const key = DATASET_PACKS[packKey] ? packKey : 'cours';
+        activePackKey = key;
+        const pack = DATASET_PACKS[key];
+        SCHEMA_META = pack.schemaMeta.map(m => ({ ...m }));
+        replaceDbRowsWith(pack.getRows());
+
+        if ($('datasetPackSel')) $('datasetPackSel').value = key;
+
+        if (syncWamp) {
+            wampState.dbs[pack.dbName] = pack.getWampDb();
+            wampState.activeDb = pack.dbName;
+            const tbls = Object.keys(wampState.dbs[pack.dbName]);
+            wampState.activeTbl = tbls[0] || '';
+            saveWampState();
+            if (!$('wampView')?.classList.contains('hidden')) renderWampAll();
+        }
+
+        buildSchemaUI();
+        if (reloadExercise && !$('sqlView')?.classList.contains('hidden')) {
+            regenerate();
+        }
+    }
 
     let stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 };
     let uiPrefs = { theme: 'nuit-ardoise', scale: 100, font: 15, examMode: false, sidebarCollapsed: false };
@@ -870,7 +1076,7 @@ import {
     }
 
     /* =====================================================================
-4. PERSISTANCE, THÈMES, SCHÉMA & MOTEUR SQL
+4. PERSISTANCE, THÈMES, SCHÉMA & TEMPLATES SQL MULTI-TABLES
        ===================================================================== */
     function saveStats() {
         try { localStorage.setItem(ST_STATS, JSON.stringify(stats)); } catch (_) {}
@@ -983,7 +1189,8 @@ import {
 
     const VILLES = ['Nice', 'Lille', 'Cergy', 'Marseille'];
     const CLIENTS = ['Pierre', 'Simon', 'Marie'];
-    const LOCAL_TEMPLATES = [
+
+    const COURS_TEMPLATES = [
         () => { const t = pick(['Employer', 'Achat', 'Agence', 'Utilisateur']); return { concept: 'SELECT', diff: 'Débutant', prompt: `Affiche toutes les colonnes et toutes les lignes de la table \`${t}\`.`, hint: `Utilise \`SELECT * FROM ${t};\`.`, solution: `SELECT * FROM ${t};` }; },
         () => ({ concept: 'SELECT', diff: 'Débutant', prompt: 'Dans `Employer`, affiche les différents `Age` sans doublons (`DISTINCT`).', hint: 'Place `DISTINCT` juste après `SELECT` : `SELECT DISTINCT Age FROM Employer;`.', solution: 'SELECT DISTINCT Age FROM Employer;' }),
         () => ({ concept: 'SELECT', diff: 'Débutant', prompt: 'Dans `Employer`, affiche uniquement `Nom` et `Prenom` des employés ayant renseigné `Code_postal` (`IS NOT NULL`).', hint: 'Utilise `WHERE Code_postal IS NOT NULL` (pas `= NULL`).', solution: 'SELECT Nom, Prenom FROM Employer WHERE Code_postal IS NOT NULL;' }),
@@ -1011,8 +1218,32 @@ import {
         () => ({ concept: 'DML', diff: 'Débutant', prompt: 'Dans `Employer`, supprime les employés travaillant à `\'Nice\'` (`DELETE FROM ... WHERE ...`).', hint: 'N\'oublie pas le `WHERE` : `DELETE FROM Employer WHERE Ville = \'Nice\';`.', solution: "DELETE FROM Employer WHERE Ville = 'Nice';" })
     ];
 
+    const UNIVERSITE_TEMPLATES = [
+        () => ({ concept: 'SELECT', diff: 'Débutant', prompt: 'Dans `Etudiant`, affiche `nom` et `filiere` des étudiants de la `promo = 2026`.', hint: 'Utilise `SELECT nom, filiere FROM Etudiant WHERE promo = 2026;`.', solution: 'SELECT nom, filiere FROM Etudiant WHERE promo = 2026;' }),
+        () => ({ concept: 'WHERE', diff: 'Débutant', prompt: 'Dans `Cours`, affiche les cours ayant `credits >= 6`.', hint: 'Filtre avec `WHERE credits >= 6`.', solution: 'SELECT * FROM Cours WHERE credits >= 6;' }),
+        () => ({ concept: 'Agrégation', diff: 'Intermédiaire', prompt: 'Calcule la note moyenne `AVG(note)` dans la table `Inscription`.', hint: 'Utilise `SELECT AVG(note) FROM Inscription;`.', solution: 'SELECT AVG(note) FROM Inscription;' }),
+        () => ({ concept: 'GROUP BY', diff: 'Intermédiaire', prompt: 'Dans `Inscription`, affiche chaque `code_cours` et sa moyenne `AVG(note)` uniquement si la moyenne est `> 14`.', hint: 'Combine `GROUP BY code_cours` et `HAVING AVG(note) > 14`.', solution: 'SELECT code_cours, AVG(note) FROM Inscription GROUP BY code_cours HAVING AVG(note) > 14;' }),
+        () => ({ concept: 'JOIN', diff: 'Expert', prompt: 'Relie `Etudiant` et `Inscription` sur `id_etudiant` pour afficher `nom` et `note` des étudiants ayant `note >= 15`.', hint: 'Utilise `INNER JOIN Inscription ON Etudiant.id_etudiant = Inscription.id_etudiant WHERE note >= 15`.', solution: 'SELECT nom, note FROM Etudiant INNER JOIN Inscription ON Etudiant.id_etudiant = Inscription.id_etudiant WHERE note >= 15;' }),
+        () => ({ concept: 'DML', diff: 'Débutant', prompt: 'Dans `Inscription (id_etudiant, code_cours, note)`, insère une note de `17.5` pour `id_etudiant = 2` sur `\'PY303\'`.', hint: 'Utilise `INSERT INTO Inscription (id_etudiant, code_cours, note) VALUES (2, \'PY303\', 17.5);`.', solution: "INSERT INTO Inscription (id_etudiant, code_cours, note) VALUES (2, 'PY303', 17.5);" })
+    ];
+
+    const LOGISTIQUE_TEMPLATES = [
+        () => ({ concept: 'SELECT', diff: 'Débutant', prompt: 'Dans `Colis`, affiche `destinataire` et `poids_kg` des colis dont le `statut = \'EN_TRANSIT\'`.', hint: 'Utilise `SELECT destinataire, poids_kg FROM Colis WHERE statut = \'EN_TRANSIT\';`.', solution: "SELECT destinataire, poids_kg FROM Colis WHERE statut = 'EN_TRANSIT';" }),
+        () => ({ concept: 'ORDER BY', diff: 'Intermédiaire', prompt: 'Dans `Colis`, affiche tous les colis triés par `poids_kg` décroissant (`DESC`).', hint: 'Ajoute `ORDER BY poids_kg DESC`.', solution: 'SELECT * FROM Colis ORDER BY poids_kg DESC;' }),
+        () => ({ concept: 'GROUP BY', diff: 'Intermédiaire', prompt: 'Dans `Colis`, affiche chaque `statut` et le poids total `SUM(poids_kg)`.', hint: 'Regroupe avec `GROUP BY statut` et calcule `SUM(poids_kg)`.', solution: 'SELECT statut, SUM(poids_kg) FROM Colis GROUP BY statut;' }),
+        () => ({ concept: 'JOIN', diff: 'Expert', prompt: 'Relie `Livreur` et `Entrepot` sur `id_entrepot` pour afficher `nom` du livreur et `ville` de l\'entrepôt.', hint: 'Utilise `SELECT nom, ville FROM Livreur INNER JOIN Entrepot ON Livreur.id_entrepot = Entrepot.id_entrepot;`.', solution: 'SELECT nom, ville FROM Livreur INNER JOIN Entrepot ON Livreur.id_entrepot = Entrepot.id_entrepot;' }),
+        () => ({ concept: 'DML', diff: 'Intermédiaire', prompt: 'Dans `Colis`, passe le `statut` à `\'LIVRE\'` pour les colis ayant `statut = \'RETARD\'`.', hint: 'Utilise `UPDATE Colis SET statut = \'LIVRE\' WHERE statut = \'RETARD\';`.', solution: "UPDATE Colis SET statut = 'LIVRE' WHERE statut = 'RETARD';" }),
+        () => ({ concept: 'DML', diff: 'Débutant', prompt: 'Dans `Colis`, supprime les colis dont le `statut = \'LIVRE\'`.', hint: 'Utilise `DELETE FROM Colis WHERE statut = \'LIVRE\';`.', solution: "DELETE FROM Colis WHERE statut = 'LIVRE';" })
+    ];
+
+    function getLocalTemplatesForActivePack() {
+        if (activePackKey === 'universite') return UNIVERSITE_TEMPLATES;
+        if (activePackKey === 'logistique') return LOGISTIQUE_TEMPLATES;
+        return COURS_TEMPLATES;
+    }
+
     async function fetchGeminiExercise(diff, concept) {
-        const parsed = await requestHybridAI({ type: 'sql', diff, concept });
+        const parsed = await requestHybridAI({ type: 'sql', diff, concept, dataset: activePackKey });
         if (!parsed.prompt || !parsed.solution) throw new Error('Exercice incomplet');
         return parsed;
     }
@@ -1029,14 +1260,15 @@ import {
             $('alertTxt').textContent = `IA indisponible : ${error.message}. Bascule sur le moteur local.`;
             $('alertBar').classList.remove('hidden');
         }
+        const pool = getLocalTemplatesForActivePack();
         if (!ex) {
             let tries = 0;
             do {
-                const candidate = pick(LOCAL_TEMPLATES)();
+                const candidate = pick(pool)();
                 if ((diff === 'Toutes' || candidate.diff === diff) && (concept === 'Toutes' || candidate.concept === concept)) ex = candidate;
                 tries++;
             } while ((!ex || ex.prompt === lastSig) && tries < 60);
-            if (!ex) ex = pick(LOCAL_TEMPLATES)();
+            if (!ex) ex = pick(pool)();
             ex.engine = 'Local';
         }
         cur = ex;
@@ -1100,11 +1332,13 @@ import {
 
     function diagnose(raw) {
         const l = raw.toLowerCase().trim();
-        if (l.startsWith('select') && !/\bfrom\b/.test(l)) return 'Il manque `FROM` suivi du nom de la table (`Employer`, `Achat`, `Agence` ou `Utilisateur`).';
-        if (!/\b(employer|achat|agence|utilisateur)\b/.test(l)) return 'Table inconnue : vérifie le nom de la table dans le schéma (`Employer`, `Achat`, `Agence`, `Utilisateur`).';
-        if (/(id|age|salaire|tarif)\s*[=<>!]+\s*['"]\d/.test(l)) return 'Les nombres s\'écrivent sans guillemets en SQL.';
+        const knownTbls = Object.keys(DB_ROWS);
+        const tblPattern = new RegExp(`\\b(${knownTbls.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i');
+        if (l.startsWith('select') && !/\bfrom\b/.test(l)) return `Il manque \`FROM\` suivi du nom d'une table active (${knownTbls.join(', ')}).`;
+        if (!tblPattern.test(l)) return `Table inconnue dans le jeu actif : vérifie le schéma (${knownTbls.join(', ')}).`;
+        if (/(id|age|salaire|tarif|credits|promo|note|poids_kg|capacite)\s*[=<>!]+\s*['"]\d/.test(l)) return 'Les nombres s\'écrivent sans guillemets en SQL.';
         if (/=\s*null\b/.test(l)) return 'Utilise `IS NULL` ou `IS NOT NULL` plutôt que `= NULL`.';
-        if (/ville\s*=\s*(nice|lille|cergy|marseille)\b/.test(l)) return 'Entoure les chaînes de caractères d\'apostrophes, ex. `\'Nice\'`.';
+        if (/ville\s*=\s*(nice|lille|cergy|marseille|lyon|valence|grenoble)\b/.test(l)) return 'Entoure les chaînes de caractères d\'apostrophes, ex. `\'Nice\'`.';
         if ((l.startsWith('update') || l.startsWith('delete')) && !/\bwhere\b/.test(l)) return '⚠️ Sans clause `WHERE`, toute la table serait modifiée ou supprimée !';
         if (/\bjoin\b/.test(l) && !/\bon\b/.test(l)) return 'Une jointure `JOIN` nécessite une condition `ON` reliant les clés.';
         return 'Vérifie l\'orthographe exacte des colonnes, les opérateurs (`IN`, `BETWEEN`, `LIKE`, `GROUP BY`, `HAVING`) et les apostrophes.';
@@ -1140,7 +1374,7 @@ import {
             const bonus = uiPrefs.examMode && examLeft > 0 ? 10 : 0;
             if (!solved) { solved = true; clearInterval(examTimer); stats.ok++; stats.tot++; stats.streak++; stats.xp += (15 + bonus); saveStats(); }
             $('statusLbl').textContent = '✓ Validée'; $('statusLbl').style.color = 'var(--ok)';
-            showFeedback('ok', `${equivalentMatch ? '✓ Résultat équivalent' : '✓ Requête exacte'} (+${15 + bonus} XP)`, equivalentMatch ? 'Ta requête produit le même résultat que la solution sur les données du cours.' : 'Bien joué, la syntaxe et la logique sont conformes.', raw.trim(), true);
+            showFeedback('ok', `${equivalentMatch ? '✓ Résultat équivalent' : '✓ Requête exacte'} (+${15 + bonus} XP)`, equivalentMatch ? 'Ta requête produit le même résultat que la solution sur les données actives.' : 'Bien joué, la syntaxe et la logique sont conformes.', raw.trim(), true);
         } else {
             stats.tot++; stats.streak = 0; saveStats();
             $('statusLbl').textContent = '✗ Incorrecte'; $('statusLbl').style.color = 'var(--ko)';
@@ -1328,7 +1562,7 @@ import {
             $('ddlSampleWrap').classList.remove('hidden');
             $('ddlSampleWrap').replaceChildren();
             const tbl = document.createElement('table');
-            const rows = DB_ROWS[ex.sampleTable.toLowerCase()], keys = Object.keys(rows[0]);
+            const rows = DB_ROWS[ex.sampleTable.toLowerCase()], keys = Object.keys(rows[0] || {});
             const hr = tbl.createTHead().insertRow();
             keys.forEach(k => { const th = document.createElement('th'); th.textContent = k; hr.appendChild(th); });
             const tb = tbl.createTBody();
@@ -1536,63 +1770,22 @@ import {
     }
 
     /* =====================================================================
-8. SIMULATEUR WAMPSERVER / PHPMYADMIN (BASES VIRTUELLES EN MÉMOIRE)
+8. SIMULATEUR WAMPSERVER / PHPMYADMIN EN TEMPS RÉEL
        ===================================================================== */
-    const WAMP_STORAGE = 'sql_rev_wamp_dbs';
-    const cloneCoursDb = () => ({
-        Employer: {
-            cols: [
-                { name: 'Id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
-                { name: 'Nom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Prenom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Age', type: 'INT', len: '', pk: false, ai: false, fk: '' },
-                { name: 'Salaire', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' },
-                { name: 'Ville', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Code_postal', type: 'VARCHAR', len: '10', pk: false, ai: false, fk: '' },
-                { name: 'Ref', type: 'VARCHAR', len: '20', pk: false, ai: false, fk: 'Agence.Ref' }
-            ],
-            rows: DB_ROWS.employer.map(r => ({ ...r }))
-        },
-        Achat: {
-            cols: [
-                { name: 'id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
-                { name: 'client', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
-                { name: 'tarif', type: 'FLOAT', len: '', pk: false, ai: false, fk: '' },
-                { name: 'date', type: 'DATE', len: '', pk: false, ai: false, fk: '' }
-            ],
-            rows: DB_ROWS.achat.map(r => ({ ...r }))
-        },
-        Agence: {
-            cols: [
-                { name: 'Ref', type: 'VARCHAR', len: '20', pk: true, ai: false, fk: '' },
-                { name: 'Localite', type: 'VARCHAR', len: '80', pk: false, ai: false, fk: '' },
-                { name: 'Region', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' }
-            ],
-            rows: DB_ROWS.agence.map(r => ({ ...r }))
-        },
-        Utilisateur: {
-            cols: [
-                { name: 'Id', type: 'INT', len: '', pk: true, ai: true, fk: '' },
-                { name: 'Nom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Prenom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Email', type: 'VARCHAR', len: '255', pk: false, ai: false, fk: '' },
-                { name: 'Age', type: 'INT', len: '', pk: false, ai: false, fk: '' },
-                { name: 'Pays', type: 'VARCHAR', len: '50', pk: false, ai: false, fk: '' },
-                { name: 'Ville', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' },
-                { name: 'Code_postal', type: 'VARCHAR', len: '10', pk: false, ai: false, fk: '' }
-            ],
-            rows: DB_ROWS.utilisateur.map(r => ({ ...r }))
-        }
-    });
-
     let wampState = {
-        dbs: { cours_sql: cloneCoursDb() },
+        dbs: {
+            cours_sql: DATASET_PACKS.cours.getWampDb(),
+            universite_lab: DATASET_PACKS.universite.getWampDb(),
+            logistique_lab: DATASET_PACKS.logistique.getWampDb()
+        },
         activeDb: 'cours_sql',
         activeTbl: 'Employer',
         pmaTab: 'overview',
+        builderTableName: 'Projet_Tache',
         builderCols: [
-            { name: 'Id', type: 'INT', len: '10', pk: true, ai: true, fk: '' },
-            { name: 'Nom', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' }
+            { name: 'id_tache', type: 'INT', len: '', pk: true, ai: true, fk: '' },
+            { name: 'titre', type: 'VARCHAR', len: '120', pk: false, ai: false, fk: '' },
+            { name: 'statut', type: 'VARCHAR', len: '30', pk: false, ai: false, fk: '' }
         ]
     };
 
@@ -1609,7 +1802,50 @@ import {
     }
 
     function saveWampState() {
-        try { localStorage.setItem(WAMP_STORAGE, JSON.stringify({ dbs: wampState.dbs, activeDb: wampState.activeDb, activeTbl: wampState.activeTbl })); } catch (_) {}
+        try {
+            localStorage.setItem(WAMP_STORAGE, JSON.stringify({
+                dbs: wampState.dbs,
+                activeDb: wampState.activeDb,
+                activeTbl: wampState.activeTbl
+            }));
+        } catch (_) {}
+    }
+
+    function syncSchemaMetaFromWampDb(dbObj) {
+        const nextMeta = Object.entries(dbObj || {}).map(([tName, tDef], idx) => {
+            const cls = ['c-cap', 'c-mes', 'c-mnd'][idx % 3];
+            const pks = (tDef.cols || []).filter(c => c.pk).map(c => c.name);
+            const fks = (tDef.cols || []).filter(c => c.fk).map(c => c.name);
+            const sig = (tDef.cols || []).map(c => `${c.name} (${c.len ? `${c.type}(${c.len})` : c.type})`).join(', ');
+            return {
+                name: tName,
+                cls,
+                pk: pks.length ? `PK: ${pks.join(', ')}` : 'PK: —',
+                fk: fks.length ? `FK: ${fks.join(', ')}` : '',
+                sig
+            };
+        });
+        SCHEMA_META = nextMeta.length ? nextMeta : DEFAULT_SCHEMA_META.map(m => ({ ...m }));
+        buildSchemaUI();
+    }
+
+    function syncCurrentWampToEngine({ openSqlTab = false, announce = false } = {}) {
+        const dbObj = wampState.dbs[wampState.activeDb] || {};
+        const nextRows = {};
+        for (const [tName, tDef] of Object.entries(dbObj)) {
+            nextRows[tName.toLowerCase()] = (tDef.rows || []).map(r => ({ ...r }));
+        }
+        replaceDbRowsWith(nextRows);
+        syncSchemaMetaFromWampDb(dbObj);
+        if ($('restoreDbBtn')) $('restoreDbBtn').classList.toggle('hidden', wampState.activeDb === 'cours_sql' && activePackKey === 'cours');
+        if (openSqlTab) {
+            switchTab('sql');
+            const firstTbl = Object.keys(dbObj)[0];
+            if (firstTbl && !$('editor').value.trim()) $('editor').value = `SELECT * FROM ${firstTbl};`;
+        }
+        if (announce && openSqlTab) {
+            showFeedback('info', `🔗 Base Wamp « ${wampState.activeDb} » active en temps réel`, 'Les tables et lignes de WampServer sont synchronisées avec le moteur SQL.');
+        }
     }
 
     function showPmaFeedback(type, title, msg, sqlText = '') {
@@ -1645,6 +1881,25 @@ import {
         return out;
     }
 
+    function buildCreateSqlFromBuilder(dbObj) {
+        const tName = sanitizeIdent(wampState.builderTableName) || 'NouvelleTable';
+        const validCols = wampState.builderCols.filter(c => sanitizeIdent(c.name));
+        if (!validCols.length) return `CREATE TABLE ${tName} (\n  id INT PRIMARY KEY\n);`;
+        const lines = validCols.map(c => {
+            const cn = sanitizeIdent(c.name);
+            const tp = c.len && ['VARCHAR', 'CHAR', 'INT'].includes(c.type) ? `${c.type}(${sanitizeIdent(c.len)})` : c.type;
+            return `  ${cn} ${tp}${c.ai ? ' AUTO_INCREMENT' : ''}`;
+        });
+        const pks = validCols.filter(c => c.pk).map(c => sanitizeIdent(c.name));
+        if (pks.length) lines.push(`  PRIMARY KEY (${pks.join(', ')})`);
+        const validTargets = new Set(getAllFkTargets(dbObj).filter(Boolean));
+        validCols.filter(c => c.fk && validTargets.has(c.fk)).forEach(c => {
+            const [rt, rc] = c.fk.split('.');
+            lines.push(`  FOREIGN KEY (${sanitizeIdent(c.name)}) REFERENCES ${rt}(${rc})`);
+        });
+        return `CREATE TABLE ${tName} (\n${lines.join(',\n')}\n);`;
+    }
+
     function renderWampTree() {
         const tree = $('pmaTree');
         tree.replaceChildren();
@@ -1677,6 +1932,7 @@ import {
                 wampState.activeTbl = tList[0] || '';
                 $('pmaFeedback').classList.add('hidden');
                 saveWampState();
+                syncCurrentWampToEngine({ openSqlTab: false, announce: false });
                 renderWampAll();
             };
             tree.appendChild(dbRow);
@@ -1729,8 +1985,9 @@ import {
             wampState.activeTbl = '';
             stats.xp += 15; saveStats();
             saveWampState();
+            syncCurrentWampToEngine();
             renderWampAll();
-            return showPmaFeedback('ok', '✅ Base de données créée (+15 XP)', `Base \`${name}\` créée et sélectionnée dans WampServer.`, `CREATE DATABASE ${name};`);
+            return showPmaFeedback('ok', '✅ Base de données créée (+15 XP)', `Base \`${name}\` créée et sélectionnée en temps réel dans WampServer.`, `CREATE DATABASE ${name};`);
         }
 
         m = clean.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)$/i);
@@ -1740,6 +1997,7 @@ import {
             delete dbObj[t];
             wampState.activeTbl = Object.keys(dbObj)[0] || '';
             saveWampState();
+            syncCurrentWampToEngine();
             renderWampAll();
             return showPmaFeedback('ok', '🗑️ Table supprimée', `La table \`${t}\` a été supprimée de \`${wampState.activeDb}\`.`, clean + ';');
         }
@@ -1777,8 +2035,9 @@ import {
             wampState.pmaTab = 'structure';
             stats.xp += 20; saveStats();
             saveWampState();
+            syncCurrentWampToEngine();
             renderWampAll();
-            return showPmaFeedback('ok', '✅ Table créée dans WampServer (+20 XP)', `Table \`${tName}\` (${cols.length} colonnes) créée dans \`${wampState.activeDb}\`.`, clean + ';');
+            return showPmaFeedback('ok', '✅ Table créée en temps réel (+20 XP)', `Table \`${tName}\` (${cols.length} colonnes) créée dans \`${wampState.activeDb}\`.`, clean + ';');
         }
 
         m = clean.match(/^ALTER\s+TABLE\s+([a-zA-Z0-9_]+)\s+ADD(?:\s+COLUMN)?\s+([a-zA-Z0-9_]+)\s+([a-zA-Z]+)(?:\s*\(([^)]+)\))?/i);
@@ -1788,7 +2047,7 @@ import {
             const cName = sanitizeIdent(m[2]);
             dbObj[t].cols.push({ name: cName, type: m[3].toUpperCase(), len: m[4] || '', pk: false, ai: false, fk: '' });
             dbObj[t].rows.forEach(r => { r[cName] = null; });
-            saveWampState(); renderWampAll();
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
             return showPmaFeedback('ok', '✅ Colonne ajoutée', `Colonne \`${cName}\` ajoutée à \`${t}\`.`, clean + ';');
         }
 
@@ -1808,10 +2067,25 @@ import {
                 const realCol = dbObj[t].cols.find(c => c.name.toLowerCase() === colIn.toLowerCase());
                 if (realCol) rowObj[realCol.name] = vals[i] ?? null;
             });
+
+            // Vérification légère d'intégrité référentielle (FK) quand la table cible existe
+            for (const c of dbObj[t].cols) {
+                if (c.fk && c.fk.includes('.') && rowObj[c.name] != null) {
+                    const [refTblName, refColName] = c.fk.split('.');
+                    const refTbl = Object.entries(dbObj).find(([k]) => k.toLowerCase() === refTblName.toLowerCase())?.[1];
+                    if (refTbl && refTbl.rows.length > 0) {
+                        const exists = refTbl.rows.some(rr => String(rr[refColName]) === String(rowObj[c.name]));
+                        if (!exists) {
+                            return showPmaFeedback('ko', '🔗 Violation de clé étrangère (FK)', `La valeur \`${rowObj[c.name]}\` pour \`${c.name}\` n'existe pas dans \`${refTblName}.${refColName}\`.`);
+                        }
+                    }
+                }
+            }
+
             dbObj[t].rows.push(rowObj);
             wampState.activeTbl = t;
-            saveWampState(); renderWampAll();
-            return showPmaFeedback('ok', '✅ 1 ligne insérée', `Enregistrement ajouté dans \`${t}\`.`, clean + ';');
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', '✅ 1 ligne insérée en temps réel', `Enregistrement ajouté dans \`${t}\`.`, clean + ';');
         }
 
         m = clean.match(/^UPDATE\s+([a-zA-Z0-9_]+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/is);
@@ -1844,8 +2118,8 @@ import {
                     n++;
                 }
             });
-            saveWampState(); renderWampAll();
-            return showPmaFeedback('ok', `✅ ${n} ligne(s) modifiée(s)`, `Table \`${t}\` mise à jour.`, clean + ';');
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', `✅ ${n} ligne(s) modifiée(s)`, `Table \`${t}\` mise à jour en temps réel.`, clean + ';');
         }
 
         m = clean.match(/^DELETE\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+(.+))?$/i);
@@ -1854,8 +2128,8 @@ import {
             if (!t) return showPmaFeedback('ko', 'Table introuvable', `Table \`${m[1]}\` absente.`);
             const before = dbObj[t].rows.length;
             dbObj[t].rows = m[2] ? dbObj[t].rows.filter(r => !matchWhere(r, m[2])) : [];
-            saveWampState(); renderWampAll();
-            return showPmaFeedback('ok', `✅ ${before - dbObj[t].rows.length} ligne(s) supprimée(s)`, `Table \`${t}\` actualisée.`, clean + ';');
+            saveWampState(); syncCurrentWampToEngine(); renderWampAll();
+            return showPmaFeedback('ok', `✅ ${before - dbObj[t].rows.length} ligne(s) supprimée(s)`, `Table \`${t}\` actualisée en temps réel.`, clean + ';');
         }
 
         if (/^SELECT\b/i.test(clean)) {
@@ -1903,9 +2177,9 @@ import {
                     });
                     const actTd = tr.insertCell();
                     const bBrowse = document.createElement('button'); bBrowse.type = 'button'; bBrowse.className = 'btn'; bBrowse.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bBrowse.textContent = 'Parcourir';
-                    bBrowse.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'browse'; renderWampAll(); };
+                    bBrowse.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'browse'; saveWampState(); renderWampAll(); };
                     const bStruct = document.createElement('button'); bStruct.type = 'button'; bStruct.className = 'btn'; bStruct.style.cssText = 'padding:3px 7px;font-size:.72rem;margin-right:4px;'; bStruct.textContent = 'Structure';
-                    bStruct.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'structure'; renderWampAll(); };
+                    bStruct.onclick = () => { wampState.activeTbl = tName; wampState.pmaTab = 'structure'; saveWampState(); renderWampAll(); };
                     const bDrop = document.createElement('button'); bDrop.type = 'button'; bDrop.className = 'btn'; bDrop.style.cssText = 'padding:3px 7px;font-size:.72rem;color:var(--ko);'; bDrop.textContent = 'Supprimer';
                     bDrop.onclick = () => executeWampSql(`DROP TABLE ${tName}`);
                     actTd.append(bBrowse, bStruct, bDrop);
@@ -1917,12 +2191,24 @@ import {
             const box = document.createElement('div');
             box.style.cssText = 'background:var(--elev);border:1px solid var(--bd);border-radius:10px;padding:12px;';
             const title = document.createElement('strong'); title.style.cssText = 'display:block;font-size:.88rem;margin-bottom:9px;color:var(--sky);';
-            title.textContent = `➕ Créer une nouvelle table dans « ${wampState.activeDb} »`;
+            title.textContent = `➕ Constructeur temps réel — Nouvelle table dans « ${wampState.activeDb} »`;
+
+            const previewBox = document.createElement('pre');
+            previewBox.className = 'sol-pre mono';
+            previewBox.style.marginBottom = '10px';
+            const refreshLiveSqlPreview = () => renderHighlightedSQL(previewBox, buildCreateSqlFromBuilder(dbObj));
 
             const topRow = document.createElement('div'); topRow.className = 'row'; topRow.style.marginBottom = '10px';
-            const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'wamp-in'; nameIn.style.maxWidth = '240px'; nameIn.placeholder = 'Nom de la table (ex: Utilisateur)';
+            const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.className = 'wamp-in'; nameIn.style.maxWidth = '240px';
+            nameIn.placeholder = 'Nom de la table (ex: Projet_Tache)';
+            nameIn.value = wampState.builderTableName;
+            nameIn.oninput = () => { wampState.builderTableName = nameIn.value; refreshLiveSqlPreview(); };
+
             const addColBtn = document.createElement('button'); addColBtn.type = 'button'; addColBtn.className = 'btn'; addColBtn.textContent = '+ Ajouter une colonne';
-            addColBtn.onclick = () => { wampState.builderCols.push({ name: '', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' }); renderPmaPanel(); };
+            addColBtn.onclick = () => {
+                wampState.builderCols.push({ name: '', type: 'VARCHAR', len: '100', pk: false, ai: false, fk: '' });
+                renderPmaPanel();
+            };
             topRow.append(nameIn, addColBtn);
             box.append(title, topRow);
 
@@ -1930,30 +2216,32 @@ import {
             wampState.builderCols.forEach((col, idx) => {
                 const r = document.createElement('div'); r.className = 'col-builder-row';
                 const cName = document.createElement('input'); cName.type = 'text'; cName.className = 'wamp-in'; cName.placeholder = 'Nom colonne'; cName.value = col.name;
-                cName.oninput = () => { col.name = cName.value; };
+                cName.oninput = () => { col.name = cName.value; refreshLiveSqlPreview(); };
 
                 const cType = document.createElement('select'); cType.className = 'wamp-in';
                 ['INT', 'VARCHAR', 'CHAR', 'FLOAT', 'DATE', 'DATETIME', 'BOOLEAN'].forEach(tp => {
                     const o = document.createElement('option'); o.value = tp; o.textContent = tp; if (col.type === tp) o.selected = true; cType.appendChild(o);
                 });
-                cType.onchange = () => { col.type = cType.value; };
+                cType.onchange = () => { col.type = cType.value; refreshLiveSqlPreview(); };
 
                 const cLen = document.createElement('input'); cLen.type = 'text'; cLen.className = 'wamp-in'; cLen.placeholder = 'Taille'; cLen.value = col.len;
-                cLen.oninput = () => { col.len = cLen.value; };
+                cLen.oninput = () => { col.len = cLen.value; refreshLiveSqlPreview(); };
 
                 const pkLbl = document.createElement('label'); pkLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--warn);font-weight:700;';
-                const pkChk = document.createElement('input'); pkChk.type = 'checkbox'; pkChk.checked = col.pk; pkChk.onchange = () => { col.pk = pkChk.checked; };
+                const pkChk = document.createElement('input'); pkChk.type = 'checkbox'; pkChk.checked = col.pk;
+                pkChk.onchange = () => { col.pk = pkChk.checked; refreshLiveSqlPreview(); };
                 pkLbl.append(pkChk, document.createTextNode('PK'));
 
                 const aiLbl = document.createElement('label'); aiLbl.style.cssText = 'font-size:.73rem;display:flex;align-items:center;gap:3px;color:var(--tx2);';
-                const aiChk = document.createElement('input'); aiChk.type = 'checkbox'; aiChk.checked = col.ai; aiChk.onchange = () => { col.ai = aiChk.checked; };
+                const aiChk = document.createElement('input'); aiChk.type = 'checkbox'; aiChk.checked = col.ai;
+                aiChk.onchange = () => { col.ai = aiChk.checked; refreshLiveSqlPreview(); };
                 aiLbl.append(aiChk, document.createTextNode('A_I'));
 
                 const fkSel = document.createElement('select'); fkSel.className = 'wamp-in'; fkSel.title = 'Clé étrangère (REFERENCES)';
                 fkTargets.forEach(tgt => {
                     const o = document.createElement('option'); o.value = tgt; o.textContent = tgt ? `FK → ${tgt}` : 'Aucune FK'; if (col.fk === tgt) o.selected = true; fkSel.appendChild(o);
                 });
-                fkSel.onchange = () => { col.fk = fkSel.value; };
+                fkSel.onchange = () => { col.fk = fkSel.value; refreshLiveSqlPreview(); };
 
                 const delB = document.createElement('button'); delB.type = 'button'; delB.className = 'btn'; delB.style.cssText = 'padding:4px 7px;color:var(--ko);'; delB.textContent = '✕';
                 delB.onclick = () => { if (wampState.builderCols.length > 1) { wampState.builderCols.splice(idx, 1); renderPmaPanel(); } };
@@ -1962,28 +2250,17 @@ import {
                 box.appendChild(r);
             });
 
+            refreshLiveSqlPreview();
             const execCreateBtn = document.createElement('button'); execCreateBtn.type = 'button'; execCreateBtn.className = 'btn btn-ok'; execCreateBtn.style.marginTop = '8px';
-            execCreateBtn.textContent = '⚡ Générer & Exécuter CREATE TABLE';
+            execCreateBtn.textContent = '⚡ Exécuter ce CREATE TABLE en temps réel';
             execCreateBtn.onclick = () => {
                 const tName = sanitizeIdent(nameIn.value);
                 if (!tName) return showPmaFeedback('ko', 'Nom requis', 'Saisis un nom valide pour la nouvelle table.');
                 const validCols = wampState.builderCols.filter(c => sanitizeIdent(c.name));
                 if (!validCols.length) return showPmaFeedback('ko', 'Colonnes manquantes', 'Renseigne au moins un nom de colonne.');
-                const lines = validCols.map(c => {
-                    const cn = sanitizeIdent(c.name);
-                    const tp = c.len && ['VARCHAR', 'CHAR', 'INT'].includes(c.type) ? `${c.type}(${sanitizeIdent(c.len)})` : c.type;
-                    return `  ${cn} ${tp}${c.ai ? ' AUTO_INCREMENT' : ''}`;
-                });
-                const pks = validCols.filter(c => c.pk).map(c => sanitizeIdent(c.name));
-                if (pks.length) lines.push(`  PRIMARY KEY (${pks.join(', ')})`);
-                validCols.filter(c => c.fk && c.fk.includes('.')).forEach(c => {
-                    const [rt, rc] = c.fk.split('.');
-                    lines.push(`  FOREIGN KEY (${sanitizeIdent(c.name)}) REFERENCES ${rt}(${rc})`);
-                });
-                const sql = `CREATE TABLE ${tName} (\n${lines.join(',\n')}\n);`;
-                executeWampSql(sql);
+                executeWampSql(buildCreateSqlFromBuilder(dbObj));
             };
-            box.appendChild(execCreateBtn);
+            box.append(previewBox, execCreateBtn);
             panel.appendChild(box);
             return;
         }
@@ -2057,7 +2334,7 @@ import {
                 const td2 = tr.insertCell(); td2.textContent = c.len ? `${c.type}(${c.len})` : c.type;
                 const td3 = tr.insertCell();
                 const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'wamp-in';
-                inp.placeholder = c.ai ? '(Auto-incrément)' : (c.type === 'DATE' ? '2012-12-03' : '');
+                inp.placeholder = c.ai ? '(Auto-incrément)' : (c.fk ? `Ex: ${c.fk}` : (c.type === 'DATE' ? '2026-12-10' : ''));
                 inputs[c.name] = { inp, col: c };
                 td3.appendChild(inp);
             });
@@ -2166,6 +2443,16 @@ import {
 
     SCENARIOS.forEach((s, i) => { const opt = document.createElement('option'); opt.value = String(i); opt.textContent = `${i + 1}. ${s.title}`; $('scenarioSel').appendChild(opt); });
 
+    if ($('datasetPackSel')) {
+        Object.entries(DATASET_PACKS).forEach(([k, pack]) => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = pack.label;
+            $('datasetPackSel').appendChild(opt);
+        });
+        $('datasetPackSel').onchange = (e) => applyDatasetPack(e.target.value, { syncWamp: true, reloadExercise: true });
+    }
+
     $('tabSqlBtn').onclick = $('miniSqlBtn').onclick = () => switchTab('sql');
     $('tabDdlBtn').onclick = $('miniDdlBtn').onclick = () => switchTab('ddl');
     $('tabModelBtn').onclick = $('miniModelBtn').onclick = () => switchTab('model');
@@ -2199,8 +2486,9 @@ import {
         if (old === 'cours_sql') return;
         delete wampState.dbs[old];
         wampState.activeDb = 'cours_sql';
-        wampState.activeTbl = 'Employer';
+        wampState.activeTbl = Object.keys(wampState.dbs.cours_sql || {})[0] || 'Employer';
         saveWampState();
+        syncCurrentWampToEngine();
         renderWampAll();
         showPmaFeedback('info', '🗑️ Base supprimée', `La base virtuelle \`${old}\` a été supprimée.`);
     };
@@ -2212,21 +2500,13 @@ import {
         setTimeout(() => {
             ['wampMainLed', 'sbWampLed'].forEach(id => { $(id).className = 'wamp-led'; });
             showPmaFeedback('ok', '🟢 Services WampServer redémarrés', 'Apache 2.4, MariaDB 10.11 et PHP 8.3 sont opérationnels.');
-        }, 450);
+        }, 300);
     };
     $('wampSyncSqlBtn').onclick = () => {
-        const dbObj = wampState.dbs[wampState.activeDb] || {};
-        Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
-        for (const [tName, tDef] of Object.entries(dbObj)) DB_ROWS[tName.toLowerCase()] = tDef.rows.map(r => ({ ...r }));
-        $('restoreDbBtn').classList.remove('hidden');
-        switchTab('sql');
-        const firstTbl = Object.keys(dbObj)[0];
-        if (firstTbl) $('editor').value = `SELECT * FROM ${firstTbl};`;
-        showFeedback('info', `🔗 Base Wamp « ${wampState.activeDb} » synchronisée`, 'Tes tables personnalisées sont maintenant actives dans le moteur de requêtes en mémoire. Clique sur « Base cours » à droite pour rétablir les tables du cours.');
+        syncCurrentWampToEngine({ openSqlTab: true, announce: true });
     };
     $('restoreDbBtn').onclick = () => {
-        Object.keys(DB_ROWS).forEach(k => delete DB_ROWS[k]);
-        Object.assign(DB_ROWS, cloneDefaultDbRows());
+        applyDatasetPack('cours', { syncWamp: false, reloadExercise: false });
         $('restoreDbBtn').classList.add('hidden');
         showFeedback('info', '↩️ Base du cours rétablie', 'Les tables `Employer`, `Achat`, `Agence` et `Utilisateur` ont été rechargées.');
     };

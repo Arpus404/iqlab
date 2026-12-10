@@ -7,7 +7,8 @@ IQ Lab conserve son interface statique GitHub Pages et son moteur pédagogique l
 - `index.html` : interface HTML.
 - `css/styles.css` : styles et thèmes.
 - `js/app.js` : logique de l'application et appels à l'API IQ Lab.
-- `worker/src/index.js` : API Cloudflare Worker, routage des fournisseurs, validation des réponses.
+- `js/sql-engine.js` : moteur SQL pédagogique en mémoire partagé avec les tests.
+- `worker/src/index.js` : API Cloudflare Worker, routage des fournisseurs, validation des réponses et compatibilité SQL.
 - `wrangler.jsonc` : nom du Worker, binding Workers AI, modèle et origines autorisées.
 - `tests/check-project.mjs` : contrôles statiques et tests d'intégration simulés.
 
@@ -15,9 +16,9 @@ IQ Lab conserve son interface statique GitHub Pages et son moteur pédagogique l
 
 1. Le navigateur appelle `https://iqlab.arpus.workers.dev/api/generate`.
 2. Le Worker valide la requête et construit lui-même le prompt à partir de valeurs autorisées.
-3. Si `GEMINI_API_KEY` existe, il essaie Gemini (`gemini-2.5-flash`).
-4. Si Gemini est absent, en erreur ou renvoie un JSON invalide, le Worker essaie Workers AI (`@cf/google/gemma-4-26b-a4b-it`).
-5. Le Worker vérifie la structure de l'exercice avant de la renvoyer.
+3. Si `GEMINI_API_KEY` existe, il essaie Gemini (`gemini-3.5-flash-lite` par défaut via `GEMINI_MODEL`).
+4. Si Gemini est absent, en erreur ou renvoie un JSON invalide, le Worker essaie Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` par défaut via `AI_MODEL`).
+5. Le Worker vérifie la structure de l'exercice et la compatibilité SQL avec le moteur local avant de la renvoyer.
 6. Si les deux fournisseurs échouent, le navigateur reprend les gabarits locaux.
 
 La validation des réponses SQL reste effectuée par le moteur local de l'application. L'IA génère les énoncés et les solutions proposées ; elle ne décide pas à elle seule si une réponse utilisateur est correcte. Les exercices de programmation ne sont pas exécutés dans un bac à sable : leur correction reste structurelle.
@@ -52,13 +53,14 @@ Colle la clé dans l'invite Wrangler. Ne l'ajoute jamais à `index.html`, `js/ap
 
 ### 3. Workers AI
 
-Le binding `AI` est déclaré dans `wrangler.jsonc`. Il donne accès à `env.AI` sans clé API Gemini. Le modèle par défaut est `@cf/google/gemma-4-26b-a4b-it`. Si ce modèle n'est pas disponible dans ton compte ou si tu souhaites en changer, modifie `AI_MODEL` dans `wrangler.jsonc` en choisissant un modèle compatible dans le catalogue Cloudflare.
+Le binding `AI` est déclaré dans `wrangler.jsonc`. Il donne accès à `env.AI` sans clé API Gemini. Le modèle configuré par défaut est `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Si ce modèle n'est pas disponible dans ton compte ou si tu souhaites en changer, modifie `AI_MODEL` dans `wrangler.jsonc` en choisissant un modèle compatible dans le catalogue Cloudflare.
 
 ### 4. Origines autorisées
 
 La valeur par défaut autorise :
 
 - `https://arpus404.github.io`
+- `https://iqlab.arpus.workers.dev`
 - `http://localhost:8000` et `http://127.0.0.1:8000`
 - `http://localhost:5500` et `http://127.0.0.1:5500`
 
@@ -68,7 +70,7 @@ CORS limite les appels depuis les navigateurs mais ne constitue pas une authenti
 
 ## Publication GitHub Pages
 
-Publie à la racine du dépôt les fichiers et dossiers de cette archive (`index.html`, `css/`, `js/`, `worker/`, `wrangler.jsonc`, `package.json`, `tests/`, `README.md`). GitHub Pages continue à servir `index.html` comme auparavant. Le Worker est un déploiement distinct, même si les deux projets résident dans le même dépôt.
+Publie à la racine du dépôt les fichiers et dossiers du répertoire `IQ-Lab-hybride/` (`index.html`, `css/`, `js/`, `worker/`, `wrangler.jsonc`, `package.json`, `tests/`, `README.md`) — ou configure le répertoire racine du déploiement Cloudflare/GitHub Pages sur `IQ-Lab-hybride/`. GitHub Pages continue à servir `index.html`. Le Worker est un déploiement distinct, même si les deux projets résident dans le même dépôt.
 
 ## Vérifications locales
 
@@ -77,7 +79,7 @@ npm install
 npm run check
 ```
 
-Le contrôle vérifie les références HTML/CSS/JS, la syntaxe JavaScript, l'absence de clé Gemini dans le navigateur, les règles CSP, CORS, la validation des paramètres et une génération Gemini simulée.
+Le contrôle vérifie les références HTML/CSS/JS, la syntaxe JavaScript, l'absence de clé Gemini dans le navigateur, les règles CSP, CORS, la validation des paramètres et de compatibilité SQL, le masquage des erreurs internes, la génération Gemini/Workers AI simulée ainsi que le moteur SQL pédagogique (`SELECT`, `BETWEEN`, jointures, `GROUP BY`/`HAVING`, `ORDER BY`/`LIMIT`, DML et équivalences).
 
 Pour tester Gemini en local sans publier la clé :
 

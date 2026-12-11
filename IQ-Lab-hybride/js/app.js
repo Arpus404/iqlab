@@ -6,12 +6,12 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); return el; };
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const el = (tag, cls, text, css) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined && text !== null) n.textContent = String(text);
-    if (css) n.style.cssText = css;
-    return n;
-};
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = String(text);
+        if (css) n.style.cssText = css;
+        return n;
+    };
 
     const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
     try { sessionStorage.removeItem('sql_rev_gemini_key'); } catch (_) {}
@@ -24,6 +24,135 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
         'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux',
         'bleu-nuit', 'lavande-douce', 'menthe-fraiche', 'cuivre-brut'
     ];
+
+    const FONT_STYLES = {
+        modern: {
+            label: '✨ Moderne (Sans)',
+            sans: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+            mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            spacing: '0em',
+            lineHeight: '1.5'
+        },
+        serif: {
+            label: '📖 Éditoriale (Serif)',
+            sans: 'Georgia, Cambria, "Times New Roman", Times, serif',
+            mono: '"JetBrains Mono", Consolas, monospace',
+            spacing: '0em',
+            lineHeight: '1.58'
+        },
+        mono: {
+            label: '💻 Code & Terminal (Mono)',
+            sans: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            spacing: '-0.01em',
+            lineHeight: '1.55'
+        },
+        rounded: {
+            label: '🫧 Arrondie (Douce)',
+            sans: '"Nunito", "Quicksand", "Varela Round", "Segoe UI Rounded", system-ui, sans-serif',
+            mono: '"JetBrains Mono", Consolas, monospace',
+            spacing: '0.01em',
+            lineHeight: '1.55'
+        },
+        slab: {
+            label: '🏛️ Dalle / Géométrique (Slab)',
+            sans: '"Rockwell", "Roboto Slab", "Arvo", Georgia, serif',
+            mono: '"JetBrains Mono", Consolas, monospace',
+            spacing: '0.01em',
+            lineHeight: '1.52'
+        },
+        readable: {
+            label: '👁️ Lecture Aérée (Confort)',
+            sans: '"Atkinson Hyperlegible", Verdana, Tahoma, Arial, sans-serif',
+            mono: 'Consolas, "Courier New", monospace',
+            spacing: '0.03em',
+            lineHeight: '1.72'
+        }
+    };
+
+    const FONT_COLOR_PATTERNS = {
+        default: {
+            label: '🎨 Auto (Thème actif)',
+            tx: '',
+            tx2: '',
+            accent: '',
+            kw: '',
+            str: '',
+            num: '',
+            gradient: false
+        },
+        high_contrast: {
+            label: '⚡ Contraste Max (Blanc / Or)',
+            tx: '#ffffff',
+            tx2: '#fde047',
+            accent: '#38bdf8',
+            kw: '#facc15',
+            str: '#4ade80',
+            num: '#fb923c',
+            gradient: false
+        },
+        mint_aurora: {
+            label: '🌿 Aurore Menthe & Glacier',
+            tx: '#d1fae5',
+            tx2: '#6ee7b7',
+            accent: '#2dd4bf',
+            kw: '#34d399',
+            str: '#67e8f9',
+            num: '#fde68a',
+            gradient: false
+        },
+        sunset_pop: {
+            label: '🌅 Coucher Soleil (Corail / Ambre)',
+            tx: '#ffedd5',
+            tx2: '#fdba74',
+            accent: '#fb7185',
+            kw: '#f472b6',
+            str: '#facc15',
+            num: '#38bdf8',
+            gradient: false
+        },
+        cyber_neon: {
+            label: '🕹️ Néon Cyber (Cyan / Magenta)',
+            tx: '#e0f2fe',
+            tx2: '#f0abfc',
+            accent: '#22d3ee',
+            kw: '#e879f9',
+            str: '#a3e635',
+            num: '#fbbf24',
+            gradient: false
+        },
+        royal_violet: {
+            label: '👑 Lavande & Or Royal',
+            tx: '#f3e8ff',
+            tx2: '#d8b4fe',
+            accent: '#c084fc',
+            kw: '#fde047',
+            str: '#5eead4',
+            num: '#f472b6',
+            gradient: false
+        },
+        earth_copper: {
+            label: '🪨 Terre & Cuivre Brut',
+            tx: '#fef3c7',
+            tx2: '#d6b89c',
+            accent: '#f59e0b',
+            kw: '#fb923c',
+            str: '#86efac',
+            num: '#93c5fd',
+            gradient: false
+        },
+        prism_wave: {
+            label: '🌈 Paterne Prisme Dégradé',
+            tx: '#f8fafc',
+            tx2: '#cbd5e1',
+            accent: '#38bdf8',
+            kw: '#c084fc',
+            str: '#4ade80',
+            num: '#fbbf24',
+            gradient: true
+        }
+    };
+
     const DOMAIN_LABELS = { SQL: '⚡ SQL & Modélisation', CPP: '⚙️ C++ POO', MICROPYTHON: '🔌 MicroPython (ESP32)', PYTHON: '🐍 Python', WEB: '🌐 HTML / CSS / JS', PHPAJAX: '🐘 PHP / AJAX', FLASK: '🌶️ Flask / Jinja2' };
     const KW_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
 
@@ -101,7 +230,18 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     let SCHEMA_META = DEFAULT_SCHEMA_META.map(m => ({ ...m }));
     const DB_ROWS = cloneDefaultDbRows();
     let stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 };
-    let uiPrefs = { theme: 'nuit-ardoise', scale: 100, font: 18, boldText: false, fontColor: '', examMode: false, sidebarCollapsed: false };
+    let uiPrefs = {
+        theme: 'nuit-ardoise',
+        scale: 100,
+        font: 18,
+        fontStyle: 'modern',
+        fontPattern: 'default',
+        italicText: false,
+        boldText: false,
+        fontColor: '',
+        examMode: false,
+        sidebarCollapsed: false
+    };
     let cur = null, lastSig = '', solved = false, examTimer = null, examLeft = 90;
 
     function replaceDbRowsWith(nextRows) {
@@ -321,31 +461,31 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
         const badgeCls = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
 
         for (const domKey of (domain === 'ALL' ? Object.keys(COURSES) : [domain])) {
-    const list = COURSES[domKey]?.[level] || [];
-    if (!list.length) continue;
-    const sec = el('section', null, undefined, 'margin-bottom:24px;');
-    const row = el('div', 'flex-bt', undefined, 'margin-bottom:10px;');
-    row.appendChild(el('h3', null, `${DOMAIN_LABELS[domKey] || domKey} — ${level}`, 'font-size:1rem;color:var(--sky);margin:0;'));
-    const grid = el('div', 'course-grid');
+            const list = COURSES[domKey]?.[level] || [];
+            if (!list.length) continue;
+            const sec = el('section', null, undefined, 'margin-bottom:24px;');
+            const row = el('div', 'flex-bt', undefined, 'margin-bottom:10px;');
+            row.appendChild(el('h3', null, `${DOMAIN_LABELS[domKey] || domKey} — ${level}`, 'font-size:1rem;color:var(--sky);margin:0;'));
+            const grid = el('div', 'course-grid');
 
-    for (const lesson of list) {
-        const card = el('article', 'lesson-card');
-        const head = el('div', 'flex-bt');
-        head.append(el('strong', null, lesson.title, 'font-size:.94rem;color:var(--sky);'), el('span', badgeCls, level));
-        const desc = el('p', null, undefined, 'font-size:.85rem;');
-        renderRichText(desc, lesson.desc);
-        card.append(head, desc);
+            for (const lesson of list) {
+                const card = el('article', 'lesson-card');
+                const head = el('div', 'flex-bt');
+                head.append(el('strong', null, lesson.title, 'font-size:.94rem;color:var(--sky);'), el('span', badgeCls, level));
+                const desc = el('p', null, undefined, 'font-size:.85rem;');
+                renderRichText(desc, lesson.desc);
+                card.append(head, desc);
 
-        for (const pt of lesson.points) {
-            const p = el('div', 'lesson-point');
-            renderRichText(p, pt);
-            card.appendChild(p);
-        }
-        const pre = el('pre', 'sol-pre mono');
-        renderHighlightedSQL(pre, lesson.sql);
-        card.appendChild(pre);
+                for (const pt of lesson.points) {
+                    const p = el('div', 'lesson-point');
+                    renderRichText(p, pt);
+                    card.appendChild(p);
+                }
+                const pre = el('pre', 'sol-pre mono');
+                renderHighlightedSQL(pre, lesson.sql);
+                card.appendChild(pre);
 
-        const actRow = el('div', 'flex-bt', undefined, 'margin-top:auto;');
+                const actRow = el('div', 'flex-bt', undefined, 'margin-top:auto;');
                 const isCode = lesson.targetTab.startsWith('code:');
                 const btn = el('button', 'btn btn-primary', isCode ? "💻 Tester dans l'atelier Code" : (lesson.targetTab === 'ddl' ? "🛠️ Tester dans l'atelier DDL" : "⚡ Tester dans l'éditeur SQL"));
                 btn.type = 'button';
@@ -536,8 +676,14 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
         regenerateCodeExercise();
     }
 
-    /* ---------- PERSISTANCE, THÈMES, TYPOGRAPHIE & SCHÉMA ---------- */
-    const EXTENDED_FONT_PALETTE = ['#ffffff', '#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#475569', '#1e293b', '#0f172a', '#fef08a', '#fde047', '#facc15', '#eab308', '#fed7aa', '#fdba74', '#fb923c', '#f97316', '#fecaca', '#fca5a5', '#f87171', '#ef4444', '#fbcfe8', '#f472b6', '#ec4899', '#db2777', '#e9d5ff', '#c084fc', '#a855f7', '#8b5cf6', '#bfdbfe', '#60a5fa', '#38bdf8', '#06b6d4', '#a7f3d0', '#34d399', '#10b981', '#22c55e', '#bef264', '#a3e635', '#fde68a', '#d97706'];
+    /* ---------- PERSISTANCE, THÈMES, PATERNES COULEURS & STYLES DE POLICES ---------- */
+    const EXTENDED_FONT_PALETTE = [
+        '#ffffff', '#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#475569', '#1e293b', '#0f172a',
+        '#fef08a', '#fde047', '#facc15', '#eab308', '#fed7aa', '#fdba74', '#fb923c', '#f97316',
+        '#fecaca', '#fca5a5', '#f87171', '#ef4444', '#fbcfe8', '#f472b6', '#ec4899', '#db2777',
+        '#e9d5ff', '#c084fc', '#a855f7', '#8b5cf6', '#bfdbfe', '#60a5fa', '#38bdf8', '#06b6d4',
+        '#a7f3d0', '#34d399', '#10b981', '#22c55e', '#bef264', '#a3e635', '#fde68a', '#d97706'
+    ];
 
     function normalizeHexColor(val) {
         const s = String(val || '').trim();
@@ -554,6 +700,58 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
         return `#${hx(f(0))}${hx(f(8))}${hx(f(4))}`;
     }
 
+    function ensureCustomFontControlsInjected() {
+        const modal = $('settingsModal');
+        if (!modal || $('fontStyleSel') || $('fontPatternGrid')) return;
+        const host = modal.querySelector('.modal-body') || modal.querySelector('.modal-card') || modal;
+
+        const wrap = el('div', 'custom-typo-box', null, 'margin-top:14px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--elev);');
+        wrap.appendChild(el('strong', null, '✍️ Styles & Paternes de Couleurs de Police', 'display:block;font-size:.9rem;margin-bottom:10px;color:var(--sky);'));
+
+        const row1 = el('div', 'row', null, 'gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;');
+        const styleLbl = el('label', null, 'Style de police : ', 'font-size:.82rem;color:var(--tx2);');
+        const styleSel = document.createElement('select');
+        styleSel.id = 'fontStyleSel';
+        styleSel.className = 'wamp-in';
+        styleSel.style.maxWidth = '230px';
+        for (const [key, cfg] of Object.entries(FONT_STYLES)) {
+            const o = document.createElement('option');
+            o.value = key;
+            o.textContent = cfg.label;
+            styleSel.appendChild(o);
+        }
+
+        const italicLbl = el('label', null, null, 'font-size:.82rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;');
+        const italicChk = document.createElement('input');
+        italicChk.type = 'checkbox';
+        italicChk.id = 'italicTextChk';
+        italicLbl.append(italicChk, document.createTextNode('Italique'));
+
+        row1.append(styleLbl, styleSel, italicLbl);
+
+        const patTitle = el('div', null, 'Paterne de couleurs de police :', 'font-size:.82rem;color:var(--tx2);margin-bottom:6px;');
+        const patGrid = el('div', 'font-pattern-grid', null, 'display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px;');
+        patGrid.id = 'fontPatternGrid';
+
+        for (const [key, pat] of Object.entries(FONT_COLOR_PATTERNS)) {
+            const btn = el('button', 'btn font-pattern-btn', null, 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;font-size:.76rem;text-align:left;');
+            btn.type = 'button';
+            btn.dataset.fpat = key;
+            btn.appendChild(el('span', null, pat.label));
+
+            const dots = el('span', null, null, 'display:inline-flex;gap:3px;flex-shrink:0;');
+            const swatchColors = pat.gradient
+                ? ['#38bdf8', '#c084fc', '#4ade80', '#fbbf24']
+                : [pat.tx || 'var(--tx)', pat.accent || 'var(--sky)', pat.kw || 'var(--warn)'].filter(Boolean);
+            swatchColors.slice(0, 4).forEach(c => dots.appendChild(el('span', null, null, `width:9px;height:9px;border-radius:50%;background:${c};border:1px solid rgba(0,0,0,.35);`)));
+            btn.appendChild(dots);
+            patGrid.appendChild(btn);
+        }
+
+        wrap.append(row1, patTitle, patGrid);
+        host.appendChild(wrap);
+    }
+
     function saveStats() { try { localStorage.setItem(ST_STATS, JSON.stringify(stats)); } catch (_) {} updateHeader(); }
     function saveUi() { try { localStorage.setItem(ST_UI, JSON.stringify(uiPrefs)); } catch (_) {} }
 
@@ -567,27 +765,72 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     }
 
     function applyUiPrefs() {
+        ensureCustomFontControlsInjected();
         const r = document.documentElement;
         uiPrefs.scale = Math.min(120, Math.max(85, Number(uiPrefs.scale) || 100));
         uiPrefs.font = Math.min(26, Math.max(12, Number(uiPrefs.font) || 18));
+
+        const fStyle = FONT_STYLES[uiPrefs.fontStyle] || FONT_STYLES.modern;
+        uiPrefs.fontStyle = FONT_STYLES[uiPrefs.fontStyle] ? uiPrefs.fontStyle : 'modern';
+        r.style.setProperty('--font-sans', fStyle.sans);
+        r.style.setProperty('--font-mono', fStyle.mono);
+        r.style.setProperty('--ui-letter-spacing', fStyle.spacing);
+        r.style.setProperty('--ui-line-height', fStyle.lineHeight);
+        r.dataset.fontStyle = uiPrefs.fontStyle;
+
         r.style.setProperty('--ui-scale', String(uiPrefs.scale / 100));
         r.style.setProperty('--font-size', `${uiPrefs.font}px`);
         r.style.setProperty('--code-size', `${Math.max(12, uiPrefs.font - 1.5)}px`);
+
         const isBold = Boolean(uiPrefs.boldText);
+        const isItalic = Boolean(uiPrefs.italicText);
         r.classList.toggle('ui-bold-text', isBold);
+        r.classList.toggle('ui-italic-text', isItalic);
         r.style.setProperty('--ui-font-weight', isBold ? '700' : '400');
-        const safeColor = normalizeHexColor(uiPrefs.fontColor);
-        if (safeColor) r.style.setProperty('--tx', safeColor);
+        r.style.setProperty('--ui-font-style', isItalic ? 'italic' : 'normal');
+
+        const pat = FONT_COLOR_PATTERNS[uiPrefs.fontPattern] || FONT_COLOR_PATTERNS.default;
+        uiPrefs.fontPattern = FONT_COLOR_PATTERNS[uiPrefs.fontPattern] ? uiPrefs.fontPattern : 'default';
+        const safeCustomColor = normalizeHexColor(uiPrefs.fontColor);
+        const effectiveTx = safeCustomColor || pat.tx;
+
+        if (effectiveTx) r.style.setProperty('--tx', effectiveTx);
         else r.style.removeProperty('--tx');
+
+        if (pat.tx2) r.style.setProperty('--tx2', pat.tx2);
+        else r.style.removeProperty('--tx2');
+
+        if (pat.accent) r.style.setProperty('--sky', pat.accent);
+        else r.style.removeProperty('--sky');
+
+        if (pat.kw) r.style.setProperty('--tok-kw', pat.kw);
+        else r.style.removeProperty('--tok-kw');
+
+        if (pat.str) r.style.setProperty('--tok-str', pat.str);
+        else r.style.removeProperty('--tok-str');
+
+        if (pat.num) r.style.setProperty('--tok-num', pat.num);
+        else r.style.removeProperty('--tok-num');
+
+        r.classList.toggle('font-pattern-prism', Boolean(pat.gradient));
+        r.dataset.fontPattern = uiPrefs.fontPattern;
 
         if ($('scaleRange')) $('scaleRange').value = String(uiPrefs.scale);
         if ($('scaleVal')) $('scaleVal').textContent = `${uiPrefs.scale}%`;
         if ($('fontRange')) $('fontRange').value = String(uiPrefs.font);
         if ($('fontVal')) $('fontVal').textContent = `${uiPrefs.font}px`;
+        if ($('fontStyleSel')) $('fontStyleSel').value = uiPrefs.fontStyle;
+        if ($('italicTextChk')) $('italicTextChk').checked = isItalic;
         if ($('boldTextChk')) $('boldTextChk').checked = isBold;
-        if ($('fontColorPicker')) $('fontColorPicker').value = safeColor || '#e6edf3';
-        if ($('fontColorHex')) $('fontColorHex').value = safeColor;
+        if ($('fontColorPicker')) $('fontColorPicker').value = safeCustomColor || normalizeHexColor(pat.tx) || '#e6edf3';
+        if ($('fontColorHex')) $('fontColorHex').value = safeCustomColor;
         if ($('examChk')) $('examChk').checked = Boolean(uiPrefs.examMode);
+
+        document.querySelectorAll('.font-pattern-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.fpat === uiPrefs.fontPattern);
+            b.classList.toggle('btn-primary', b.dataset.fpat === uiPrefs.fontPattern);
+        });
+
         $('leftSidebar')?.classList.toggle('collapsed', Boolean(uiPrefs.sidebarCollapsed));
         if ($('sbToggleBtn')) {
             $('sbToggleBtn').textContent = uiPrefs.sidebarCollapsed ? '»' : '«';
@@ -597,6 +840,16 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     }
 
     function initTypographySettingsControls() {
+        ensureCustomFontControlsInjected();
+        on('fontStyleSel', 'change', e => { uiPrefs.fontStyle = e.target.value; applyUiPrefs(); });
+        on('italicTextChk', 'change', e => { uiPrefs.italicText = Boolean(e.target.checked); applyUiPrefs(); });
+        document.querySelectorAll('.font-pattern-btn').forEach(btn => {
+            btn.onclick = () => {
+                uiPrefs.fontPattern = btn.dataset.fpat || 'default';
+                uiPrefs.fontColor = '';
+                applyUiPrefs();
+            };
+        });
         on('boldTextChk', 'change', e => { uiPrefs.boldText = Boolean(e.target.checked); applyUiPrefs(); });
         on('fontColorPicker', 'input', e => { uiPrefs.fontColor = normalizeHexColor(e.target.value); applyUiPrefs(); });
         on('fontColorHex', 'input', e => { const h = normalizeHexColor(e.target.value); if (h || !e.target.value.trim()) { uiPrefs.fontColor = h; applyUiPrefs(); } });
@@ -611,7 +864,7 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
                 box.appendChild(b);
             }
         }
-        on('resetFontColorBtn', 'click', () => { uiPrefs.fontColor = ''; applyUiPrefs(); });
+        on('resetFontColorBtn', 'click', () => { uiPrefs.fontColor = ''; uiPrefs.fontPattern = 'default'; applyUiPrefs(); });
     }
 
     function loadState() {
@@ -1033,7 +1286,7 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
             };
             const bSol = el('button', 'btn', 'Afficher la solution'); bSol.type = 'button'; bSol.onclick = () => setFb('mFbBox', 'info', '📘 Script DDL de référence', 'Vérifie la syntaxe `PRIMARY KEY` et `FOREIGN KEY (...) REFERENCES ...(...)`.', sc.ddlSolution);
             const bBack = el('button', 'btn', '← Voir MLD'); bBack.type = 'button'; bBack.onclick = () => { mState.step = 2; $('mFbBox')?.classList.add('hidden'); renderModelStep(); };
-            row.append(bCheck, bSol, bBack); box.append(task, ddlEd, row);
+            row.append(bCheck, bSol, bBack); box.appendChild(task, ddlEd, row);
         }
     }
 
@@ -1574,7 +1827,12 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     on('scaleRange', 'input', e => { uiPrefs.scale = Number(e.target.value); applyUiPrefs(); });
     on('fontRange', 'input', e => { uiPrefs.font = Number(e.target.value); applyUiPrefs(); });
     on('examChk', 'change', e => { uiPrefs.examMode = e.target.checked; applyUiPrefs(); startExamTimer(); });
-    on('resetUiBtn', 'click', () => { applyTheme('nuit-ardoise'); Object.assign(uiPrefs, { scale: 100, font: 18, boldText: false, fontColor: '', examMode: false }); applyUiPrefs(); startExamTimer(); });
+    on('resetUiBtn', 'click', () => {
+        applyTheme('nuit-ardoise');
+        Object.assign(uiPrefs, { scale: 100, font: 18, fontStyle: 'modern', fontPattern: 'default', italicText: false, boldText: false, fontColor: '', examMode: false });
+        applyUiPrefs();
+        startExamTimer();
+    });
 
     on('resetBtn', 'click', () => { stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 }; saveStats(); });
     ['regenBtn', 'diffSel', 'conceptSel'].forEach(id => on(id, id === 'regenBtn' ? 'click' : 'change', regenerate));
@@ -1582,7 +1840,7 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     on('solBtn', 'click', () => setFb('fbBox', 'info', '📘 Solution attendue', cur.hint, cur.solution));
     on('hintBtn', 'click', () => { renderRichText($('hintBox'), `Indice : ${cur.hint}`); $('hintBox')?.classList.toggle('hidden'); });
     on('clearBtn', 'click', () => { if ($('editor')) { $('editor').value = ''; $('editor').focus(); } });
-    on('schemaBtn', 'click', () => { if ($('schemaBtn') && $('schemaBody')) $('schemaBtn').textContent = $('schemaBody').classList.toggle('hidden') ? 'Afficher' : 'Replier'; });
+    on('schemaBtn', 'click', () => { if ($('schemaBtn') && $('schemaBody')) $('schemaBody').classList.toggle('hidden') ? 'Afficher' : 'Replier'; });
     on('closeAlertBtn', 'click', () => $('alertBar')?.classList.add('hidden'));
     on('editor', 'keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); validate(); } });
 

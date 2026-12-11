@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://iqlab.arpus.workers.dev; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';">
-    <title>IQ Lab — Révision SQL & Modélisation</title>
+    <title>IQ Lab — Plateforme de Révision Multi-Domaines</title>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
     <header class="topbar">
         <div class="top-row">
             <div class="top-left">
-                <div class="logo">∞</div>
+                <div class="logo" aria-hidden="true">∞</div>
                 <strong class="brand-title">IQ Lab</strong>
                 <span id="modePill" class="pill hide-md">⚡ Mode Local (35 gabarits)</span>
                 <span id="timerPill" class="pill timer-pill hidden">⏱️ 01:30</span>
@@ -22,7 +22,7 @@
                 <div class="chip hide-md">Série <strong id="streakDisp">0 🔥</strong></div>
                 <button type="button" class="btn" id="apiBtn" title="État de l’IA">IA</button>
                 <button type="button" class="btn" id="settingsBtn" title="Paramètres d'affichage">⚙️ Paramètres</button>
-                <button type="button" class="btn" id="resetBtn" title="Réinitialiser la progression">↺</button>
+                <button type="button" class="btn" id="resetBtn" title="Réinitialiser la progression" aria-label="Réinitialiser la progression">↺</button>
             </div>
         </div>
     </header>
@@ -30,30 +30,73 @@
     <div class="app-shell">
         <aside id="leftSidebar" class="sidebar-left" aria-label="Navigation et filtres d'exercices">
             <div class="sb-head">
-                <span id="sidebarSectionTitle" class="lbl sb-full" style="margin:0;color:var(--sky);">Parcours & Filtres · SQL</span>
-                <button type="button" id="sbToggleBtn" class="btn sb-toggle" title="Replier ou déplier le panneau" aria-expanded="true">«</button>
+                <span id="sidebarSectionTitle" class="lbl sb-full" style="margin:0;color:var(--sky);">Parcours &amp; Filtres</span>
+                <button type="button" id="sbToggleBtn" class="btn sb-toggle" title="Replier ou déplier le panneau" aria-label="Replier ou déplier le panneau" aria-expanded="true">«</button>
             </div>
 
             <div class="sb-sec sb-mini">
-                <button type="button" id="miniSqlBtn" class="btn mini-icon-btn active" title="Requêtes SQL">⚡</button>
-                <button type="button" id="miniDdlBtn" class="btn mini-icon-btn" title="Création & Modification (CREATE / ALTER / UPDATE)">🛠️</button>
-                <button type="button" id="miniModelBtn" class="btn mini-icon-btn" title="Modélisation MCD → MLD → SQL">📐</button>
-                <button type="button" id="miniWampBtn" class="btn mini-icon-btn" title="Serveur Wamp / phpMyAdmin">🖥️</button>
-                <button type="button" id="miniCodeBtn" class="btn mini-icon-btn" title="Atelier Code Multi-Domaines (C++, Python, Web, PHP, Flask)">💻</button>
-                <button type="button" id="miniCourseBtn" class="btn mini-icon-btn" title="Cours & Exemples (Débutant / Intermédiaire / Expert)">📚</button>
+                <button type="button" id="miniCourseBtn" class="btn mini-icon-btn" title="Cours & Exemples (Tous domaines)" aria-label="Cours et exemples">📚</button>
+                <button type="button" id="miniSqlBtn" class="btn mini-icon-btn active" title="Entraînement SQL" aria-label="Entraînement SQL">⚡</button>
+                <button type="button" id="miniCodeBtn" class="btn mini-icon-btn" title="Atelier Code Multi-Domaines" aria-label="Atelier Code Multi-Domaines">💻</button>
+                <button type="button" id="miniDdlBtn" class="btn mini-icon-btn" title="Création & Modification (DDL/DML)" aria-label="Création et modification">🛠️</button>
+                <button type="button" id="miniModelBtn" class="btn mini-icon-btn" title="Modélisation MCD → MLD → SQL" aria-label="Modélisation MCD vers MLD et SQL">📐</button>
+                <button type="button" id="miniWampBtn" class="btn mini-icon-btn" title="Serveur Wamp / phpMyAdmin" aria-label="Serveur Wamp et phpMyAdmin">🖥️</button>
             </div>
 
-            <div class="sb-sec sb-full">
-                <span class="lbl">Base de données & SQL</span>
-                <div class="nav-vert" role="tablist">
-                    <button type="button" class="domain-btn active" id="tabSqlBtn"><span>⚡ Requêtes SQL</span></button>
-                    <button type="button" class="domain-btn" id="tabDdlBtn"><span>🛠️ Création & Modif.</span></button>
-                    <button type="button" class="domain-btn" id="tabModelBtn"><span>📐 MCD → MLD → SQL</span></button>
-                    <button type="button" class="domain-btn" id="tabWampBtn"><span>🖥️ Serveur Wamp</span></button>
-                    <button type="button" class="domain-btn" id="tabCourseBtn"><span>📚 Cours & Exemples</span></button>
+            <!-- ENCADRÉ 1 : COURS & NIVEAUX (SÉPARÉ ET TOUJOURS ACCESSIBLE) -->
+            <div class="sb-sec sb-full" style="border:1px solid var(--bd);border-radius:10px;padding:10px;background:rgba(56,189,248,.04);">
+                <span class="lbl" style="color:var(--sky);">Cours &amp; Niveaux</span>
+                <div class="nav-vert" style="margin-bottom:8px;">
+                    <button type="button" class="domain-btn" id="tabCourseBtn"><span>📚 Cours &amp; Exemples</span></button>
+                </div>
+                <div>
+                    <label class="lbl" for="courseLvlSel" style="font-size:.65rem;">Niveau de cours</label>
+                    <select id="courseLvlSel" aria-label="Choisir le seuil du cours">
+                        <option value="Débutant">🟢 Seuil 1 : Débutant</option>
+                        <option value="Intermédiaire">🟡 Seuil 2 : Intermédiaire</option>
+                        <option value="Expert">🔴 Seuil 3 : Expert</option>
+                    </select>
+                </div>
+                <div id="courseFiltersBox" class="hidden" style="margin-top:6px;">
+                    <label class="lbl" for="courseDomainSel" style="font-size:.65rem;">Filtrer un domaine</label>
+                    <select id="courseDomainSel" aria-label="Choisir le domaine du cours">
+                        <option value="ALL">🌐 Tous les domaines</option>
+                        <option value="SQL">⚡ SQL</option>
+                        <option value="CPP">⚙️ C++ POO</option>
+                        <option value="MICROPYTHON">🔌 MicroPython</option>
+                        <option value="PYTHON">🐍 Python</option>
+                        <option value="WEB">🌐 HTML / CSS / JS</option>
+                        <option value="PHPAJAX">🐘 PHP / AJAX</option>
+                        <option value="FLASK">🌶️ Flask / Jinja2</option>
+                    </select>
                 </div>
             </div>
 
+            <!-- ENCADRÉ 2 : TOUS LES DOMAINES À ÉGALITÉ -->
+            <div class="sb-sec sb-full" style="border:1px solid var(--bd);border-radius:10px;padding:10px;">
+                <span class="lbl">Domaines d'entraînement</span>
+                <div class="nav-vert" id="allDomainsNav">
+                    <button type="button" class="domain-btn active" id="tabSqlBtn" data-dom="SQL"><span>⚡ SQL</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="CPP"><span>⚙️ C++ POO</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="MICROPYTHON"><span>🔌 MicroPython</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="PYTHON"><span>🐍 Python</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="WEB"><span>🌐 HTML / CSS / JS</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="PHPAJAX"><span>🐘 PHP / AJAX</span><span class="soon-tag">Actif</span></button>
+                    <button type="button" class="domain-btn" data-cdom="FLASK"><span>🌶️ Flask / Jinja2</span><span class="soon-tag">Actif</span></button>
+                </div>
+            </div>
+
+            <!-- ENCADRÉ 3 : ATELIERS SPÉCIALISÉS BASE DE DONNÉES -->
+            <div class="sb-sec sb-full" style="border:1px solid var(--bd);border-radius:10px;padding:10px;">
+                <span class="lbl">Ateliers Base de Données</span>
+                <div class="nav-vert" role="tablist">
+                    <button type="button" class="domain-btn" id="tabDdlBtn"><span>🛠️ Création &amp; Modif.</span></button>
+                    <button type="button" class="domain-btn" id="tabModelBtn"><span>📐 MCD → MLD → SQL</span></button>
+                    <button type="button" class="domain-btn" id="tabWampBtn"><span>🖥️ Serveur Wamp</span></button>
+                </div>
+            </div>
+
+            <!-- FILTRES CONTEXTUELS SELON L'ONGLET ACTIF -->
             <div id="sqlFiltersBox" class="sb-sec sb-full">
                 <span class="lbl">Filtres SQL</span>
                 <div>
@@ -96,30 +139,6 @@
                 <button type="button" id="nextScenarioBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">🎲 Scénario suivant</button>
             </div>
 
-            <div id="courseFiltersBox" class="sb-sec sb-full hidden">
-                <span class="lbl">Filtres du Cours</span>
-                <div>
-                    <label class="lbl" for="courseDomainSel" style="font-size:.65rem;">Domaine étudié</label>
-                    <select id="courseDomainSel" aria-label="Choisir le domaine du cours">
-                        <option value="SQL">⚡ SQL & Modélisation</option>
-                        <option value="CPP">⚙️ C++ POO</option>
-                        <option value="MICROPYTHON">🔌 MicroPython (ESP32)</option>
-                        <option value="PYTHON">🐍 Python</option>
-                        <option value="WEB">🌐 HTML / CSS / JS</option>
-                        <option value="PHPAJAX">🐘 PHP / AJAX</option>
-                        <option value="FLASK">🌶️ Flask / Jinja2</option>
-                    </select>
-                </div>
-                <div style="margin-top:4px;">
-                    <label class="lbl" for="courseLvlSel" style="font-size:.65rem;">Niveau de cours</label>
-                    <select id="courseLvlSel" aria-label="Choisir le seuil du cours">
-                        <option value="Débutant">🟢 Seuil 1 : Débutant</option>
-                        <option value="Intermédiaire">🟡 Seuil 2 : Intermédiaire</option>
-                        <option value="Expert">🔴 Seuil 3 : Expert</option>
-                    </select>
-                </div>
-            </div>
-
             <div id="codeFiltersBox" class="sb-sec sb-full hidden">
                 <span class="lbl">Filtres Code</span>
                 <div>
@@ -153,22 +172,10 @@
                 </div>
                 <button type="button" id="sbExportSqlBtn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;">💾 Exporter dump .sql</button>
             </div>
-
-            <div class="sb-sec sb-full" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--bd);">
-                <span class="lbl">Domaines Programmation</span>
-                <div class="nav-vert" id="codeDomainsNav">
-                    <button type="button" class="domain-btn" data-cdom="CPP"><span>⚙️ C++ POO</span><span class="soon-tag">Actif</span></button>
-                    <button type="button" class="domain-btn" data-cdom="MICROPYTHON"><span>🔌 MicroPython</span><span class="soon-tag">Actif</span></button>
-                    <button type="button" class="domain-btn" data-cdom="PYTHON"><span>🐍 Python</span><span class="soon-tag">Actif</span></button>
-                    <button type="button" class="domain-btn" data-cdom="WEB"><span>🌐 HTML / CSS / JS</span><span class="soon-tag">Actif</span></button>
-                    <button type="button" class="domain-btn" data-cdom="PHPAJAX"><span>🐘 PHP / AJAX</span><span class="soon-tag">Actif</span></button>
-                    <button type="button" class="domain-btn" data-cdom="FLASK"><span>🌶️ Flask / Jinja2</span><span class="soon-tag">Actif</span></button>
-                </div>
-            </div>
         </aside>
 
         <div class="main-area">
-            <div id="alertBar" class="alert-bar hidden">
+            <div id="alertBar" class="alert-bar hidden" role="alert">
                 <div class="alert-box flex-bt">
                     <span id="alertTxt"></span>
                     <button type="button" id="closeAlertBtn" aria-label="Fermer l'alerte" style="background:none;border:none;color:inherit;font-weight:700;cursor:pointer;">✕</button>
@@ -255,7 +262,7 @@
                         <div id="ddlKwBar" class="kw-bar"></div>
                         <textarea id="ddlEditor" maxlength="750" spellcheck="false" autocomplete="off" placeholder="Ex: CREATE TABLE ... ou ALTER TABLE ... ou UPDATE ..."></textarea>
                         <div class="row" style="margin-top:11px;">
-                            <button type="button" id="valDdlBtn" class="btn btn-ok">Exécuter & Valider (Ctrl+Entrée)</button>
+                            <button type="button" id="valDdlBtn" class="btn btn-ok">Exécuter &amp; Valider (Ctrl+Entrée)</button>
                             <button type="button" id="solDdlBtn" class="btn">Afficher la solution</button>
                         </div>
                     </section>
@@ -289,7 +296,7 @@
                         </div>
                         <div id="mBrief" class="prompt"></div>
                         <div class="stepper">
-                            <div id="st1" class="step-pill active">1. MCD & Cardinalités</div>
+                            <div id="st1" class="step-pill active">1. MCD &amp; Cardinalités</div>
                             <div id="st2" class="step-pill">2. MLD Relationnel</div>
                             <div id="st3" class="step-pill">3. SQL CREATE TABLE</div>
                         </div>
@@ -312,7 +319,7 @@
 
                     <section class="card">
                         <div class="flex-bt" style="margin-bottom:8px;">
-                            <strong style="font-size:.92rem;">🏆 Progression & Badges</strong>
+                            <strong style="font-size:.92rem;">🏆 Progression &amp; Badges</strong>
                             <span id="badgeCount" class="pill">0 / 4</span>
                         </div>
                         <div id="badgeList" class="badge-list"></div>
@@ -320,17 +327,18 @@
                 </aside>
             </main>
 
-            <!-- VUE 4 : COURS & EXEMPLES CONCRETS PAR SEUIL (DÉBUTANT / INTERMÉDIAIRE / EXPERT) -->
+            <!-- VUE 4 : COURS & EXEMPLES CONCRETS TOUS DOMAINES -->
             <main id="courseView" class="hidden">
                 <section class="card" style="margin-bottom:16px;">
-                    <div class="flex-bt">
+                    <div class="flex-bt" style="flex-wrap:wrap;gap:12px;">
                         <div>
                             <strong style="font-size:1.05rem;">📚 Parcours de Cours Multi-Domaines</strong>
-                            <p style="font-size:.82rem;color:var(--tx2);margin-top:3px;">Choisis une matière et un seuil de progression pour étudier les notions clés avec des exemples concrets prêts à tester dans l'éditeur.</p>
+                            <p style="font-size:.82rem;color:var(--tx2);margin-top:3px;">Tous les domaines sont réunis par niveau : commence dès zéro en Débutant ou filtre une matière précise.</p>
                         </div>
-                        <div class="row">
-                            <select id="courseTopDomSel" style="width:auto;min-width:185px;" aria-label="Domaine du cours">
-                                <option value="SQL">⚡ SQL & Modélisation</option>
+                        <div class="row" style="flex-wrap:wrap;">
+                            <select id="courseTopDomSel" style="width:auto;min-width:190px;" aria-label="Domaine du cours">
+                                <option value="ALL">🌐 Tous les domaines</option>
+                                <option value="SQL">⚡ SQL &amp; Modélisation</option>
                                 <option value="CPP">⚙️ C++ POO</option>
                                 <option value="MICROPYTHON">🔌 MicroPython (ESP32)</option>
                                 <option value="PYTHON">🐍 Python</option>
@@ -346,7 +354,7 @@
                         </div>
                     </div>
                 </section>
-                <div id="courseCardsBox" class="course-grid"></div>
+                <div id="courseCardsBox"></div>
             </main>
 
             <!-- VUE 5 : ATELIER DE CODE MULTI-DOMAINES -->
@@ -391,7 +399,7 @@
                 <aside class="col">
                     <section class="card">
                         <div class="flex-bt" style="padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid var(--bd);">
-                            <strong id="codeRefTitle" style="font-size:.95rem;">📘 Mémo syntaxique & Contexte</strong>
+                            <strong id="codeRefTitle" style="font-size:.95rem;">📘 Mémo syntaxique &amp; Contexte</strong>
                             <span id="codeRefTag" class="pill">Référence</span>
                         </div>
                         <div id="codeRefBody"></div>
@@ -438,7 +446,7 @@
                         </div>
 
                         <div class="pma-tabs" role="tablist">
-                            <button type="button" class="pma-tab active" data-pmatab="overview">📋 Tables & Nouvelle table</button>
+                            <button type="button" class="pma-tab active" data-pmatab="overview">📋 Tables &amp; Nouvelle table</button>
                             <button type="button" class="pma-tab" data-pmatab="browse">🔍 Parcourir</button>
                             <button type="button" class="pma-tab" data-pmatab="structure">🧱 Structure (PK / FK)</button>
                             <button type="button" class="pma-tab" data-pmatab="insert">➕ Insérer</button>
@@ -484,7 +492,7 @@
                     <div style="font-size:.75rem;color:var(--tx2);">Zoom global (85 % à 120 %)</div>
                 </div>
                 <div class="range-wrap">
-                    <input type="range" id="scaleRange" min="85" max="120" step="5" value="100">
+                    <input type="range" id="scaleRange" min="85" max="120" step="5" value="100" aria-label="Échelle de l'interface">
                     <span id="scaleVal" class="mono" style="font-size:.8rem;min-width:42px;">100%</span>
                 </div>
             </div>
@@ -494,7 +502,7 @@
                     <div style="font-size:.75rem;color:var(--tx2);">Texte et éditeur SQL (13 px à 18 px)</div>
                 </div>
                 <div class="range-wrap">
-                    <input type="range" id="fontRange" min="13" max="18" step="1" value="15">
+                    <input type="range" id="fontRange" min="13" max="18" step="1" value="15" aria-label="Taille de la police">
                     <span id="fontVal" class="mono" style="font-size:.8rem;min-width:42px;">15px</span>
                 </div>
             </div>
@@ -503,7 +511,7 @@
                     <strong style="font-size:.85rem;">⏱️ Mode Examen (Chrono 90s)</strong>
                     <div style="font-size:.75rem;color:var(--tx2);">Compte à rebours par question SQL (+10 XP bonus)</div>
                 </div>
-                <input type="checkbox" id="examChk" class="switch-chk">
+                <input type="checkbox" id="examChk" class="switch-chk" aria-label="Activer le mode Examen">
             </div>
             <div class="flex-bt" style="margin-top:14px;">
                 <button type="button" id="resetUiBtn" class="btn">Valeurs par défaut</button>

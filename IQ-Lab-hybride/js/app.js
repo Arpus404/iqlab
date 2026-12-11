@@ -6,12 +6,12 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); return el; };
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const el = (tag, cls, text, css) => {
-        const n = document.createElement(tag);
-        if (cls) n.className = cls;
-        if (text !== undefined) n.textContent = String(text);
-        if (css) n.style.cssText = css;
-        return n;
-    };
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    if (css) n.style.cssText = css;
+    return n;
+};
 
     const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
     try { sessionStorage.removeItem('sql_rev_gemini_key'); } catch (_) {}
@@ -316,31 +316,31 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
         const badgeCls = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
 
         for (const domKey of (domain === 'ALL' ? Object.keys(COURSES) : [domain])) {
-            const list = COURSES[domKey]?.[level] || [];
-            if (!list.length) continue;
-            const sec = el('section', null, null, 'margin-bottom:24px;');
-            const row = el('div', 'flex-bt', null, 'margin-bottom:10px;');
-            row.appendChild(el('h3', null, `${DOMAIN_LABELS[domKey] || domKey} — ${level}`, 'font-size:1rem;color:var(--sky);margin:0;'));
-            const grid = el('div', 'course-grid');
+    const list = COURSES[domKey]?.[level] || [];
+    if (!list.length) continue;
+    const sec = el('section', null, undefined, 'margin-bottom:24px;');
+    const row = el('div', 'flex-bt', undefined, 'margin-bottom:10px;');
+    row.appendChild(el('h3', null, `${DOMAIN_LABELS[domKey] || domKey} — ${level}`, 'font-size:1rem;color:var(--sky);margin:0;'));
+    const grid = el('div', 'course-grid');
 
-            for (const lesson of list) {
-                const card = el('article', 'lesson-card');
-                const head = el('div', 'flex-bt');
-                head.append(el('strong', null, lesson.title, 'font-size:.94rem;color:var(--sky);'), el('span', badgeCls, level));
-                const desc = el('p', null, null, 'font-size:.85rem;');
-                renderRichText(desc, lesson.desc);
-                card.append(head, desc);
+    for (const lesson of list) {
+        const card = el('article', 'lesson-card');
+        const head = el('div', 'flex-bt');
+        head.append(el('strong', null, lesson.title, 'font-size:.94rem;color:var(--sky);'), el('span', badgeCls, level));
+        const desc = el('p', null, undefined, 'font-size:.85rem;');
+        renderRichText(desc, lesson.desc);
+        card.append(head, desc);
 
-                for (const pt of lesson.points) {
-                    const p = el('div', 'lesson-point');
-                    renderRichText(p, pt);
-                    card.appendChild(p);
-                }
-                const pre = el('pre', 'sol-pre mono');
-                renderHighlightedSQL(pre, lesson.sql);
-                card.appendChild(pre);
+        for (const pt of lesson.points) {
+            const p = el('div', 'lesson-point');
+            renderRichText(p, pt);
+            card.appendChild(p);
+        }
+        const pre = el('pre', 'sol-pre mono');
+        renderHighlightedSQL(pre, lesson.sql);
+        card.appendChild(pre);
 
-                const actRow = el('div', 'flex-bt', null, 'margin-top:auto;');
+        const actRow = el('div', 'flex-bt', undefined, 'margin-top:auto;');
                 const isCode = lesson.targetTab.startsWith('code:');
                 const btn = el('button', 'btn btn-primary', isCode ? "💻 Tester dans l'atelier Code" : (lesson.targetTab === 'ddl' ? "🛠️ Tester dans l'atelier DDL" : "⚡ Tester dans l'éditeur SQL"));
                 btn.type = 'button';

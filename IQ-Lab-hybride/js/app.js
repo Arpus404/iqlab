@@ -334,77 +334,206 @@ import {
         if (last < sql.length) target.appendChild(document.createTextNode(sql.slice(last)));
     }
 
-    /* =====================================================================
+ /* =====================================================================
        2. PAGE DE COURS AVEC EXEMPLES CONCRETS & SEUILS (TOUS DOMAINES)
        ===================================================================== */
     const COURSES = {
         'SQL': {
             'Débutant': [
                 {
-                    title: '1. Facettes du SQL (LDD, LMD, LCD) & Lecture (SELECT, DISTINCT)',
-                    desc: 'SQL regroupe le **LDD** (`CREATE`, `ALTER`, `DROP`), le **LMD** (`INSERT`, `UPDATE`, `DELETE`, `SELECT`) et le **LCD** (`GRANT`, `REVOKE`). Une instruction se termine par `;`. `DISTINCT` élimine les doublons.',
-                    points: ['Utilise `*` pour sélectionner toutes les colonnes d\'une table.', '`SELECT DISTINCT Age` affiche chaque âge une seule fois.', 'Les chaînes de caractères s\'écrivent entre apostrophes `\'...\'`.'],
-                    sql: "SELECT DISTINCT Age\nFROM Employer;",
+                    title: '0. Zéro SQL : qu\'est-ce qu\'une base, une table, une ligne et une colonne ?',
+                    desc: 'Imagine un classeur Excel : une **base de données** contient des **tables** (comme des onglets). Chaque table est organisée en **colonnes** (le type d\'information, ex. `Nom`, `Ville`, `Salaire`) et en **lignes** (une fiche complète, ex. un employé). SQL est le langage qui permet de demander ou modifier ces informations.',
+                    points: [
+                        'Une instruction SQL se termine généralement par un point-virgule `;`.',
+                        'Les textes (`VARCHAR`, `CHAR`) s\'écrivent entre apostrophes simples : `\'Lille\'`, `\'Dupont\'`.',
+                        'Les nombres (`INT`, `FLOAT`) s\'écrivent sans apostrophes : `1500`, `41`.'
+                    ],
+                    sql: "-- Afficher toutes les colonnes (*) et toutes les lignes de la table Employer\nSELECT *\nFROM Employer;",
                     targetTab: 'sql'
                 },
                 {
-                    title: '2. Filtrage avec WHERE (BETWEEN, IN, LIKE, IS NOT NULL)',
-                    desc: '`WHERE` sélectionne les lignes selon des comparaisons (`=`, `!=`, `<>`, `>`, `<`), des intervalles (`BETWEEN ... AND ...`), des listes (`IN (...)`), des motifs (`LIKE`) ou l\'absence/présence de `NULL`.',
-                    points: ['`Salaire BETWEEN 1200 AND 1800` encadre un intervalle.', '`Ville IN (\'Lille\', \'Nice\', \'Marseille\')` teste l\'appartenance à une liste.', 'Pour tester les valeurs non nulles, utilise `IS NOT NULL` (jamais `= NULL`).'],
-                    sql: "SELECT Nom, Prenom\nFROM Employer\nWHERE Ville IN ('Lille', 'Nice', 'Marseille')\n  AND Code_postal IS NOT NULL;",
+                    title: '1. Choisir uniquement les colonnes utiles (SELECT ... FROM ...)',
+                    desc: 'Au lieu d\'afficher toute la fiche avec `*`, on peut lister uniquement les colonnes qui nous intéressent, séparées par des virgules. `SELECT` indique quoi afficher et `FROM` indique dans quelle table chercher.',
+                    points: [
+                        'Alléger l\'affichage évite de lire des colonnes inutiles.',
+                        'Respecte bien l\'orthographe des colonnes de la table (`Nom`, `Prenom`, `Ville`, `Salaire`).'
+                    ],
+                    sql: "-- Afficher uniquement le nom, le prénom et la ville des employés\nSELECT Nom, Prenom, Ville\nFROM Employer;",
                     targetTab: 'sql'
                 },
                 {
-                    title: '3. LDD : Créer et modifier une table (CREATE, ALTER)',
-                    desc: '`CREATE TABLE` définit les colonnes, types (`INTEGER`, `VARCHAR`, `CHAR`, `DATE`...) et contraintes (`NOT NULL`, `DEFAULT`). `ALTER TABLE` modifie la structure (`ADD`, `DROP`, `MODIFY`, `CHANGE`).',
-                    points: ['`ALTER TABLE ... ADD ...` ajoute une colonne.', '`ALTER TABLE ... MODIFY ...` change le type d\'une colonne (`CHAR(2)` par exemple).'],
-                    sql: "ALTER TABLE Utilisateur\nADD Adresse_rue VARCHAR(255);\n\nALTER TABLE Utilisateur\nMODIFY Pays CHAR(2);",
+                    title: '2. Filtrer les lignes avec WHERE (=, !=, >, <, >=, <=)',
+                    desc: 'La clause `WHERE` agit comme un filtre : seules les lignes qui respectent la condition sont conservées. On peut comparer des nombres (`>`, `<`, `>=`, `<=`) ou des textes (`=`, `!=`, `<>`).',
+                    points: [
+                        '`=` vérifie l\'égalité ; `!=` ou `<>` vérifie la différence.',
+                        '`Salaire > 1600` ne garde que les salaires strictement supérieurs à `1600`.'
+                    ],
+                    sql: "-- Employés ayant un salaire strictement supérieur à 1600\nSELECT Nom, Prenom, Salaire\nFROM Employer\nWHERE Salaire > 1600;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '3. Combiner des conditions avec AND et OR',
+                    desc: 'Pour poser une question plus précise, on relie plusieurs conditions avec `AND` (toutes les conditions doivent être vraies) ou `OR` (au moins une condition doit être vraie).',
+                    points: [
+                        'Avec `AND`, la ligne doit remplir les deux critères en même temps.',
+                        'Avec `OR`, une ligne correspond dès qu\'un des critères est vrai.'
+                    ],
+                    sql: "-- Employés situés à Nice ET âgés de plus de 40 ans\nSELECT Nom, Prenom, Age, Ville\nFROM Employer\nWHERE Ville = 'Nice' AND Age > 40;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '4. Trier et limiter les lignes (ORDER BY & LIMIT)',
+                    desc: '`ORDER BY` range les résultats selon une colonne : `ASC` trie du plus petit au plus grand (par défaut), `DESC` trie du plus grand au plus petit. `LIMIT` permet de ne garder que les `N` premières lignes.',
+                    points: [
+                        '`ORDER BY tarif DESC LIMIT 2` affiche les 2 achats les plus élevés.',
+                        '`ORDER BY` se place après `FROM` et `WHERE`.'
+                    ],
+                    sql: "-- Les 2 achats les plus chers dans la table Achat\nSELECT id, client, tarif, date\nFROM Achat\nORDER BY tarif DESC\nLIMIT 2;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '5. Ajouter une ligne avec INSERT INTO ... VALUES ...',
+                    desc: 'Pour enregistrer de nouvelles données dans une table, on utilise `INSERT INTO nom_table (col1, col2, ...) VALUES (val1, val2, ...)`. L\'ordre des valeurs doit correspondre à l\'ordre des colonnes listées.',
+                    points: [
+                        'Les chaînes de caractères restent entre apostrophes (`\'Pierre\'`, `\'2012-12-10\'`).',
+                        'Les valeurs numériques s\'écrivent directement (`75`).'
+                    ],
+                    sql: "-- Ajouter un nouvel achat dans la table Achat\nINSERT INTO Achat (client, tarif, date)\nVALUES ('Pierre', 75, '2012-12-10');",
+                    targetTab: 'ddl'
+                },
+                {
+                    title: '6. Modifier ou supprimer des lignes ciblées (UPDATE / DELETE)',
+                    desc: '`UPDATE table SET col = nouvelle_valeur WHERE ...` met à jour des lignes existantes. `DELETE FROM table WHERE ...` supprime des lignes.',
+                    points: [
+                        '⚠️ Sans `WHERE`, `UPDATE` ou `DELETE` modifie ou supprime **toutes** les lignes de la table.',
+                        'Teste toujours mentalement (ou avec un `SELECT` équivalent) la condition `WHERE`.'
+                    ],
+                    sql: "-- Supprimer les lignes où Ville vaut 'Nice'\nDELETE FROM Employer\nWHERE Ville = 'Nice';",
                     targetTab: 'ddl'
                 }
             ],
             'Intermédiaire': [
                 {
-                    title: '1. Tri multi-critères (ORDER BY ASC / DESC) & Fonctions chaînes',
-                    desc: '`ORDER BY` trie les résultats (`ASC` croissant par défaut, `DESC` décroissant). Les fonctions de chaînes (`CONCAT`, `LENGTH`, `SUBSTRING`, `UPPER`, `LOWER`) manipulent les textes.',
-                    points: ['On peut trier sur plusieurs colonnes séparées par des virgules.', '`CONCAT(Nom, \' \', Prenom)` réunit nom et prénom avec un espace.'],
-                    sql: "SELECT Nom, Prenom, Salaire\nFROM Employer\nWHERE Salaire > 1500\nORDER BY Nom ASC, Prenom DESC;",
+                    title: '1. Éliminer les doublons avec DISTINCT',
+                    desc: 'Quand une colonne contient plusieurs fois la même valeur (ex. plusieurs employés dans la même ville ou au même âge), `SELECT DISTINCT` n\'affiche chaque valeur qu\'une seule fois.',
+                    points: [
+                        '`SELECT DISTINCT Age FROM Employer;` liste les âges uniques présents dans la table.',
+                        'Utile pour découvrir les catégories existantes avant de filtrer ou regrouper.'
+                    ],
+                    sql: "-- Lister chaque âge distinct présent dans Employer\nSELECT DISTINCT Age\nFROM Employer;",
                     targetTab: 'sql'
                 },
                 {
-                    title: '2. Agrégats (COUNT, SUM, AVG, MIN, MAX), GROUP BY et HAVING',
-                    desc: '`GROUP BY` regroupe les lignes par colonne. `HAVING` filtre les groupes **après** agrégation, contrairement à `WHERE` qui filtre les lignes **avant** regroupement.',
-                    points: ['Ordre logique : `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`.', 'Utilise `HAVING SUM(tarif) > 40` pour filtrer un total par client.'],
-                    sql: "SELECT client, SUM(tarif)\nFROM Achat\nGROUP BY client\nHAVING SUM(tarif) > 40;",
+                    title: '2. Valeurs absentes ou renseignées (IS NULL / IS NOT NULL)',
+                    desc: 'En SQL, `NULL` signifie « valeur absente / inconnue » (ce n\'est ni `0`, ni une chaîne vide). On ne peut pas écrire `= NULL` : on utilise obligatoirement `IS NULL` ou `IS NOT NULL`.',
+                    points: [
+                        '`WHERE Age IS NULL` trouve les lignes sans âge renseigné.',
+                        '`WHERE Code_postal IS NOT NULL` ne garde que les lignes ayant un code postal.'
+                    ],
+                    sql: "-- Utilisateurs dont l'Age est inconnu (NULL)\nSELECT Nom, Prenom, Email\nFROM Utilisateur\nWHERE Age IS NULL;",
                     targetTab: 'sql'
                 },
                 {
-                    title: '3. Mise à jour et suppression contrôlées (UPDATE, DELETE)',
-                    desc: '`UPDATE ... SET ... WHERE ...` modifie des lignes existantes ; `DELETE FROM ... WHERE ...` supprime des lignes.',
-                    points: ['⚠️ Sans `WHERE`, `UPDATE` ou `DELETE` affecte toutes les lignes de la table.', 'On peut calculer une hausse directement : `Salaire = Salaire * 1.2`.'],
-                    sql: "UPDATE Employer\nSET Salaire = Salaire * 1.2\nWHERE Ville = 'Nice' AND Age > 50;",
+                    title: '3. Listes et intervalles (IN, BETWEEN ... AND ..., LIKE)',
+                    desc: '`IN (...)` vérifie si une valeur appartient à une liste ; `BETWEEN a AND b` vérifie un intervalle (bornes incluses) ; `LIKE` cherche un motif texte avec `%` (n\'importe quelle suite de caractères).',
+                    points: [
+                        '`Ville IN (\'Lille\', \'Nice\', \'Marseille\')` est plus lisible qu\'une longue suite de `OR`.',
+                        '`Prenom LIKE \'A%x\'` cherche les prénoms commençant par `A` et finissant par `x`.'
+                    ],
+                    sql: "-- Employés de Lille, Nice ou Marseille avec code postal renseigné\nSELECT Nom, Prenom, Ville, Code_postal\nFROM Employer\nWHERE Ville IN ('Lille', 'Nice', 'Marseille')\n  AND Code_postal IS NOT NULL;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '4. Tri multi-critères (ORDER BY col1 ASC, col2 DESC)',
+                    desc: 'Lorsque deux lignes ont la même valeur sur la première colonne de tri, on peut ajouter une deuxième (ou troisième) colonne pour départager les ex æquo.',
+                    points: [
+                        '`ORDER BY Nom ASC, Prenom DESC` trie d\'abord par `Nom` croissant, puis par `Prenom` décroissant.',
+                        'Précise `ASC` ou `DESC` explicitement pour éviter toute ambiguïté.'
+                    ],
+                    sql: "-- Salaires > 1500 triés par Nom croissant puis Prenom décroissant\nSELECT Nom, Prenom, Salaire\nFROM Employer\nWHERE Salaire > 1500\nORDER BY Nom ASC, Prenom DESC;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '5. Fonctions d\'agrégation (COUNT, SUM, AVG, MIN, MAX)',
+                    desc: 'Les fonctions d\'agrégation résument plusieurs lignes en une ou plusieurs valeurs calculées : `COUNT(*)` compte les lignes, `SUM()` additionne, `AVG()` calcule la moyenne, `MIN()` et `MAX()` trouvent le minimum et le maximum.',
+                    points: [
+                        '`COUNT(DISTINCT Ville)` compte le nombre de villes distinctes.',
+                        '`AVG(Salaire)` calcule le salaire moyen.'
+                    ],
+                    sql: "-- Nombre de villes distinctes dans Employer\nSELECT COUNT(DISTINCT Ville)\nFROM Employer;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '6. Regrouper avec GROUP BY et filtrer les groupes avec HAVING',
+                    desc: '`GROUP BY` regroupe les lignes par colonne afin de calculer un agrégat par groupe. `WHERE` filtre les lignes **avant** le regroupement ; `HAVING` filtre les groupes **après** le calcul d\'agrégat.',
+                    points: [
+                        'Ordre logique : `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`.',
+                        'Utilise `HAVING SUM(tarif) > 40` pour ne garder que les clients dont le total dépasse `40`.'
+                    ],
+                    sql: "-- Total d'achats par client uniquement si la somme dépasse 40\nSELECT client, SUM(tarif) AS total\nFROM Achat\nGROUP BY client\nHAVING SUM(tarif) > 40\nORDER BY total DESC;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '7. Mise à jour calculée avec UPDATE ... SET ... WHERE ...',
+                    desc: 'Dans `UPDATE`, la nouvelle valeur d\'une colonne peut se calculer à partir de sa valeur actuelle (par exemple une hausse de 20 % avec `* 1.2` ou un bonus `+ 100`).',
+                    points: [
+                        '`SET Salaire = Salaire * 1.2` applique une hausse de 20 % uniquement aux lignes filtrées par `WHERE`.',
+                        'Vérifie toujours les critères `AND` / `IS NOT NULL` avant d\'exécuter.'
+                    ],
+                    sql: "-- Augmenter de 20 % le salaire des employés de Nice de plus de 50 ans\nUPDATE Employer\nSET Salaire = Salaire * 1.2\nWHERE Ville = 'Nice' AND Age > 50;",
                     targetTab: 'ddl'
                 }
             ],
             'Expert': [
                 {
                     title: '1. Jointures entre tables (Employer & Agence)',
-                    desc: 'La jointure rapproche plusieurs tables selon une égalité de colonnes (`Employer.Ref = Agence.Ref`) ou via `INNER JOIN ... ON ...`.',
-                    points: ['Précise le nom de la table (`Employer.Ref`, `Agence.Ref`) en cas de colonne homonyme.', 'Combine jointure et `WHERE` pour filtrer sur `Localite = \'Lille\'`.'],
-                    sql: "SELECT Region, Nom, Prenom\nFROM Employer, Agence\nWHERE Employer.Ref = Agence.Ref\n  AND Localite = 'Lille';",
+                    desc: 'Dans une base relationnelle, les informations sont réparties dans plusieurs tables liées par des clés (ici `Employer.Ref` et `Agence.Ref`). La jointure permet de croiser les données des deux tables.',
+                    points: [
+                        'Qualifie les colonnes avec le nom de la table (`Employer.Ref`, `Agence.Ref`) pour éviter toute ambiguïté.',
+                        'Combine la jointure avec `WHERE` ou `GROUP BY` pour analyser les données par agence ou région.'
+                    ],
+                    sql: "-- Région, nom et prénom des employés rattachés à une agence à Lille\nSELECT Region, Nom, Prenom\nFROM Employer, Agence\nWHERE Employer.Ref = Agence.Ref\n  AND Localite = 'Lille';",
                     targetTab: 'sql'
                 },
                 {
-                    title: '2. Sous-requêtes dans WHERE & Contraintes',
-                    desc: 'Une sous-requête est un `SELECT` placé entre parenthèses dans la clause d\'une autre requête. Elle peut retourner une valeur scalaire (avec `=`, `>`, `<`) ou une liste (avec `IN`, `ANY`, `ALL`).',
-                    points: ['Entoure toujours la sous-requête de parenthèses : `(SELECT AVG(Salaire) FROM Employer)`.', 'La clause `ORDER BY` est interdite dans une sous-requête et le `SELECT` interne ne retourne qu\'un attribut.'],
-                    sql: "SELECT *\nFROM Employer\nWHERE Salaire > (SELECT AVG(Salaire) FROM Employer);",
+                    title: '2. Jointure avec agrégation et tri par région',
+                    desc: 'Associer une jointure (`INNER JOIN ... ON ...` ou jointure par clé) à `GROUP BY` et `ORDER BY` permet de produire des indicateurs consolidés par zone ou par structure.',
+                    points: [
+                        'Vérifie que chaque colonne non agrégée de `SELECT` est présente dans `GROUP BY`.',
+                        'Utilise `ORDER BY Region ASC` pour ordonner la synthèse.'
+                    ],
+                    sql: "-- Nombre d'employés par région trié par région croissante\nSELECT Region, COUNT(*)\nFROM Employer\nINNER JOIN Agence ON Employer.Ref = Agence.Ref\nGROUP BY Region\nORDER BY Region ASC;",
                     targetTab: 'sql'
                 },
                 {
-                    title: '3. LCD (GRANT / REVOKE) & Limites du SQL',
-                    desc: 'Le LCD gère les droits (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) avec `GRANT ... ON ... TO ...` et `REVOKE ... ON ... FROM ...`. SQL n\'est pas un langage impératif complet (pas de boucles `FOR`/`WHILE` ni de variables de calcul comme en C++/Python).',
-                    points: ['`GRANT SELECT, INSERT ON Employer TO Scott;` accorde des droits.', '`REVOKE INSERT, UPDATE, DELETE ON Employer FROM Public;` retire des droits.'],
-                    sql: "GRANT SELECT, INSERT ON Employer TO Scott;\nREVOKE INSERT, UPDATE, DELETE ON Employer FROM Public;",
+                    title: '3. Conditions composées avec parenthèses et filtres combinés',
+                    desc: 'Lorsque tu combines `OR` et `AND` avec `BETWEEN` ou `IS NOT NULL`, les parenthèses garantissent l\'ordre d\'évaluation souhaité.',
+                    points: [
+                        'Les parenthèses autour de `(Ville = \'Nice\' OR Ville = \'Lille\')` évitent qu\'un `AND` ne s\'applique qu\'à une seule ville.',
+                        'Pense à tester les cas limites (bornes de `BETWEEN`, valeurs `NULL`).'
+                    ],
+                    sql: "-- Employés de Nice ou Lille avec salaire entre 1500 et 1900\nSELECT Nom, Prenom, Ville, Salaire\nFROM Employer\nWHERE (Ville = 'Nice' OR Ville = 'Lille')\n  AND Salaire BETWEEN 1500 AND 1900;",
+                    targetTab: 'sql'
+                },
+                {
+                    title: '4. LDD : Créer, modifier et supprimer une structure (CREATE, ALTER, DROP)',
+                    desc: 'Le langage de définition de données (`CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`) gère la structure des tables, les types (`INT`, `VARCHAR`, `CHAR`, `DATE`, `FLOAT`) et les contraintes (`NOT NULL`, `DEFAULT`, clés).',
+                    points: [
+                        '`ALTER TABLE ... ADD ...` ajoute une colonne ; `MODIFY` adapte le type ; `DROP` supprime.',
+                        'Les opérations de structure et de suppression massive (`DROP`, `DELETE` sans `WHERE`) sont irréversibles.'
+                    ],
+                    sql: "-- Exemple de modification de colonne sur Utilisateur\nALTER TABLE Utilisateur\nMODIFY Pays CHAR(2);",
+                    targetTab: 'ddl'
+                },
+                {
+                    title: '5. LCD (GRANT / REVOKE) & limites du moteur pédagogique',
+                    desc: '`GRANT` accorde des droits (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) et `REVOKE` les retire. Garde aussi en tête qu\'IQ Lab utilise un moteur SQL simplifié en mémoire : il ne remplace pas un SGBD complet (comme MySQL) et ne gère pas toute la grammaire SQL avancée.',
+                    points: [
+                        '`GRANT SELECT, INSERT ON Employer TO Scott;` accorde des droits ciblés.',
+                        '`REVOKE INSERT, UPDATE, DELETE ON Employer FROM Public;` retire des droits.',
+                        'SQL est un langage déclaratif centré sur les ensembles de données, pas un langage impératif complet.'
+                    ],
+                    sql: "-- Accorder puis retirer des droits sur Employer\nGRANT SELECT, INSERT ON Employer TO Scott;\nREVOKE INSERT, UPDATE, DELETE ON Employer FROM Public;",
                     targetTab: 'ddl'
                 }
             ]
@@ -412,32 +541,54 @@ import {
         'CPP': {
             'Débutant': [
                 {
-                    title: '1. Déclarer une classe et l\'encapsulation (private / public)',
-                    desc: 'En C++, une `class` regroupe des attributs (`private` par défaut) et des méthodes (`public`). Ne pas oublier le `;` final.',
-                    points: ['Protège les attributs en `private` et expose des getters/setters en `public`.', 'Utilise `const` sur les getters qui ne modifient pas l\'objet.'],
+                    title: '0. Zéro C++ POO : qu\'est-ce qu\'une classe et un objet ?',
+                    desc: 'Une `class` est un modèle (un plan) qui regroupe des données (les **attributs**) et des fonctions (les **méthodes**). Un **objet** est une instance concrète créée à partir de cette classe.',
+                    points: [
+                        'La définition d\'une classe se termine toujours par un point-virgule `};` après l\'accolade fermante.',
+                        '`private` cache les données internes ; `public` expose ce qui peut être utilisé depuis l\'extérieur.'
+                    ],
                     sql: "class Capteur {\nprivate:\n    int id;\n    float valeur;\npublic:\n    float getValeur() const { return valeur; }\n};",
                     targetTab: 'code:CPP'
                 },
                 {
-                    title: '2. Constructeur et liste d\'initialisation',
-                    desc: 'Le constructeur porte le même nom que la classe et initialise les attributs dès la création de l\'objet.',
-                    points: ['Préfère la liste d\'initialisation `: id(i), nom(n)` à l\'affectation dans le corps.'],
+                    title: '1. Constructeur et liste d\'initialisation',
+                    desc: 'Le constructeur porte exactement le même nom que la classe et s\'exécute automatiquement lors de la création d\'un objet pour initialiser ses attributs.',
+                    points: [
+                        'La syntaxe `: id(i), nom(n)` initialise directement les membres.',
+                        'Ajoute `const` sur les méthodes de lecture qui ne modifient pas l\'objet.'
+                    ],
                     sql: "class Capteur {\nprivate:\n    int id;\n    std::string nom;\npublic:\n    Capteur(int i, std::string n) : id(i), nom(n) {}\n};",
+                    targetTab: 'code:CPP'
+                },
+                {
+                    title: '2. Méthodes d\'accès (getters) et modification contrôlée',
+                    desc: 'Plutôt que de laisser n\'importe quel code modifier un attribut directement, on passe par des méthodes publiques qui peuvent vérifier la validité de la valeur.',
+                    points: [
+                        'Un attribut en `private` évite les modifications accidentelles.',
+                        'Utilise `void` quand la méthode ne retourne aucune valeur.'
+                    ],
+                    sql: "class Batterie {\nprivate:\n    float niveau;\npublic:\n    void setNiveau(float v) { if (v >= 0.0f && v <= 100.0f) niveau = v; }\n    float getNiveau() const { return niveau; }\n};",
                     targetTab: 'code:CPP'
                 }
             ],
             'Intermédiaire': [
                 {
                     title: '1. Héritage public (: public Mere)',
-                    desc: 'Une classe dérivée hérite des attributs et méthodes `public` et `protected` de sa classe mère.',
-                    points: ['Appelle le constructeur de la classe mère dans la liste d\'initialisation.'],
+                    desc: 'L\'héritage permet de créer une classe spécialisée à partir d\'une classe existante tout en réutilisant ses attributs et méthodes.',
+                    points: [
+                        'Appelle le constructeur de la classe mère dans la liste d\'initialisation.',
+                        'Les membres `protected` sont accessibles dans la classe mère et ses classes filles.'
+                    ],
                     sql: "class CapteurTemp : public Capteur {\nprivate:\n    std::string unite;\npublic:\n    CapteurTemp(int id, std::string u) : Capteur(id, \"DS18B20\"), unite(u) {}\n};",
                     targetTab: 'code:CPP'
                 },
                 {
                     title: '2. Polymorphisme dynamique (virtual & override)',
-                    desc: 'Le mot-clé `virtual` dans la classe mère permet la liaison dynamique via un pointeur ou une référence.',
-                    points: ['Ajoute `override` dans la classe fille pour que le compilateur vérifie la signature.'],
+                    desc: 'Déclarer une méthode `virtual` permet à une classe fille de fournir sa propre version (`override`), appelée dynamiquement selon le type réel de l\'objet.',
+                    points: [
+                        'Le mot-clé `override` demande au compilateur de vérifier que la signature correspond bien à la classe mère.',
+                        'Prévoyez un destructeur virtuel (`virtual ~Classe() = default;`) dans une classe de base polymorphique.'
+                    ],
                     sql: "class Equipement {\npublic:\n    virtual void lire() const = 0;\n    virtual ~Equipement() = default;\n};",
                     targetTab: 'code:CPP'
                 }
@@ -445,8 +596,11 @@ import {
             'Expert': [
                 {
                     title: '1. Pointeurs intelligents RAII (std::unique_ptr)',
-                    desc: 'Évite `new` et `delete` manuels : `std::make_unique` libère automatiquement la mémoire à la sortie de portée.',
-                    points: ['Indispensable pour stocker des objets polymorphiques dans un `std::vector<std::unique_ptr<Capteur>>`.'],
+                    desc: 'Avec `std::unique_ptr` et `std::make_unique`, la propriété d\'un objet alloué dynamiquement est unique et la mémoire est libérée automatiquement à la fin de la portée.',
+                    points: [
+                        'Évite les fuites de mémoire et les `delete` oubliés.',
+                        'Idéal pour gérer des collections d\'objets polymorphiques.'
+                    ],
                     sql: "#include <memory>\nauto c = std::make_unique<CapteurTemp>(1, \"°C\");\nc->lire();",
                     targetTab: 'code:CPP'
                 }
@@ -455,16 +609,32 @@ import {
         'MICROPYTHON': {
             'Débutant': [
                 {
-                    title: '1. Pilotage GPIO numérique (machine.Pin)',
-                    desc: 'Le module `machine` donne accès au matériel du microcontrôleur (ESP32 / Raspberry Pi Pico).',
-                    points: ['`Pin.OUT` configure une sortie (LED, relais) ; `Pin.IN` avec `Pin.PULL_UP` lit un bouton.'],
+                    title: '0. Zéro MicroPython : contrôler une broche GPIO (Pin)',
+                    desc: 'MicroPython exécute du code Python directement sur un microcontrôleur (comme un ESP32 ou un Pico). Le module `machine` permet de piloter les broches d\'entrée/sortie.',
+                    points: [
+                        '`Pin(2, Pin.OUT)` configure la broche `2` en sortie (ex. pour une LED).',
+                        '`.value(1)` met l\'état haut (allumé) et `.value(0)` met l\'état bas (éteint).'
+                    ],
                     sql: "from machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)\nled.value(1)\ntime.sleep(0.5)\nled.value(0)",
                     targetTab: 'code:MICROPYTHON'
                 },
                 {
+                    title: '1. Lire un bouton poussoir avec PULL_UP',
+                    desc: 'Une entrée numérique (`Pin.IN`) avec résistance de tirage interne (`Pin.PULL_UP`) évite qu\'une broche flottante capte des parasites lorsqu\'aucun bouton n\'est pressé.',
+                    points: [
+                        'Avec `Pin.PULL_UP`, la broche lit `1` au repos et `0` à l\'appui.',
+                        'Pense à importer `Pin` depuis `machine`.'
+                    ],
+                    sql: "from machine import Pin\n\nbouton = Pin(14, Pin.IN, Pin.PULL_UP)\netat = bouton.value()\nprint(etat)",
+                    targetTab: 'code:MICROPYTHON'
+                },
+                {
                     title: '2. Lecture analogique (ADC)',
-                    desc: 'Sur ESP32, `ADC(Pin(34))` convertit une tension (0 à 3.3 V) en valeur numérique.',
-                    points: ['`read_u16()` renvoie un entier normalisé sur 16 bits (`0` à `65535`).'],
+                    desc: 'Un capteur analogique (potentiomètre, capteur de luminosité) envoie une tension variable. Le convertisseur analogique-numérique (`ADC`) la transforme en nombre.',
+                    points: [
+                        '`ADC(Pin(34))` prépare la lecture analogique sur la broche `34`.',
+                        '`.read_u16()` renvoie un entier non signé sur 16 bits (`0` à `65535`).'
+                    ],
                     sql: "from machine import Pin, ADC\n\ncapteur = ADC(Pin(34))\nvaleur = capteur.read_u16()\nprint(valeur)",
                     targetTab: 'code:MICROPYTHON'
                 }
@@ -472,25 +642,34 @@ import {
             'Intermédiaire': [
                 {
                     title: '1. Signal PWM et bus I2C (Scan de capteurs)',
-                    desc: '`PWM` module le rapport cyclique (`duty_u16`), tandis que `I2C` communique avec des capteurs comme le BMP280.',
-                    points: ['`i2c.scan()` retourne la liste des adresses matérielles détectées sur le bus.'],
+                    desc: '`PWM` génère un signal modulé en largeur d\'impulsion (variateur LED, servomoteur). `I2C` relie plusieurs capteurs sur deux fils (`SCL` et `SDA`).',
+                    points: [
+                        '`i2c.scan()` retourne la liste des adresses I2C détectées sur le bus.',
+                        'Vérifie les broches `scl` et `sda` selon ton montage.'
+                    ],
                     sql: "from machine import Pin, I2C\n\ni2c = I2C(0, scl=Pin(22), sda=Pin(21), freq=400000)\nperipheriques = i2c.scan()\nprint(peripheriques)",
                     targetTab: 'code:MICROPYTHON'
                 },
                 {
                     title: '2. Connexion Wi-Fi STA (network.WLAN)',
-                    desc: 'En mode station (`STA_IF`), l\'ESP32 se connecte au point d\'accès Wi-Fi pour envoyer ses mesures.',
-                    points: ['Active l\'interface avec `wlan.active(True)` avant `wlan.connect(ssid, mdp)`.'],
+                    desc: 'Le module `network` permet de connecter la carte à un réseau Wi-Fi existant en mode station (`STA_IF`) pour envoyer des relevés.',
+                    points: [
+                        'Active l\'interface avec `wlan.active(True)` avant `wlan.connect(ssid, mdp)`.',
+                        'Vérifie `wlan.isconnected()` avant d\'envoyer des données réseau.'
+                    ],
                     sql: "import network\n\nwlan = network.WLAN(network.STA_IF)\nwlan.active(True)\nwlan.connect(\"Labo_IoT\", \"secret123\")",
                     targetTab: 'code:MICROPYTHON'
                 }
             ],
             'Expert': [
                 {
-                    title: '1. Interruptions matérielles (IRQ) & Timers',
-                    desc: 'Une interruption (`irq`) déclenche immédiatement une fonction lors d\'un front montant ou descendant sans bloquer la boucle.',
-                    points: ['Garde la fonction callback (`handler`) très courte et rapide.'],
-                    sql: "from machine import Pin\n\nbouton = Pin(14, Pin.IN, Pin.PULL_UP)\nbouton.irq(trigger=Pin.IRQ_FALLING, handler=lambda p: print(\"Appui!\"))",
+                    title: '1. Interruptions matérielles (IRQ)',
+                    desc: 'Au lieu de vérifier un bouton en permanence dans une boucle, une interruption (`irq`) appelle une fonction dès qu\'un front (`IRQ_FALLING` ou `IRQ_RISING`) est détecté.',
+                    points: [
+                        'Garde le `handler` court et sans opération lente.',
+                        'Précise le déclencheur (`trigger=Pin.IRQ_FALLING`).'
+                    ],
+                    sql: "from machine import Pin\n\ndef sur_appui(p):\n    print(\"Appui détecté\")\n\nbouton = Pin(14, Pin.IN, Pin.PULL_UP)\nbouton.irq(trigger=Pin.IRQ_FALLING, handler=sur_appui)",
                     targetTab: 'code:MICROPYTHON'
                 }
             ]
@@ -498,42 +677,66 @@ import {
         'PYTHON': {
             'Débutant': [
                 {
-                    title: '1. Fonctions typées et f-strings',
-                    desc: 'Les annotations de type (`float`, `str`, `list`) clarifient le code, et les `f-strings` formatent proprement les chaînes.',
-                    points: ['Utilise `def nom(param: type) -> type_retour:`.'],
+                    title: '0. Zéro Python : variables, fonctions et indentation',
+                    desc: 'En Python, l\'**indentation** (les espaces en début de ligne) délimite le contenu d\'une fonction, d\'une boucle ou d\'une condition. On définit une fonction avec `def` et on renvoie un résultat avec `return`.',
+                    points: [
+                        'N\'oublie pas les deux-points `:` à la fin de `def ...:` ou `if ...:`.',
+                        'Les `f-strings` (`f"... {variable} ..."`) insèrent facilement des variables dans un texte.'
+                    ],
                     sql: "def formater_mesure(capteur: str, val: float) -> str:\n    return f\"{capteur} : {val:.1f} °C\"",
                     targetTab: 'code:PYTHON'
                 },
                 {
-                    title: '2. Listes et dictionnaires de données',
-                    desc: 'Les dictionnaires (`dict`) associent des clés à des valeurs, parfaits pour représenter des enregistrements JSON ou IoT.',
-                    points: ['Utilise `.get(\"cle\", defaut)` pour éviter une `KeyError`.'],
-                    sql: "mesure = {\"capteur\": \"DHT22\", \"val\": 21.4}\nprint(mesure.get(\"capteur\"))",
+                    title: '1. Listes et filtrage simple',
+                    desc: 'Une liste (`[...]`) contient une suite ordonnée d\'éléments. On peut parcourir ses valeurs ou construire une nouvelle liste filtrée.',
+                    points: [
+                        '`len(liste)` donne le nombre d\'éléments ; `sum(liste)` calcule leur somme.',
+                        'Une compréhension de liste `[x for x in liste if x > 20]` filtre en une ligne lisible.'
+                    ],
+                    sql: "temperatures = [18.5, 22.0, 26.4, 19.8]\nalertes = [t for t in temperatures if t > 25]\nprint(alertes)",
+                    targetTab: 'code:PYTHON'
+                },
+                {
+                    title: '2. Dictionnaires clé / valeur',
+                    desc: 'Un dictionnaire (`{ "cle": valeur }`) associe chaque clé à une valeur, ce qui est très pratique pour représenter un enregistrement ou une charge utile JSON.',
+                    points: [
+                        '`.get("cle", valeur_par_defaut)` évite une erreur si la clé est absente.'
+                    ],
+                    sql: "mesure = {\"capteur\": \"DHT22\", \"val\": 21.4}\nprint(mesure.get(\"capteur\", \"Inconnu\"))",
                     targetTab: 'code:PYTHON'
                 }
             ],
             'Intermédiaire': [
                 {
-                    title: '1. Compréhensions de listes et filtrage',
-                    desc: 'Une compréhension de liste construit une nouvelle liste filtrée et transformée en une seule expression lisible.',
-                    points: ['Syntaxe : `[expr for item in iterable if condition]`.'],
+                    title: '1. Compréhensions de listes et traitement de séries',
+                    desc: 'Les compréhensions de listes permettent de transformer et filtrer des données de manière concise tout en conservant une lecture claire.',
+                    points: [
+                        'Syntaxe : `[expression for element in iterable if condition]`.',
+                        'Évite les boucles répétitives quand une expression simple suffit.'
+                    ],
                     sql: "valeurs = [18.5, 26.2, 21.0, 29.8]\nalertes = [v for v in valeurs if v > 25.0]",
                     targetTab: 'code:PYTHON'
                 },
                 {
-                    title: '2. Gestion de fichiers JSON avec contexte (with open)',
-                    desc: 'Le bloc `with` garantit la fermeture automatique du fichier même en cas d\'exception.',
-                    points: ['`json.dump(data, f)` écrit en JSON ; `json.load(f)` relit la structure Python.'],
-                    sql: "import json\n\nwith open(\"log.json\", \"w\", encoding=\"utf-8\") as f:\n    json.dump({\"temp\": 22.1}, f)",
+                    title: '2. Lire et écrire du JSON avec `with open(...)`',
+                    desc: 'Le gestionnaire de contexte `with open(..., encoding="utf-8")` ouvre un fichier et le referme automatiquement à la fin du bloc, même en cas d\'erreur.',
+                    points: [
+                        '`json.dump(donnees, f)` écrit un objet Python au format JSON.',
+                        '`json.load(f)` relit un fichier JSON vers un dictionnaire ou une liste.'
+                    ],
+                    sql: "import json\n\ndef sauvegarder_json(chemin, donnees):\n    with open(chemin, \"w\", encoding=\"utf-8\") as f:\n        json.dump(donnees, f)",
                     targetTab: 'code:PYTHON'
                 }
             ],
             'Expert': [
                 {
-                    title: '1. Décorateurs et gestion d\'exceptions ciblée',
-                    desc: 'Un décorateur enveloppe une fonction pour ajouter du logging, du chronométrage ou du contrôle d\'accès.',
-                    points: ['Attrape toujours des exceptions précises (`ValueError`, `OSError`) plutôt qu\'un `except:` nu.'],
-                    sql: "def convertir(texte: str) -> float:\n    try:\n        return float(texte)\n    except ValueError:\n        return 0.0",
+                    title: '1. Gestion des exceptions (`try / except`)',
+                    desc: 'Intercepter une exception précise (comme `ZeroDivisionError` ou `ValueError`) permet à un programme de gérer un cas limite proprement plutôt que de s\'arrêter brutalement.',
+                    points: [
+                        'Place le code sensible dans `try:` et la récupération dans `except TypeErreur:`.',
+                        'Évite les `except:` génériques qui masqueraient de vrais bugs.'
+                    ],
+                    sql: "def moyenne_securisee(liste):\n    try:\n        return sum(liste) / len(liste)\n    except ZeroDivisionError:\n        return 0.0",
                     targetTab: 'code:PYTHON'
                 }
             ]
@@ -541,35 +744,44 @@ import {
         'WEB': {
             'Débutant': [
                 {
-                    title: '1. Structure HTML5 sémantique & Formulaires',
-                    desc: 'Les balises sémantiques (`<header>`, `<main>`, `<section>`, `<article>`) structurent le document et améliorent l\'accessibilité.',
-                    points: ['Associe toujours chaque `<label for="id">` à son `<input id="id">`.'],
-                    sql: "<form id=\"formCapteur\">\n  <label for=\"nom\">Capteur</label>\n  <input id=\"nom\" name=\"nom\" type=\"text\" required>\n  <button type=\"submit\">Enregistrer</button>\n</form>",
+                    title: '0. Zéro Web : rôles respectifs de HTML, CSS et JavaScript',
+                    desc: 'Sur une page web, **HTML** structure le contenu (titres, formulaires, boutons), **CSS** gère la mise en forme et la disposition, et **JavaScript** ajoute l\'interactivité dans le navigateur.',
+                    points: [
+                        'Chaque balise ouvrante `<form>` a sa balise fermante `</form>`.',
+                        'Ajoute `type="submit"` sur un bouton qui valide un formulaire.'
+                    ],
+                    sql: "<form id=\"formAjout\">\n  <input type=\"text\" name=\"capteur\" required>\n  <button type=\"submit\">Ajouter</button>\n</form>",
                     targetTab: 'code:WEB'
                 },
                 {
-                    title: '2. Mise en page moderne CSS Flexbox & Grid',
-                    desc: '`display: flex` aligne sur un axe, tandis que `display: grid` organise une grille bidimensionnelle responsive.',
-                    points: ['Utilise `gap` pour espacer proprement les éléments sans marges parasites.'],
+                    title: '1. Mise en page Flexbox et CSS Grid',
+                    desc: '`display: grid` organise les éléments en lignes et colonnes ; `gap` ajoute un espacement régulier entre les cartes.',
+                    points: [
+                        '`grid-template-columns` adapte la grille à la largeur disponible.'
+                    ],
                     sql: ".grille-cartes {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 16px;\n}",
                     targetTab: 'code:WEB'
                 }
             ],
             'Intermédiaire': [
                 {
-                    title: '1. Manipulation du DOM & Événements JS',
-                    desc: 'Sélectionne les éléments avec `document.querySelector` et réagis aux actions via `addEventListener`.',
-                    points: ['Préfère `textContent` à `innerHTML` pour injecter du texte utilisateur sans faille XSS.'],
-                    sql: "const btn = document.querySelector('#btnMaj');\nconst aff = document.querySelector('#valeur');\nbtn.addEventListener('click', () => {\n  aff.textContent = '23.4 °C';\n});",
+                    title: '1. Sélectionner un élément et réagir à un clic en JS',
+                    desc: '`document.querySelector("#id")` cible un élément de la page, et `addEventListener("click", ...)` déclenche une action lorsque l\'utilisateur clique.',
+                    points: [
+                        'Utilise `.textContent` pour écrire du texte en toute sécurité (sans risque XSS).'
+                    ],
+                    sql: "const btn = document.querySelector('#btnRefresh');\nbtn.addEventListener('click', () => {\n  document.querySelector('#affichage').textContent = 'OK';\n});",
                     targetTab: 'code:WEB'
                 }
             ],
             'Expert': [
                 {
-                    title: '1. Appels asynchrones Fetch API (async / await)',
-                    desc: '`fetch()` interroge une API REST sans recharger la page. Vérifie toujours `res.ok` avant `res.json()`.',
-                    points: ['Encadre l\'appel dans un bloc `try { ... } catch (err) { ... }`.'],
-                    sql: "async function chargerMesures() {\n  const res = await fetch('/api/mesures');\n  if (!res.ok) throw new Error('Erreur HTTP');\n  const data = await res.json();\n  return data;\n}",
+                    title: '1. Requêtes asynchrones avec `fetch` (`async / await`)',
+                    desc: '`fetch()` récupère des données depuis une URL sans recharger la page. Vérifier `res.ok` permet de détecter une réponse HTTP en erreur avant de lire le JSON.',
+                    points: [
+                        '`async` marque la fonction comme asynchrone ; `await` attend la résolution de la promesse.'
+                    ],
+                    sql: "async function getMesures() {\n  const res = await fetch('/api/mesures');\n  if (!res.ok) throw new Error('HTTP error');\n  return await res.json();\n}",
                     targetTab: 'code:WEB'
                 }
             ]
@@ -577,35 +789,45 @@ import {
         'PHPAJAX': {
             'Débutant': [
                 {
-                    title: '1. Superglobales PHP et protection XSS (htmlspecialchars)',
-                    desc: 'PHP récupère les données envoyées via `$_GET` ou `$_POST`. Échappe toujours les sorties HTML.',
-                    points: ['`htmlspecialchars($val, ENT_QUOTES, \'UTF-8\')` neutralise les balises HTML injectées.'],
-                    sql: "<?php\n$lieu = $_POST['emplacement'] ?? 'Salon';\necho htmlspecialchars($lieu, ENT_QUOTES, 'UTF-8');",
+                    title: '0. Zéro PHP : lire une donnée et éviter la faille XSS',
+                    desc: 'Le code PHP s\'exécute côté serveur avant d\'envoyer la réponse au navigateur. `$_GET` et `$_POST` récupèrent les paramètres envoyés par l\'utilisateur.',
+                    points: [
+                        'Toujours passer les données affichées dans le HTML par `htmlspecialchars(..., ENT_QUOTES, \'UTF-8\')`.',
+                        'L\'opérateur `?? \'\'` fournit une valeur par défaut si le paramètre n\'est pas défini.'
+                    ],
+                    sql: "<?php\n$lieu = $_GET['lieu'] ?? '';\necho htmlspecialchars($lieu, ENT_QUOTES, 'UTF-8');",
                     targetTab: 'code:PHPAJAX'
                 }
             ],
             'Intermédiaire': [
                 {
-                    title: '1. Requêtes préparées PDO (Anti-Injection SQL)',
-                    desc: 'Ne concatène jamais une variable utilisateur dans une requête SQL : utilise `prepare()` et `execute()`.',
-                    points: ['Les marqueurs nommés `:id` ou positionnels `?` protègent intégralement contre les injections SQL.'],
-                    sql: "<?php\n$stmt = $pdo->prepare('SELECT * FROM Employer WHERE Id = :id');\n$stmt->execute(['id' => $_GET['id']]);\n$lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);",
+                    title: '1. Requêtes préparées PDO contre l\'injection SQL',
+                    desc: 'Avec PDO, on sépare la requête SQL (`prepare`) de ses paramètres (`execute`). Les valeurs saisies par l\'utilisateur ne sont jamais collées directement dans la chaîne SQL.',
+                    points: [
+                        'Utilise des paramètres nommés comme `:id` ou des marqueurs `?`.',
+                        'Protège efficacement contre les injections SQL.'
+                    ],
+                    sql: "<?php\n$stmt = $pdo->prepare('SELECT * FROM Employer WHERE Id = :id');\n$stmt->execute(['id' => $_GET['id']]);\n$rows = $stmt->fetchAll();",
                     targetTab: 'code:PHPAJAX'
                 },
                 {
-                    title: '2. Endpoint PHP renvoyant du JSON pour AJAX',
-                    desc: 'Pour dialoguer avec `fetch()` en JavaScript, PHP définit l\'en-tête `Content-Type: application/json` et utilise `json_encode()`.',
-                    points: ['N\'affiche aucun HTML avant `header(\'Content-Type: application/json\')`.'],
-                    sql: "<?php\nheader('Content-Type: application/json; charset=utf-8');\necho json_encode(['status' => 'ok', 'valeur' => 21.8]);",
+                    title: '2. Répondre en JSON pour une requête AJAX',
+                    desc: 'Lorsqu\'un script PHP sert de point d\'entrée AJAX, il indique le type `application/json` dans l\'en-tête HTTP puis encode un tableau avec `json_encode()`.',
+                    points: [
+                        'Envoie `header(\'Content-Type: application/json\');` avant d\'afficher le JSON.'
+                    ],
+                    sql: "<?php\nheader('Content-Type: application/json');\necho json_encode(['ok' => true]);",
                     targetTab: 'code:PHPAJAX'
                 }
             ],
             'Expert': [
                 {
-                    title: '1. Dialogue complet AJAX POST JSON (JS Fetch → PHP)',
-                    desc: 'Envoi de données JSON depuis JavaScript vers un script PHP qui lit `php://input` et répond en JSON.',
-                    points: ['Côté PHP, `json_decode(file_get_contents(\'php://input\'), true)` décode le corps JSON.'],
-                    sql: "fetch('api_capteur.php', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ num_Capteur: 1, val_Mesure: 22.5 })\n}).then(r => r.json());",
+                    title: '1. Envoi JSON depuis le navigateur vers PHP (`fetch` + `php://input`)',
+                    desc: 'Quand JavaScript envoie du JSON en `POST`, PHP peut lire le corps brut via `file_get_contents(\'php://input\')` et le décoder avec `json_decode(..., true)`.',
+                    points: [
+                        'Définis `Content-Type: application/json` côté client `fetch()`.'
+                    ],
+                    sql: "fetch('api_capteur.php', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ client: 'Pierre', tarif: 75 })\n}).then(r => r.json());",
                     targetTab: 'code:PHPAJAX'
                 }
             ]
@@ -613,48 +835,49 @@ import {
         'FLASK': {
             'Débutant': [
                 {
-                    title: '1. Routes Flask et paramètres dynamiques',
-                    desc: 'Le décorateur `@app.route(...)` associe une URL à une fonction Python qui retourne une réponse.',
-                    points: ['Utilise `<int:id>` dans l\'URL pour typer automatiquement le paramètre reçu.'],
-                    sql: "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/capteur/<int:num>')\ndef detail_capteur(num):\n    return f'Capteur n°{num}'",
+                    title: '0. Zéro Flask : créer une route et rendre un template',
+                    desc: 'Flask est un micro-framework web en Python. Le décorateur `@app.route(...)` relie une adresse URL à une fonction Python.',
+                    points: [
+                        '`render_template(\'page.html\', ...)` génère une page HTML à partir d\'un modèle.',
+                        'Passe les variables nommées directement à `render_template`.'
+                    ],
+                    sql: "from flask import Flask, render_template\napp = Flask(__name__)\n\n@app.route('/employes')\ndef afficher_employes():\n    return render_template('employes.html', liste=employes)",
                     targetTab: 'code:FLASK'
                 },
                 {
-                    title: '2. Syntaxe de base Jinja2 ({{ ... }} et {% ... %})',
-                    desc: 'Jinja2 injecte les variables Python avec `{{ variable }}` et exécute les boucles/conditions avec `{% for ... %}`.',
-                    points: ['Jinja2 échappe automatiquement le HTML dans `{{ ... }}` par sécurité.'],
-                    sql: "<ul>\n{% for c in capteurs %}\n  <li>{{ c.nom }} ({{ c.emplacement }})</li>\n{% endfor %}\n</ul>",
+                    title: '1. Afficher des variables et boucler avec Jinja2',
+                    desc: 'Dans un template Jinja2, `{{ ... }}` affiche une valeur et `{% for ... %}` ... `{% endfor %}` répète un bloc HTML pour chaque élément.',
+                    points: [
+                        'Jinja2 échappe automatiquement le contenu de `{{ ... }}` pour limiter les failles XSS.'
+                    ],
+                    sql: "<ul>\n{% for emp in employes %}\n  <li>{{ emp.Nom }}</li>\n{% endfor %}\n</ul>",
                     targetTab: 'code:FLASK'
                 }
             ],
             'Intermédiaire': [
                 {
-                    title: '1. Rendu de template (render_template) et Héritage Jinja2',
-                    desc: '`render_template(\'page.html\', var=val)` passe des variables au template, qui peut hériter d\'un gabarit `base.html`.',
-                    points: ['Utilise `{% extends "base.html" %}` et `{% block content %}...{% endblock %}`.'],
-                    sql: "{% extends 'base.html' %}\n{% block content %}\n  <h1>Température : {{ temp }} °C</h1>\n{% endblock %}",
-                    targetTab: 'code:FLASK'
-                },
-                {
-                    title: '2. Méthodes HTTP GET / POST et formulaires (request)',
-                    desc: 'Autorise `methods=[\'GET\', \'POST\']` sur la route et lis les champs envoyés via `request.form[\'champ\']`.',
-                    points: ['Pense à importer `request` et `redirect` depuis `flask`.'],
-                    sql: "@app.route('/ajouter', methods=['GET', 'POST'])\ndef ajouter():\n    if request.method == 'POST':\n        nom = request.form['nom']\n        return f'Ajouté : {nom}'",
+                    title: '1. Héritage de templates Jinja2 (`extends` & `block`)',
+                    desc: 'Au lieu de répéter l\'en-tête et le menu dans chaque fichier HTML, un template enfant étend un gabarit commun (`base.html`) et redéfinit ses blocs.',
+                    points: [
+                        'Utilise `{% extends \'base.html\' %}` en haut du template enfant.'
+                    ],
+                    sql: "{% extends 'base.html' %}\n{% block content %}\n  <h1>Liste des employés</h1>\n{% endblock %}",
                     targetTab: 'code:FLASK'
                 }
             ],
             'Expert': [
                 {
-                    title: '1. API REST JSON avec Flask (jsonify & codes HTTP)',
-                    desc: '`jsonify(...)` sérialise un dictionnaire Python avec le bon en-tête MIME `application/json` et un code statut (200, 201, 404).',
-                    points: ['`request.get_json()` récupère directement le payload JSON envoyé par une requête AJAX `fetch()`.'],
-                    sql: "from flask import jsonify, request\n\n@app.route('/api/mesures', methods=['POST'])\ndef api_ajout():\n    data = request.get_json()\n    return jsonify({'ok': True, 'recu': data}), 201",
+                    title: '1. Route API POST recevant et renvoyant du JSON',
+                    desc: 'Une route Flask acceptant `methods=[\'POST\']` peut lire un corps JSON via `request.get_json()` et renvoyer une réponse structurée avec `jsonify(...)` et un code HTTP (comme `201`).',
+                    points: [
+                        'Importe `jsonify` et `request` depuis `flask`.'
+                    ],
+                    sql: "@app.route('/api/achat', methods=['POST'])\ndef creer_achat():\n    data = request.get_json()\n    return jsonify({'recu': data}), 201",
                     targetTab: 'code:FLASK'
                 }
             ]
         }
     };
-
     let currentCourseDomain = 'SQL';
     let currentCourseLevel = 'Débutant';
     function renderCourses(level = currentCourseLevel, domain = currentCourseDomain) {

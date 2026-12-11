@@ -34,6 +34,16 @@ import {
         'cerise-nocturne', 'sepia-doux'
     ];
 
+    const DOMAIN_LABELS = {
+        SQL: '⚡ SQL & Modélisation',
+        CPP: '⚙️ C++ POO',
+        MICROPYTHON: '🔌 MicroPython (ESP32)',
+        PYTHON: '🐍 Python',
+        WEB: '🌐 HTML / CSS / JS',
+        PHPAJAX: '🐘 PHP / AJAX',
+        FLASK: '🌶️ Flask / Jinja2'
+    };
+
     const HIGHLIGHT_TOKEN_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
 
     const DEFAULT_SCHEMA_META = [
@@ -334,7 +344,7 @@ import {
         if (last < sql.length) target.appendChild(document.createTextNode(sql.slice(last)));
     }
 
- /* =====================================================================
+    /* =====================================================================
        2. PAGE DE COURS AVEC EXEMPLES CONCRETS & SEUILS (TOUS DOMAINES)
        ===================================================================== */
     const COURSES = {
@@ -342,7 +352,7 @@ import {
             'Débutant': [
                 {
                     title: '0. Zéro SQL : qu\'est-ce qu\'une base, une table, une ligne et une colonne ?',
-                    desc: 'Imagine un classeur Excel : une **base de données** contient des **tables** (comme des onglets). Chaque table est organisée en **colonnes** (le type d\'information, ex. `Nom`, `Ville`, `Salaire`) et en **lignes** (une fiche complète, ex. un employé). SQL est le langage qui permet de demander ou modifier ces informations.',
+                    desc: 'Imagine un classeur Excel : une base de données contient des tables (comme des onglets). Chaque table est organisée en colonnes (le type d\'information, ex. `Nom`, `Ville`, `Salaire`) et en lignes (une fiche complète, ex. un employé). SQL est le langage qui permet de demander ou modifier ces informations.',
                     points: [
                         'Une instruction SQL se termine généralement par un point-virgule `;`.',
                         'Les textes (`VARCHAR`, `CHAR`) s\'écrivent entre apostrophes simples : `\'Lille\'`, `\'Dupont\'`.',
@@ -405,7 +415,7 @@ import {
                     title: '6. Modifier ou supprimer des lignes ciblées (UPDATE / DELETE)',
                     desc: '`UPDATE table SET col = nouvelle_valeur WHERE ...` met à jour des lignes existantes. `DELETE FROM table WHERE ...` supprime des lignes.',
                     points: [
-                        '⚠️ Sans `WHERE`, `UPDATE` ou `DELETE` modifie ou supprime **toutes** les lignes de la table.',
+                        'Sans `WHERE`, `UPDATE` ou `DELETE` modifie ou supprime toutes les lignes de la table.',
                         'Teste toujours mentalement (ou avec un `SELECT` équivalent) la condition `WHERE`.'
                     ],
                     sql: "-- Supprimer les lignes où Ville vaut 'Nice'\nDELETE FROM Employer\nWHERE Ville = 'Nice';",
@@ -465,7 +475,7 @@ import {
                 },
                 {
                     title: '6. Regrouper avec GROUP BY et filtrer les groupes avec HAVING',
-                    desc: '`GROUP BY` regroupe les lignes par colonne afin de calculer un agrégat par groupe. `WHERE` filtre les lignes **avant** le regroupement ; `HAVING` filtre les groupes **après** le calcul d\'agrégat.',
+                    desc: '`GROUP BY` regroupe les lignes par colonne afin de calculer un agrégat par groupe. `WHERE` filtre les lignes avant le regroupement ; `HAVING` filtre les groupes après le calcul d\'agrégat.',
                     points: [
                         'Ordre logique : `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY`.',
                         'Utilise `HAVING SUM(tarif) > 40` pour ne garder que les clients dont le total dépasse `40`.'
@@ -542,7 +552,7 @@ import {
             'Débutant': [
                 {
                     title: '0. Zéro C++ POO : qu\'est-ce qu\'une classe et un objet ?',
-                    desc: 'Une `class` est un modèle (un plan) qui regroupe des données (les **attributs**) et des fonctions (les **méthodes**). Un **objet** est une instance concrète créée à partir de cette classe.',
+                    desc: 'Une `class` est un modèle (un plan) qui regroupe des données (les attributs) et des fonctions (les méthodes). Un objet est une instance concrète créée à partir de cette classe.',
                     points: [
                         'La définition d\'une classe se termine toujours par un point-virgule `};` après l\'accolade fermante.',
                         '`private` cache les données internes ; `public` expose ce qui peut être utilisé depuis l\'extérieur.'
@@ -587,7 +597,7 @@ import {
                     desc: 'Déclarer une méthode `virtual` permet à une classe fille de fournir sa propre version (`override`), appelée dynamiquement selon le type réel de l\'objet.',
                     points: [
                         'Le mot-clé `override` demande au compilateur de vérifier que la signature correspond bien à la classe mère.',
-                        'Prévoyez un destructeur virtuel (`virtual ~Classe() = default;`) dans une classe de base polymorphique.'
+                        'Prévois un destructeur virtuel (`virtual ~Classe() = default;`) dans une classe de base polymorphique.'
                     ],
                     sql: "class Equipement {\npublic:\n    virtual void lire() const = 0;\n    virtual ~Equipement() = default;\n};",
                     targetTab: 'code:CPP'
@@ -678,7 +688,7 @@ import {
             'Débutant': [
                 {
                     title: '0. Zéro Python : variables, fonctions et indentation',
-                    desc: 'En Python, l\'**indentation** (les espaces en début de ligne) délimite le contenu d\'une fonction, d\'une boucle ou d\'une condition. On définit une fonction avec `def` et on renvoie un résultat avec `return`.',
+                    desc: 'En Python, l\'indentation (les espaces en début de ligne) délimite le contenu d\'une fonction, d\'une boucle ou d\'une condition. On définit une fonction avec `def` et on renvoie un résultat avec `return`.',
                     points: [
                         'N\'oublie pas les deux-points `:` à la fin de `def ...:` ou `if ...:`.',
                         'Les `f-strings` (`f"... {variable} ..."`) insèrent facilement des variables dans un texte.'
@@ -745,7 +755,7 @@ import {
             'Débutant': [
                 {
                     title: '0. Zéro Web : rôles respectifs de HTML, CSS et JavaScript',
-                    desc: 'Sur une page web, **HTML** structure le contenu (titres, formulaires, boutons), **CSS** gère la mise en forme et la disposition, et **JavaScript** ajoute l\'interactivité dans le navigateur.',
+                    desc: 'Sur une page web, HTML structure le contenu (titres, formulaires, boutons), CSS gère la mise en forme et la disposition, et JavaScript ajoute l\'interactivité dans le navigateur.',
                     points: [
                         'Chaque balise ouvrante `<form>` a sa balise fermante `</form>`.',
                         'Ajoute `type="submit"` sur un bouton qui valide un formulaire.'
@@ -878,8 +888,10 @@ import {
             ]
         }
     };
-    let currentCourseDomain = 'SQL';
+
+    let currentCourseDomain = 'ALL';
     let currentCourseLevel = 'Débutant';
+
     function renderCourses(level = currentCourseLevel, domain = currentCourseDomain) {
         currentCourseLevel = level;
         currentCourseDomain = domain;
@@ -887,64 +899,90 @@ import {
         if ($('courseDomainSel')) $('courseDomainSel').value = domain;
         if ($('courseTopDomSel')) $('courseTopDomSel').value = domain;
         document.querySelectorAll('.lvl-btn').forEach(b => b.classList.toggle('active', b.dataset.clvl === level));
+
         const box = $('courseCardsBox');
         if (!box) return;
         box.replaceChildren();
-        const list = COURSES[domain]?.[level] || [];
-        list.forEach(lesson => {
-            const card = document.createElement('article');
-            card.className = 'lesson-card';
-            const head = document.createElement('div');
-            head.className = 'flex-bt';
-            const h3 = document.createElement('strong');
-            h3.style.cssText = 'font-size:.94rem;color:var(--sky);';
-            h3.textContent = lesson.title;
-            const tag = document.createElement('span');
-            tag.className = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
-            tag.textContent = level;
-            head.append(h3, tag);
 
-            const desc = document.createElement('p');
-            desc.style.fontSize = '.85rem';
-            renderRichText(desc, lesson.desc);
-            card.append(head, desc);
+        const domainsToShow = domain === 'ALL' ? Object.keys(COURSES) : [domain];
 
-            lesson.points.forEach(pt => {
-                const p = document.createElement('div');
-                p.className = 'lesson-point';
-                renderRichText(p, pt);
-                card.appendChild(p);
+        domainsToShow.forEach(domKey => {
+            const list = COURSES[domKey]?.[level] || [];
+            if (!list.length) return;
+
+            const section = document.createElement('section');
+            section.style.marginBottom = '24px';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'flex-bt';
+            titleRow.style.marginBottom = '10px';
+            const h2 = document.createElement('h3');
+            h2.style.cssText = 'font-size:1rem;color:var(--sky);margin:0;';
+            h2.textContent = `${DOMAIN_LABELS[domKey] || domKey} — ${level}`;
+            titleRow.appendChild(h2);
+            section.appendChild(titleRow);
+
+            const grid = document.createElement('div');
+            grid.className = 'course-grid';
+
+            list.forEach(lesson => {
+                const card = document.createElement('article');
+                card.className = 'lesson-card';
+                const head = document.createElement('div');
+                head.className = 'flex-bt';
+                const h3 = document.createElement('strong');
+                h3.style.cssText = 'font-size:.94rem;color:var(--sky);';
+                h3.textContent = lesson.title;
+                const tag = document.createElement('span');
+                tag.className = level === 'Débutant' ? 'pill ai' : (level === 'Intermédiaire' ? 'pill warn' : 'pill');
+                tag.textContent = level;
+                head.append(h3, tag);
+
+                const desc = document.createElement('p');
+                desc.style.fontSize = '.85rem';
+                renderRichText(desc, lesson.desc);
+                card.append(head, desc);
+
+                lesson.points.forEach(pt => {
+                    const p = document.createElement('div');
+                    p.className = 'lesson-point';
+                    renderRichText(p, pt);
+                    card.appendChild(p);
+                });
+
+                const pre = document.createElement('pre');
+                pre.className = 'sol-pre mono';
+                renderHighlightedSQL(pre, lesson.sql);
+                card.appendChild(pre);
+
+                const actRow = document.createElement('div');
+                actRow.className = 'flex-bt';
+                actRow.style.marginTop = 'auto';
+                const tryBtn = document.createElement('button');
+                tryBtn.type = 'button';
+                tryBtn.className = 'btn btn-primary';
+                const isCode = lesson.targetTab.startsWith('code:');
+                tryBtn.textContent = isCode ? '💻 Tester dans l\'atelier Code' : (lesson.targetTab === 'ddl' ? '🛠️ Tester dans l\'atelier DDL' : '⚡ Tester dans l\'éditeur SQL');
+                tryBtn.onclick = () => {
+                    if (isCode) {
+                        const d = lesson.targetTab.split(':')[1];
+                        openCodeDomain(d);
+                        if ($('codeEditor')) { $('codeEditor').value = lesson.sql; $('codeEditor').focus(); }
+                    } else if (lesson.targetTab === 'ddl') {
+                        switchTab('ddl');
+                        if ($('ddlEditor')) { $('ddlEditor').value = lesson.sql; $('ddlEditor').focus(); }
+                    } else {
+                        switchTab('sql');
+                        if ($('editor')) { $('editor').value = lesson.sql; $('editor').focus(); }
+                    }
+                };
+                actRow.appendChild(tryBtn);
+                card.appendChild(actRow);
+                grid.appendChild(card);
             });
 
-            const pre = document.createElement('pre');
-            pre.className = 'sol-pre mono';
-            renderHighlightedSQL(pre, lesson.sql);
-            card.appendChild(pre);
-
-            const actRow = document.createElement('div');
-            actRow.className = 'flex-bt';
-            actRow.style.marginTop = 'auto';
-            const tryBtn = document.createElement('button');
-            tryBtn.type = 'button';
-            tryBtn.className = 'btn btn-primary';
-            const isCode = lesson.targetTab.startsWith('code:');
-            tryBtn.textContent = isCode ? '💻 Tester dans l\'atelier Code' : (lesson.targetTab === 'ddl' ? '🛠️ Tester dans l\'atelier DDL' : '⚡ Tester dans l\'éditeur SQL');
-            tryBtn.onclick = () => {
-                if (isCode) {
-                    const d = lesson.targetTab.split(':')[1];
-                    openCodeDomain(d);
-                    if ($('codeEditor')) { $('codeEditor').value = lesson.sql; $('codeEditor').focus(); }
-                } else if (lesson.targetTab === 'ddl') {
-                    switchTab('ddl');
-                    if ($('ddlEditor')) { $('ddlEditor').value = lesson.sql; $('ddlEditor').focus(); }
-                } else {
-                    switchTab('sql');
-                    if ($('editor')) { $('editor').value = lesson.sql; $('editor').focus(); }
-                }
-            };
-            actRow.appendChild(tryBtn);
-            card.appendChild(actRow);
-            box.appendChild(card);
+            section.appendChild(grid);
+            box.appendChild(section);
         });
     }
 
@@ -1147,7 +1185,7 @@ import {
                 }),
                 () => ({
                     diff: 'Intermédiaire',
-                    prompt: 'Écris un extrait de template **Jinja2** qui parcourt `employes` (`{% for e in employes %}`) et affiche `{{ e.Nom }}` dans une balise `<li>`, suivi de `{% endfor %}`.',
+                    prompt: 'Écris un extrait de template Jinja2 qui parcourt `employes` (`{% for e in employes %}`) et affiche `{{ e.Nom }}` dans une balise `<li>`, suivi de `{% endfor %}`.',
                     hint: 'Syntaxe Jinja2 : `{% for e in employes %}<li>{{ e.Nom }}</li>{% endfor %}`.',
                     solution: "<ul>\n{% for e in employes %}\n  <li>{{ e.Nom }}</li>\n{% endfor %}\n</ul>",
                     rules: [/\{%\s*for\s+e\s+in\s+employes\s*%\}/, /\{\{\s*e\.Nom\s*\}\}/, /\{%\s*endfor\s*%\}/]
@@ -1316,7 +1354,7 @@ import {
         activeCodeDomain = CODE_DOMAINS[domKey] ? domKey : 'CPP';
         if ($('codeDomQuickSel')) $('codeDomQuickSel').value = activeCodeDomain;
         switchTab('code');
-        document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(b => {
+        document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach(b => {
             b.classList.toggle('active', b.dataset.cdom === activeCodeDomain);
         });
         if ($('codeKwBar')) $('codeKwBar').replaceChildren();
@@ -1724,7 +1762,7 @@ import {
         if (/(id|age|salaire|tarif|credits|promo|note|poids_kg|capacite)\s*[=<>!]+\s*['"]\d/.test(l)) return 'Les nombres s\'écrivent sans guillemets en SQL.';
         if (/=\s*null\b/.test(l)) return 'Utilise `IS NULL` ou `IS NOT NULL` plutôt que `= NULL`.';
         if (/ville\s*=\s*(nice|lille|cergy|marseille|lyon|valence|grenoble)\b/.test(l)) return 'Entoure les chaînes de caractères d\'apostrophes, ex. `\'Nice\'`.';
-        if ((l.startsWith('update') || l.startsWith('delete')) && !/\bwhere\b/.test(l)) return '⚠️ Sans clause `WHERE`, toute la table serait modifiée ou supprimée !';
+        if ((l.startsWith('update') || l.startsWith('delete')) && !/\bwhere\b/.test(l)) return 'Sans clause `WHERE`, toute la table serait modifiée ou supprimée !';
         if (/\bjoin\b/.test(l) && !/\bon\b/.test(l)) return 'Une jointure `JOIN` nécessite une condition `ON` reliant les clés.';
         return 'Vérifie l\'orthographe exacte des colonnes, les opérateurs (`IN`, `BETWEEN`, `LIKE`, `GROUP BY`, `HAVING`) et les apostrophes.';
     }
@@ -2853,7 +2891,7 @@ import {
             tabs[k].forEach(id => { if ($(id)) $(id).classList.toggle('active', active); });
         }
         if (mode !== 'code') {
-            document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach(b => b.classList.remove('active'));
         }
         if (mode === 'wamp') renderWampAll();
         startExamTimer();
@@ -2909,11 +2947,17 @@ import {
     on('tabWampBtn', 'click', () => switchTab('wamp'));
     on('miniWampBtn', 'click', () => switchTab('wamp'));
     on('miniCodeBtn', 'click', () => openCodeDomain(activeCodeDomain));
-    on('tabCourseBtn', 'click', () => switchTab('course'));
-    on('miniCourseBtn', 'click', () => switchTab('course'));
+    on('tabCourseBtn', 'click', () => {
+        switchTab('course');
+        renderCourses(currentCourseLevel, currentCourseDomain);
+    });
+    on('miniCourseBtn', 'click', () => {
+        switchTab('course');
+        renderCourses(currentCourseLevel, currentCourseDomain);
+    });
     on('sbToggleBtn', 'click', () => { uiPrefs.sidebarCollapsed = !uiPrefs.sidebarCollapsed; applyUiPrefs(); });
 
-    document.querySelectorAll('#codeDomainsNav .domain-btn').forEach(btn => {
+    document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach(btn => {
         btn.onclick = () => openCodeDomain(btn.dataset.cdom);
     });
     on('codeDomQuickSel', 'change', (e) => openCodeDomain(e.target.value));
@@ -2983,7 +3027,10 @@ import {
     on('ddlEditor', 'keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); validateDdlExercise(); } });
 
     // Écouteurs Cours & Scénarios
-    on('courseLvlSel', 'change', (e) => renderCourses(e.target.value, currentCourseDomain));
+    on('courseLvlSel', 'change', (e) => {
+        switchTab('course');
+        renderCourses(e.target.value, currentCourseDomain);
+    });
     on('courseDomainSel', 'change', (e) => renderCourses(currentCourseLevel, e.target.value));
     on('courseTopDomSel', 'change', (e) => renderCourses(currentCourseLevel, e.target.value));
     document.querySelectorAll('.lvl-btn').forEach(b => { b.onclick = () => renderCourses(b.dataset.clvl, currentCourseDomain); });
@@ -3040,7 +3087,7 @@ import {
     loadWampState();
     loadDdlExercise(false);
     loadScenario(0);
-    renderCourses('Débutant', 'SQL');
+    renderCourses('Débutant', 'ALL');
     regenerate();
     checkAIHealth();
 })();

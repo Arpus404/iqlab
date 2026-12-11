@@ -18,7 +18,12 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     let aiHealth = { checked: false, gemini: false, cloudflare: false };
 
     const ST_STATS = 'sql_rev_stats_v2', ST_UI = 'sql_rev_ui_v2', WAMP_STORAGE = 'sql_rev_wamp_dbs_v3';
-    const VALID_THEMES = ['nuit-ardoise', 'clair-papier', 'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix', 'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux'];
+    const VALID_THEMES = [
+        'nuit-ardoise', 'noir-absolu', 'blanc-pur', 'clair-papier',
+        'foret-emeraude', 'dracula-violet', 'nord-polaire', 'terminal-matrix',
+        'ambre-solaire', 'ocean-abysses', 'cerise-nocturne', 'sepia-doux',
+        'bleu-nuit', 'lavande-douce', 'menthe-fraiche', 'cuivre-brut'
+    ];
     const DOMAIN_LABELS = { SQL: '⚡ SQL & Modélisation', CPP: '⚙️ C++ POO', MICROPYTHON: '🔌 MicroPython (ESP32)', PYTHON: '🐍 Python', WEB: '🌐 HTML / CSS / JS', PHPAJAX: '🐘 PHP / AJAX', FLASK: '🌶️ Flask / Jinja2' };
     const KW_RX = /(\b(?:SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|NOT IN|LIKE|NOT LIKE|IS NULL|IS NOT NULL|ORDER BY|GROUP BY|HAVING|INNER JOIN|JOIN|ON|ASC|DESC|LIMIT|COUNT|MIN|MAX|AVG|SUM|CONCAT|LENGTH|SUBSTRING|UPPER|LOWER|INSERT INTO|INTO|VALUES|UPDATE|SET|DELETE FROM|DELETE|CREATE DATABASE|CREATE TABLE|ALTER TABLE|ADD COLUMN|ADD|MODIFY COLUMN|MODIFY|CHANGE|RENAME TABLE|TO|DROP COLUMN|DROP TABLE|DROP|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|NULL|UNIQUE|DEFAULT|AUTO_INCREMENT|GRANT|REVOKE|INT|INTEGER|SMALLINT|REAL|VARCHAR|CHAR|TEXT|DATE|TIME|INTERVAL|DATETIME|FLOAT|DECIMAL|BOOLEAN|class|public|private|protected|virtual|override|void|bool|std|string|cout|endl|def|return|import|from|if|elif|else|for|while|try|except|with|as|async|await|fetch|function|const|let|document|querySelector|addEventListener|echo|foreach|PDO|prepare|execute|render_template|jsonify|request|route|extends|block|endblock)\b|'[^']*'|"[^"]*"|\b\d+(?:\.\d+)?\b)/gi;
 
@@ -96,7 +101,7 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     let SCHEMA_META = DEFAULT_SCHEMA_META.map(m => ({ ...m }));
     const DB_ROWS = cloneDefaultDbRows();
     let stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 };
-    let uiPrefs = { theme: 'nuit-ardoise', scale: 100, font: 15, boldText: false, fontColor: '', examMode: false, sidebarCollapsed: false };
+    let uiPrefs = { theme: 'nuit-ardoise', scale: 100, font: 18, boldText: false, fontColor: '', examMode: false, sidebarCollapsed: false };
     let cur = null, lastSig = '', solved = false, examTimer = null, examLeft = 90;
 
     function replaceDbRowsWith(nextRows) {
@@ -563,6 +568,8 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
 
     function applyUiPrefs() {
         const r = document.documentElement;
+        uiPrefs.scale = Math.min(120, Math.max(85, Number(uiPrefs.scale) || 100));
+        uiPrefs.font = Math.min(26, Math.max(12, Number(uiPrefs.font) || 18));
         r.style.setProperty('--ui-scale', String(uiPrefs.scale / 100));
         r.style.setProperty('--font-size', `${uiPrefs.font}px`);
         r.style.setProperty('--code-size', `${Math.max(12, uiPrefs.font - 1.5)}px`);
@@ -1567,7 +1574,7 @@ import { cloneDefaultDbRows, parseLit, splitTopLevel, matchWhere, evalSelect as 
     on('scaleRange', 'input', e => { uiPrefs.scale = Number(e.target.value); applyUiPrefs(); });
     on('fontRange', 'input', e => { uiPrefs.font = Number(e.target.value); applyUiPrefs(); });
     on('examChk', 'change', e => { uiPrefs.examMode = e.target.checked; applyUiPrefs(); startExamTimer(); });
-    on('resetUiBtn', 'click', () => { applyTheme('nuit-ardoise'); Object.assign(uiPrefs, { scale: 100, font: 15, boldText: false, fontColor: '', examMode: false }); applyUiPrefs(); startExamTimer(); });
+    on('resetUiBtn', 'click', () => { applyTheme('nuit-ardoise'); Object.assign(uiPrefs, { scale: 100, font: 18, boldText: false, fontColor: '', examMode: false }); applyUiPrefs(); startExamTimer(); });
 
     on('resetBtn', 'click', () => { stats = { ok: 0, tot: 0, streak: 0, xp: 0, mcdDone: 0, ddlDone: 0 }; saveStats(); });
     ['regenBtn', 'diffSel', 'conceptSel'].forEach(id => on(id, id === 'regenBtn' ? 'click' : 'change', regenerate));

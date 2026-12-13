@@ -1977,6 +1977,7 @@ function setActiveTab(tabName) {
   $('tabDdlBtn')?.classList.toggle('active', tabName === 'ddl');
   $('tabModelBtn')?.classList.toggle('active', tabName === 'model');
   $('tabCourseBtn')?.classList.toggle('active', tabName === 'course');
+  $('tabWampBtn')?.classList.toggle('active', tabName === 'wamp');
 
   document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach((btn) => {
     btn.classList.toggle('active', tabName === 'code' && btn.dataset.cdom === state.activeCodeDomain);
@@ -3029,6 +3030,26 @@ async function checkAiConnection() {
   }
 }
 
+function bindWampTabTriggers() {
+  const triggerWamp = (e) => {
+    e.preventDefault();
+    setActiveTab('wamp');
+  };
+
+  $('miniWampBtn')?.addEventListener('click', triggerWamp);
+  $('tabWampBtn')?.addEventListener('click', triggerWamp);
+
+  document.querySelectorAll('[data-tab="wamp"], [data-view="wamp"]').forEach((el) => {
+    el.addEventListener('click', triggerWamp);
+  });
+
+  document.querySelectorAll('.left-sidebar button, .left-sidebar a, aside button, aside a').forEach((el) => {
+    if (/serveur\s+wamp/i.test(el.textContent || '')) {
+      el.addEventListener('click', triggerWamp);
+    }
+  });
+}
+
 function bindEvents() {
   $('sbToggleBtn')?.addEventListener('click', () => {
     state.sidebarCollapsed = !state.sidebarCollapsed;
@@ -3046,7 +3067,7 @@ function bindEvents() {
   $('miniCodeBtn')?.addEventListener('click', () => setActiveTab('code'));
   $('miniDdlBtn')?.addEventListener('click', () => setActiveTab('ddl'));
   $('miniModelBtn')?.addEventListener('click', () => setActiveTab('model'));
-  $('miniWampBtn')?.addEventListener('click', () => setActiveTab('wamp'));
+  bindWampTabTriggers();
 
   document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach((btn) => {
     btn.addEventListener('click', () => {

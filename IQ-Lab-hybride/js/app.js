@@ -13,6 +13,12 @@ const SESSION_KEY = 'iqlab_v1_session';
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
 
+const GENERATION_MODES = Object.freeze({
+  hybrid: { label: 'Hybride IA', badge: '✨ IA Hybride' },
+  gemini: { label: 'Gemini seul', badge: '✨ Gemini' },
+  local: { label: 'Local seul', badge: 'Local' }
+});
+
 const SQL_KEYWORDS = [
   'SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN',
   'IN', 'LIKE', 'IS NOT NULL', 'IS NULL', 'ORDER BY', 'ASC', 'DESC', 'LIMIT',
@@ -96,6 +102,26 @@ const SQL_TEMPLATES = [
     solution: 'SELECT employer.Nom, agence.Localite FROM employer JOIN agence ON employer.Ref = agence.Ref;',
     explanation: 'JOIN ... ON relie deux tables via leurs colonnes communes.',
     xp: 35
+  },
+  {
+    id: 'sql-7',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le Nom et le Salaire des employés rattachés à une agence située à Lille, triés par Salaire décroissant.',
+    hint: "Joignez employer et agence sur Ref, filtrez agence.Localite = 'Lille' puis ajoutez ORDER BY employer.Salaire DESC.",
+    solution: "SELECT employer.Nom, employer.Salaire FROM employer JOIN agence ON employer.Ref = agence.Ref WHERE agence.Localite = 'Lille' ORDER BY employer.Salaire DESC;",
+    explanation: 'Combine une jointure sur Ref, un filtre WHERE sur la table agence et un tri ORDER BY DESC.',
+    xp: 45
+  },
+  {
+    id: 'sql-8',
+    concept: 'GROUP BY',
+    diff: 'Expert',
+    prompt: 'Calculez le montant total des achats (SUM(tarif)) par client pour les achats à partir de 20, trié par montant décroissant.',
+    hint: 'Filtrez tarif >= 20 avec WHERE, regroupez par client avec GROUP BY et triez avec ORDER BY SUM(tarif) DESC.',
+    solution: 'SELECT client, SUM(tarif) FROM achat WHERE tarif >= 20 GROUP BY client ORDER BY SUM(tarif) DESC;',
+    explanation: 'Enchaîne WHERE (filtrage des lignes), GROUP BY + SUM (agrégation) et ORDER BY (tri).',
+    xp: 45
   }
 ];
 
@@ -619,6 +645,12 @@ function createInitialWampState() {
   };
 }
 
+function normalizeGenMode(mode) {
+  const val = String(mode || '').trim().toLowerCase();
+  if (val === 'gemini' || val === 'local' || val === 'hybrid') return val;
+  return 'hybrid';
+}
+
 function defaultState() {
   return {
     xp: 0,
@@ -628,7 +660,6 @@ function defaultState() {
     solvedIds: [],
     solvedDdlIds: [],
     solvedCodeIds: [],
-    solvedModelSteps: [],
     badges: [],
     activeTab: 'sql',
     activeCodeDomain: 'CPP',
@@ -639,6 +670,7 @@ function defaultState() {
     collapsedTables: {},
     diff: 'Toutes',
     concept: 'Toutes',
+    genMode: 'hybrid',
     ddlCat: 'Toutes',
     codeDiff: 'Toutes',
     scenarioId: MODEL_SCENARIOS[0].id,
@@ -670,7 +702,7 @@ function loadState() {
     return {
       ...base,
       ...parsed,
-      solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
+      genMode: normalizeGenMode(parsed.genMode),
       collapsedTables: parsed.collapsedTables || {},
       ui: { ...base.ui, ...(parsed.ui || {}) },
       wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
@@ -742,7 +774,6 @@ function snapshotProgress() {
     solvedIds: [...(state.solvedIds || [])],
     solvedDdlIds: [...(state.solvedDdlIds || [])],
     solvedCodeIds: [...(state.solvedCodeIds || [])],
-    solvedModelSteps: [...(state.solvedModelSteps || [])],
     badges: [...(state.badges || [])]
   };
 }
@@ -756,7 +787,6 @@ function applyProgressSnapshot(prog) {
   state.solvedIds = Array.isArray(prog.solvedIds) ? [...prog.solvedIds] : [];
   state.solvedDdlIds = Array.isArray(prog.solvedDdlIds) ? [...prog.solvedDdlIds] : [];
   state.solvedCodeIds = Array.isArray(prog.solvedCodeIds) ? [...prog.solvedCodeIds] : [];
-  state.solvedModelSteps = Array.isArray(prog.solvedModelSteps) ? [...prog.solvedModelSteps] : [];
   state.badges = Array.isArray(prog.badges) ? [...prog.badges] : [];
   updateHeaderStats();
   renderBadges();
@@ -832,6 +862,86 @@ function highlightSqlTokens(sql) {
     .replace(/('[^']*')/g, '<span class="tok-str">$1</span>')
     .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>')
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
+}
+
+/* ---------- SÉLECTEUR DE MODE DE GÉNÉRATION (HYBRIDE / GEMINI / LOCAL) ---------- */
+function syncGenModeControls() {
+  const mode = normalizeGenMode(state.genMode);
+  state.genMode = mode;
+  document.querySelectorAll('[data-genmode-select]').forEach((sel) => {
+    if (sel.value !== mode) sel.value = mode;
+  });
+  updateModePill();
+}
+
+function updateModePill() {
+  const pill = $('modePill');
+  if (!pill) return;
+  const mode = normalizeGenMode(state.genMode);
+  if (mode === 'local') {
+    pill.textContent = '⚡ Mode Local (Gabarits)';
+    return;
+  }
+  if (mode === 'gemini') {
+    pill.textContent = aiProviders.gemini
+      ? '✨ Mode Gemini (Direct)'
+      : '⚠️ Mode Gemini (Non configuré / Repli)';
+    return;
+  }
+  pill.textContent = aiAvailable
+    ? '✨ IA hybride disponible'
+    : '⚡ Mode Local (Moteur SQL)';
+}
+
+function getDefaultEngineLabel() {
+  const mode = normalizeGenMode(state.genMode);
+  if (mode === 'local') return 'Local';
+  if (mode === 'gemini') return aiProviders.gemini ? 'Gemini' : 'Local';
+  return aiAvailable ? 'Hybride IA' : 'Local';
+}
+
+function ensureGenModeSelectors() {
+  const buildSelectHtml = (id) => `
+    <div style="margin-top:8px;">
+      <label class="lbl" for="${id}">MODE DE GÉNÉRATION</label>
+      <select id="${id}" data-genmode-select="1">
+        <option value="hybrid">Hybride (Gemini + Workers AI + Local)</option>
+        <option value="gemini">Gemini uniquement (avec repli local)</option>
+        <option value="local">Local uniquement (sans IA)</option>
+      </select>
+    </div>
+  `;
+
+  if ($('sqlFiltersBox') && !$('sqlGenModeSel')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = buildSelectHtml('sqlGenModeSel');
+    $('sqlFiltersBox').appendChild(wrap.firstElementChild);
+  }
+
+  if ($('codeFiltersBox') && !$('codeGenModeSel')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = buildSelectHtml('codeGenModeSel');
+    $('codeFiltersBox').appendChild(wrap.firstElementChild);
+  }
+
+  document.querySelectorAll('[data-genmode-select]').forEach((sel) => {
+    if (sel.dataset.bound === '1') return;
+    sel.dataset.bound = '1';
+    sel.addEventListener('change', (e) => {
+      state.genMode = normalizeGenMode(e.target.value);
+      saveState();
+      syncGenModeControls();
+      if (state.activeTab === 'code') {
+        if (state.genMode === 'local') pickCodeQuestion();
+        else generateCodeQuestionWithAI();
+      } else {
+        if (state.genMode === 'local') pickSqlQuestion();
+        else generateSqlQuestionWithAI();
+      }
+    });
+  });
+
+  syncGenModeControls();
 }
 
 /* ---------- SYSTÈME DE COMPTE & CONNEXION ---------- */
@@ -1302,20 +1412,12 @@ function updateHeaderStats() {
   if ($('streakDisp')) $('streakDisp').textContent = `${state.streak} 🔥`;
 }
 
-function awardPoints(pts, isCorrect, countInScore = true) {
-  if (!countInScore) {
-    updateHeaderStats();
-    saveState();
-    return;
-  }
-
+function awardPoints(pts, isCorrect) {
   state.scoreTotal += 1;
   if (isCorrect) {
     state.scoreOk += 1;
     state.streak += 1;
-    if (pts > 0) {
-      state.xp += pts;
-    }
+    state.xp += pts;
   } else {
     state.streak = 0;
   }
@@ -1439,6 +1541,7 @@ function setActiveTab(tabName) {
     renderWampView();
   }
 
+  syncGenModeControls();
   syncTimerVisibility();
 }
 
@@ -1528,7 +1631,7 @@ function renderKeywordBar(containerId, list, targetId) {
   });
 }
 
-/* ---------- GÉNÉRATION IA HYBRIDE (/api/generate + REPLI LOCAL) ---------- */
+/* ---------- GÉNÉRATION HYBRIDE / GEMINI / LOCAL ---------- */
 function getFilteredSqlTemplates() {
   return SQL_TEMPLATES.filter((q) => {
     const diffOk = state.diff === 'Toutes' || q.diff === state.diff;
@@ -1542,7 +1645,7 @@ function displaySqlQuestion(qObj, providerLabel = null) {
   if ($('bConcept')) $('bConcept').textContent = qObj.concept || 'SELECT';
   if ($('bDiff')) $('bDiff').textContent = qObj.diff || 'Débutant';
   if ($('bEngine')) {
-    $('bEngine').textContent = providerLabel || (aiAvailable ? 'Hybride IA' : 'Local');
+    $('bEngine').textContent = providerLabel || getDefaultEngineLabel();
   }
   if ($('promptBox')) $('promptBox').textContent = qObj.prompt;
   if ($('hintBox')) {
@@ -1562,12 +1665,13 @@ function displaySqlQuestion(qObj, providerLabel = null) {
 
 async function generateSqlQuestionWithAI() {
   if (isGeneratingAi) return;
-  const regenBtn = $('regenBtn');
-  if (!aiAvailable) {
-    pickSqlQuestion();
+  const mode = normalizeGenMode(state.genMode);
+  if (mode === 'local' || !aiAvailable) {
+    pickSqlQuestion('Local');
     return;
   }
 
+  const regenBtn = $('regenBtn');
   isGeneratingAi = true;
   if (regenBtn) {
     regenBtn.disabled = true;
@@ -1581,12 +1685,15 @@ async function generateSqlQuestionWithAI() {
       body: JSON.stringify({
         type: 'sql',
         diff: state.diff,
-        concept: state.concept
+        concept: state.concept,
+        mode
       })
     });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    const item = data.question || data;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    const item = data.exercise || data.question || data;
     if (!item || !item.prompt || !item.solution) {
       throw new Error('Réponse IA incomplète');
     }
@@ -1603,11 +1710,16 @@ async function generateSqlQuestionWithAI() {
       prompt: item.prompt,
       hint: item.hint || 'Observe bien les colonnes du schéma à droite.',
       solution: item.solution,
-      explanation: item.explanation || 'Question générée par le service IA hybride IQ Lab.',
+      explanation: item.explanation || `Question générée (${providerTag}).`,
       xp: Number(item.xp || 30)
     }, providerTag);
-  } catch {
-    pickSqlQuestion();
+  } catch (err) {
+    pickSqlQuestion('Local (repli)');
+    showAlert(
+      mode === 'gemini'
+        ? `Gemini indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
+        : `Service IA indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
+    );
   } finally {
     isGeneratingAi = false;
     if (regenBtn) {
@@ -1617,12 +1729,12 @@ async function generateSqlQuestionWithAI() {
   }
 }
 
-function pickSqlQuestion() {
+function pickSqlQuestion(label = 'Local') {
   const pool = getFilteredSqlTemplates();
   const list = pool.length ? pool : SQL_TEMPLATES;
   const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
   const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-  displaySqlQuestion(picked, 'Local');
+  displaySqlQuestion(picked, label);
 }
 
 function renderSelectResultHtml(res) {
@@ -1665,20 +1777,20 @@ function handleValidateSql() {
   const isMatch = sameSelectResult(userSql, currentQ.solution, dbRows);
   const firstTime = !state.solvedIds.includes(currentQ.id);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = isMatch && firstTime ? (currentQ.xp || 25) + bonus : 0;
+  const gained = isMatch ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
 
   if (isMatch && firstTime) {
     state.solvedIds.push(currentQ.id);
     setStatusBadge($('statusLbl'), true, 'À résoudre', '✅ Déjà résolu');
   }
-  awardPoints(gained, isMatch, !isMatch || firstTime);
+  awardPoints(gained, isMatch);
 
   fb.className = `fb ${isMatch ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
   fb.innerHTML = `
     <div class="flex-bt">
       <strong>${isMatch ? '✅ Requête validée !' : '❌ Résultat différent de l’attendu'}</strong>
-      ${isMatch && gained > 0 ? `<span class="pill ai">+${gained} XP</span>` : ''}
+      ${isMatch ? `<span class="pill ai">+${gained} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
     ${execRes ? renderSelectResultHtml(execRes) : `<p class="res-note">Vérifie la syntaxe SQL de ta requête.</p>`}
@@ -1765,13 +1877,13 @@ function handleValidateDdl() {
   }
 
   const first = !state.solvedDdlIds.includes(currentDdl.id);
-  const pts = ok && first ? (currentDdl.xp || 30) : 0;
+  const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
 
   if (ok && first) {
     state.solvedDdlIds.push(currentDdl.id);
     setStatusBadge($('ddlStatusLbl'), true, 'À exécuter', '✅ Déjà validé');
   }
-  awardPoints(pts, ok, !ok || first);
+  awardPoints(pts, ok);
   renderDdlLiveTable(dmlRes);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
@@ -1779,7 +1891,7 @@ function handleValidateDdl() {
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Instruction validée !' : '❌ Résultat ou syntaxe non conforme'}</strong>
-      ${ok && pts > 0 ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
   `;
@@ -1884,8 +1996,6 @@ function renderModelView() {
 
     $('checkStep1Btn')?.addEventListener('click', () => {
       const allGood = sc.step1Questions.every((q, i) => state.mStep1Answers[i] === q.answer);
-      const stepKey = `${sc.id}-s1`;
-      const first = !state.solvedModelSteps.includes(stepKey);
       const fb = $('mFbBox');
       if (!allGood) {
         if (fb) {
@@ -1893,12 +2003,11 @@ function renderModelView() {
           fb.classList.remove('hidden');
           fb.innerHTML = `<strong>❌ Vérifie les cardinalités et clés étrangères.</strong>`;
         }
-        awardPoints(0, false, true);
+        awardPoints(0, false);
         return;
       }
-      if (first) state.solvedModelSteps.push(stepKey);
       if (!state.badges.includes('mcd_pro')) state.badges.push('mcd_pro');
-      awardPoints(first ? 25 : 0, true, first);
+      awardPoints(25, true);
       state.modelStep = 2;
       saveState();
       renderModelView();
@@ -1924,10 +2033,7 @@ function renderModelView() {
       const txt = ($('mldInput')?.value || '').trim();
       state.mStep2Text = txt;
       const ok = txt.length >= 12;
-      const stepKey = `${sc.id}-s2`;
-      const first = !state.solvedModelSteps.includes(stepKey);
-      if (ok && first) state.solvedModelSteps.push(stepKey);
-      awardPoints(ok && first ? 25 : 0, ok, !ok || first);
+      awardPoints(ok ? 25 : 0, ok);
       if (ok) {
         if (!state.badges.includes('mld_architect')) state.badges.push('mld_architect');
         state.modelStep = 3;
@@ -1955,10 +2061,7 @@ function renderModelView() {
       const sqlTxt = ($('mSqlInput')?.value || '').trim();
       state.mStep3Text = sqlTxt;
       const ok = /CREATE\s+TABLE/i.test(sqlTxt);
-      const stepKey = `${sc.id}-s3`;
-      const first = !state.solvedModelSteps.includes(stepKey);
-      if (ok && first) state.solvedModelSteps.push(stepKey);
-      awardPoints(ok && first ? 35 : 0, ok, !ok || first);
+      awardPoints(ok ? 35 : 0, ok);
       if (ok && !state.badges.includes('ddl_builder')) state.badges.push('ddl_builder');
       saveState();
       const fb = $('mFbBox');
@@ -2028,7 +2131,7 @@ function displayCodeQuestion(qObj, providerLabel = null) {
   if ($('cDomPill')) $('cDomPill').textContent = domMeta.label;
   if ($('cDiffPill')) $('cDiffPill').textContent = qObj.diff || 'Débutant';
   if ($('cEnginePill')) {
-    $('cEnginePill').textContent = providerLabel || (aiAvailable ? 'Hybride IA' : 'Local');
+    $('cEnginePill').textContent = providerLabel || getDefaultEngineLabel();
   }
   if ($('codePromptBox')) $('codePromptBox').textContent = qObj.prompt;
   if ($('codeHintBox')) {
@@ -2048,12 +2151,13 @@ function displayCodeQuestion(qObj, providerLabel = null) {
 
 async function generateCodeQuestionWithAI() {
   if (isGeneratingAi) return;
-  const regenBtn = $('regenCodeBtn');
-  if (!aiAvailable) {
-    pickCodeQuestion();
+  const mode = normalizeGenMode(state.genMode);
+  if (mode === 'local' || !aiAvailable) {
+    pickCodeQuestion('Local');
     return;
   }
 
+  const regenBtn = $('regenCodeBtn');
   isGeneratingAi = true;
   if (regenBtn) {
     regenBtn.disabled = true;
@@ -2067,12 +2171,15 @@ async function generateCodeQuestionWithAI() {
       body: JSON.stringify({
         type: 'code',
         domain: state.activeCodeDomain,
-        diff: state.codeDiff
+        diff: state.codeDiff,
+        mode
       })
     });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    const item = data.question || data;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    const item = data.exercise || data.question || data;
     if (!item || !item.prompt || !item.solution) {
       throw new Error('Réponse IA incomplète');
     }
@@ -2091,11 +2198,16 @@ async function generateCodeQuestionWithAI() {
       requiredTokens: Array.isArray(item.requiredTokens) ? item.requiredTokens : [],
       solution: item.solution,
       memo: item.memo || '',
-      explanation: item.explanation || 'Exercice généré par le service IA hybride IQ Lab.',
+      explanation: item.explanation || `Exercice généré (${providerTag}).`,
       xp: Number(item.xp || 30)
     }, providerTag);
-  } catch {
-    pickCodeQuestion();
+  } catch (err) {
+    pickCodeQuestion('Local (repli)');
+    showAlert(
+      mode === 'gemini'
+        ? `Gemini indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
+        : `Service IA indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
+    );
   } finally {
     isGeneratingAi = false;
     if (regenBtn) {
@@ -2105,13 +2217,13 @@ async function generateCodeQuestionWithAI() {
   }
 }
 
-function pickCodeQuestion() {
+function pickCodeQuestion(label = 'Local') {
   const pool = getFilteredCodeTemplates();
   const domainFallback = CODE_TEMPLATES.filter((t) => t.domain === state.activeCodeDomain);
   const list = pool.length ? pool : (domainFallback.length ? domainFallback : CODE_TEMPLATES);
   const candidates = list.filter((item) => !currentCodeQ || item.id !== currentCodeQ.id);
   const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-  displayCodeQuestion(picked, 'Local');
+  displayCodeQuestion(picked, label);
 }
 
 function renderCodeReference() {
@@ -2139,20 +2251,20 @@ function handleValidateCode() {
   const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
   const ok = missing.length === 0 && code.length >= 10;
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
-  const pts = ok && first ? (currentCodeQ.xp || 25) : 0;
+  const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
 
   if (ok && first) {
     state.solvedCodeIds.push(currentCodeQ.id);
     setStatusBadge($('codeStatusLbl'), true, 'À résoudre', '✅ Déjà validé');
   }
-  awardPoints(pts, ok, !ok || first);
+  awardPoints(pts, ok);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('codeFbBox').classList.remove('hidden');
   $('codeFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Code validé !' : '❌ Éléments manquants'}</strong>
-      ${ok && pts > 0 ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Vérifie la présence de : ${escapeHtml(missing.join(', '))}`}</p>
   `;
@@ -2434,16 +2546,12 @@ async function checkAiConnection() {
     }
   }
 
-  if ($('modePill')) {
-    $('modePill').textContent = aiAvailable
-      ? '✨ IA hybride disponible'
-      : '⚡ Mode Local (Moteur SQL)';
-  }
+  updateModePill();
   if ($('bEngine') && currentQ) {
-    $('bEngine').textContent = aiAvailable ? 'Hybride IA' : 'Local';
+    $('bEngine').textContent = getDefaultEngineLabel();
   }
   if ($('cEnginePill') && currentCodeQ) {
-    $('cEnginePill').textContent = aiAvailable ? 'Hybride IA' : 'Local';
+    $('cEnginePill').textContent = getDefaultEngineLabel();
   }
 }
 
@@ -2472,7 +2580,8 @@ function bindEvents() {
       if ($('codeDomQuickSel')) $('codeDomQuickSel').value = state.activeCodeDomain;
       saveState();
       setActiveTab('code');
-      pickCodeQuestion();
+      if (normalizeGenMode(state.genMode) === 'local') pickCodeQuestion('Local');
+      else generateCodeQuestionWithAI();
     });
   });
 
@@ -2507,13 +2616,13 @@ function bindEvents() {
   $('diffSel')?.addEventListener('change', (e) => {
     state.diff = e.target.value;
     saveState();
-    pickSqlQuestion();
+    pickSqlQuestion('Local');
   });
 
   $('conceptSel')?.addEventListener('change', (e) => {
     state.concept = e.target.value;
     saveState();
-    pickSqlQuestion();
+    pickSqlQuestion('Local');
   });
 
   $('ddlCatSel')?.addEventListener('change', (e) => {
@@ -2577,12 +2686,12 @@ function bindEvents() {
   $('codeDiffSel')?.addEventListener('change', (e) => {
     state.codeDiff = e.target.value;
     saveState();
-    pickCodeQuestion();
+    pickCodeQuestion('Local');
   });
   $('codeDomQuickSel')?.addEventListener('change', (e) => {
     state.activeCodeDomain = e.target.value;
     saveState();
-    pickCodeQuestion();
+    pickCodeQuestion('Local');
   });
   $('openDomainCourseBtn')?.addEventListener('click', () => {
     state.courseDomain = state.activeCodeDomain;
@@ -2709,11 +2818,12 @@ function bindEvents() {
     dbRows = cloneDefaultDbRows();
     customDbActive = false;
     saveState();
+    ensureGenModeSelectors();
     applyUiSettings();
     applySidebarState();
     updateHeaderStats();
     populateScenarioSelect();
-    pickSqlQuestion();
+    pickSqlQuestion('Local');
     renderSchema();
     setActiveTab('sql');
     showAlert('Progression réinitialisée.');
@@ -2730,6 +2840,7 @@ function init() {
   }
 
   ensureAccountUi();
+  ensureGenModeSelectors();
   applyUiSettings();
   applySidebarState();
   updateHeaderStats();
@@ -2744,7 +2855,7 @@ function init() {
   renderKeywordBar('kwBar', SQL_KEYWORDS, 'editor');
   renderKeywordBar('ddlKwBar', DDL_KEYWORDS, 'ddlEditor');
 
-  pickSqlQuestion();
+  pickSqlQuestion('Local');
   renderSchema();
   setActiveTab(state.activeTab || 'sql');
   bindEvents();

@@ -34,6 +34,7 @@ const ALLOWED_SQL_CONCEPTS = Object.freeze([
 const ALLOWED_SQL_CONCEPT_SET = new Set(ALLOWED_SQL_CONCEPTS);
 const ALLOWED_DIFFS = new Set(["Débutant", "Intermédiaire", "Expert"]);
 const ALLOWED_REQUEST_DIFFS = new Set(["Toutes", "Débutant", "Intermédiaire", "Expert"]);
+const ALLOWED_GENERATION_MODES = new Set(["hybrid", "gemini"]);
 
 const CODE_DOMAINS = Object.freeze({
   CPP: "C++ POO",
@@ -542,7 +543,7 @@ async function handlePutProgress(request, env) {
   return jsonResponse({ ok: true, username: session.usr });
 }
 
-// --- Génération d'exercices IA (inchangée) ---
+// --- Génération d'exercices IA ---
 
 function normalizeSqlConcept(rawConcept, solutionSql) {
   const key = String(rawConcept || "")
@@ -772,12 +773,17 @@ function buildPrompt(type, input) {
         ? `Le champ "concept" doit être exactement l'une de ces valeurs : "SELECT", "WHERE", "ORDER BY", "Agrégation", "JOIN", "GROUP BY", "DML".`
         : `Le champ "concept" doit être exactement "${input.concept}" et la requête doit porter sur cette notion.`;
 
+    const expertRule =
+      input.diff === "Expert"
+        ? "Pour le niveau Expert, combine au moins deux mécanismes compatibles (par exemple JOIN avec GROUP BY/HAVING ou agrégation, ou WHERE multi-critères avec BETWEEN/IN/LIKE/IS NOT NULL et ORDER BY)."
+        : "";
+
     return `Tu es un enseignant expert en SQL MySQL. Génère UN exercice pédagogique inédit, exact et réalisable sur ce schéma :
 - Employer(Id INT, Nom VARCHAR, Prenom VARCHAR, Age INT, Salaire FLOAT, Ville VARCHAR, Code_postal VARCHAR, Ref VARCHAR)
 - Achat(id INT, client VARCHAR, tarif FLOAT, date DATE)
 - Agence(Ref VARCHAR, Localite VARCHAR, Region VARCHAR)
 - Utilisateur(Id INT, Nom VARCHAR, Prenom VARCHAR, Email VARCHAR, Age INT, Pays VARCHAR, Ville VARCHAR, Code_postal VARCHAR)
-Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} Utilise uniquement ces tables et colonnes exactes. Tu peux utiliser DISTINCT, WHERE (avec =, !=, >, <, BETWEEN, IN, LIKE, IS NOT NULL, IS NULL, AND, OR), ORDER BY ... ASC/DESC, LIMIT, COUNT, AVG, MIN, MAX, SUM, GROUP BY, HAVING sur un agrégat numérique, jointure simple (INNER JOIN, LEFT JOIN ou FROM A, B WHERE ...) sur Ref, ou DML (INSERT INTO ... VALUES, UPDATE ... SET ... WHERE, DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE). N'utilise pas de sous-requêtes, pas de UNION, pas de RIGHT/FULL/CROSS JOIN, ni de fonctions scalaires de date ou de chaîne (YEAR, CONCAT, UPPER, etc.). Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL cohérente avec l'énoncé. N'ajoute aucun champ.`;
+Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} ${expertRule} Utilise uniquement ces tables et colonnes exactes. Tu peux utiliser DISTINCT, WHERE (avec =, !=, >, <, BETWEEN, IN, LIKE, IS NOT NULL, IS NULL, AND, OR), ORDER BY ... ASC/DESC, LIMIT, COUNT, AVG, MIN, MAX, SUM, GROUP BY, HAVING sur un agrégat numérique, jointure simple (INNER JOIN, LEFT JOIN ou FROM A, B WHERE ...) sur Ref, ou DML (INSERT INTO ... VALUES, UPDATE ... SET ... WHERE, DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE). N'utilise pas de sous-requêtes, pas de UNION, pas de RIGHT/FULL/CROSS JOIN, ni de fonctions scalaires de date ou de chaîne (YEAR, CONCAT, UPPER, etc.). Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL cohérente avec l'énoncé. N'ajoute aucun champ.`;
   }
 
   return `Tu es un enseignant de programmation. Domaine : ${input.domain}. Niveau : ${input.diff}. Crée un exercice concret, réalisable dans le langage indiqué, avec une consigne sans ambiguïté et une solution correcte. Réponds uniquement en JSON avec les clés diff, prompt, hint, solution, keywords. keywords est un tableau de 2 à 12 mots-clés ou expressions exactes de code que le correcteur structurel peut rechercher. Ne promets pas une exécution réelle du code.`;
@@ -864,6 +870,11 @@ async function handleGenerate(request, env) {
     return jsonResponse({ error: "Type d'exercice inconnu." }, 400);
   }
 
+  const mode = cleanText(body.mode, "hybrid", 20).toLowerCase();
+  if (!ALLOWED_GENERATION_MODES.has(mode)) {
+    return jsonResponse({ error: "Mode de génération invalide." }, 400);
+  }
+
   const diff = cleanText(body.diff, "Intermédiaire", 30);
   if (!ALLOWED_REQUEST_DIFFS.has(diff)) {
     return jsonResponse({ error: "Difficulté invalide." }, 400);
@@ -893,9 +904,11 @@ async function handleGenerate(request, env) {
     } catch (error) {
       failures.push(`Gemini: ${error?.message || "erreur"}`);
     }
+  } else if (mode === "gemini") {
+    return jsonResponse({ error: "Gemini n'est pas configuré sur le Worker." }, 503);
   }
 
-  if (env.AI) {
+  if (mode === "hybrid" && env.AI) {
     try {
       const exercise = validateExercise(await callWorkersAI(env, prompt), type, input);
       return jsonResponse({ exercise, provider: "cloudflare" });
@@ -907,7 +920,15 @@ async function handleGenerate(request, env) {
   if (failures.length) {
     console.error("IQ Lab generate failed:", failures.join(" | "));
   }
-  return jsonResponse({ error: "Aucun fournisseur IA n'a pu générer un exercice valide." }, 503);
+  return jsonResponse(
+    {
+      error:
+        mode === "gemini"
+          ? "Gemini n'a pas pu générer un exercice valide."
+          : "Aucun fournisseur IA n'a pu générer un exercice valide.",
+    },
+    503
+  );
 }
 
 export default {

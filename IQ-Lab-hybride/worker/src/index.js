@@ -8,11 +8,21 @@ const DEFAULT_ORIGINS = [
 
 const MAX_BODY_BYTES = 12_000;
 const MAX_PROGRESS_BYTES = 260_000;
+const MAX_FEEDBACK_BYTES = 4_000;
+const MAX_FEEDBACK_TEXT = 1_000;
 const MAX_TEXT = 2_500;
 const AI_MODEL_DEFAULT = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const GEMINI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 const AI_TIMEOUT_MS = 18_000;
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 jours
+
+const FEEDBACK_CATEGORIES = new Set([
+  "Idée / Suggestion",
+  "Bug / Problème",
+  "Cours / Exercices",
+  "UI / Design",
+  "Autre",
+]);
 
 const SCHEMA_COLUMNS = Object.freeze({
   employer: new Set(["id", "nom", "prenom", "age", "salaire", "ville", "code_postal", "ref"]),
@@ -543,6 +553,90 @@ async function handlePutProgress(request, env) {
   return jsonResponse({ ok: true, username: session.usr });
 }
 
+// --- Boîte à idées / Webhook Discord ---
+
+function isValidDiscordWebhookUrl(rawUrl) {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "discord.com" || parsed.hostname === "discordapp.com") &&
+      parsed.pathname.startsWith("/api/webhooks/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function handleFeedback(request, env) {
+  if (!isValidDiscordWebhookUrl(env?.DISCORD_WEBHOOK_URL)) {
+    return jsonResponse({ error: "Webhook Discord non configuré." }, 503);
+  }
+
+  if (env.API_RATE_LIMITER && typeof env.API_RATE_LIMITER.limit === "function") {
+    const ip = request.headers.get("CF-Connecting-IP") || "anonymous";
+    const { success } = await env.API_RATE_LIMITER.limit({ key: `feedback:${ip}` });
+    if (!success) {
+      return jsonResponse(
+        { error: "Trop de messages envoyés. Réessaie dans une minute." },
+        429,
+        { "Retry-After": "60" }
+      );
+    }
+  }
+
+  const { data: body, error } = await readJsonBody(request, MAX_FEEDBACK_BYTES);
+  if (error) return error;
+
+  const message = cleanText(body?.message, "", MAX_FEEDBACK_TEXT);
+  if (message.length < 5) {
+    return jsonResponse(
+      { error: "Le message doit contenir au moins 5 caractères." },
+      400
+    );
+  }
+
+  const rawCategory = cleanText(body?.category, "Idée / Suggestion", 40);
+  const category = FEEDBACK_CATEGORIES.has(rawCategory) ? rawCategory : "Autre";
+  const author = cleanText(body?.author, "Anonyme", 30);
+
+  const discordPayload = {
+    embeds: [
+      {
+        title: `💡 Boîte à idées — ${category}`,
+        description: message,
+        color: 0x5865f2,
+        fields: [
+          { name: "Auteur", value: author, inline: true },
+          { name: "Projet", value: "IQ Lab", inline: true },
+        ],
+        timestamp: new Date().toISOString(),
+      },
+    ],
+    allowed_mentions: { parse: [] },
+  };
+
+  let discordRes;
+  try {
+    discordRes = await fetch(env.DISCORD_WEBHOOK_URL.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(discordPayload),
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    return jsonResponse({ error: "Impossible de joindre Discord." }, 502);
+  }
+
+  if (!discordRes.ok) {
+    console.error("Discord webhook HTTP error:", discordRes.status);
+    return jsonResponse({ error: "Échec de l'envoi vers Discord." }, 502);
+  }
+
+  return jsonResponse({ ok: true }, 200);
+}
+
 // --- Génération d'exercices IA ---
 
 function normalizeSqlConcept(rawConcept, solutionSql) {
@@ -967,6 +1061,8 @@ export default {
       response = await handleGetProgress(request, env);
     } else if (url.pathname === "/api/progress" && request.method === "PUT") {
       response = await handlePutProgress(request, env);
+    } else if (url.pathname === "/api/feedback" && request.method === "POST") {
+      response = await handleFeedback(request, env);
     } else {
       response = jsonResponse({ error: "Route introuvable." }, 404);
     }

@@ -691,6 +691,10 @@ let currentUser = null;
 
 const $ = (id) => document.getElementById(id);
 
+function getUserKey(username) {
+  return String(username || '').trim().toLowerCase();
+}
+
 function loadAccounts() {
   try {
     return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
@@ -753,9 +757,9 @@ function applyProgressSnapshot(prog) {
 }
 
 function syncAccountProgress() {
-  if (!currentUser || !currentUser.email) return;
+  if (!currentUser || !currentUser.username) return;
   const accounts = loadAccounts();
-  const key = currentUser.email.toLowerCase();
+  const key = getUserKey(currentUser.username);
   if (accounts[key]) {
     accounts[key].progress = snapshotProgress();
     accounts[key].updatedAt = new Date().toISOString();
@@ -768,7 +772,7 @@ function syncAccountProgress() {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${currentUser.token}`
       },
-      body: JSON.stringify({ progress: snapshotProgress() })
+      body: JSON.stringify({ username: currentUser.username, progress: snapshotProgress() })
     }).catch(() => {});
   }
 }
@@ -817,12 +821,12 @@ function highlightSqlTokens(sql) {
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
 }
 
-/* ---------- SYSTÈME DE COMPTE & CONNEXION ---------- */
+/* ---------- SYSTÈME DE COMPTE & CONNEXION (USERNAME + MDP UNIQUEMENT) ---------- */
 function updateAccountButton() {
   const btn = $('accountBtn');
   if (!btn) return;
-  if (currentUser) {
-    btn.innerHTML = `👤 <span>${escapeHtml(currentUser.username || currentUser.email.split('@')[0])}</span>`;
+  if (currentUser && currentUser.username) {
+    btn.innerHTML = `👤 <span>${escapeHtml(currentUser.username)}</span>`;
     btn.classList.add('btn-ok');
   } else {
     btn.innerHTML = `👤 <span>Compte</span>`;
@@ -856,7 +860,7 @@ function ensureAccountUi() {
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-label', 'Compte utilisateur IQ Lab');
     backdrop.innerHTML = `
-      <div class="modal" style="max-width:460px;">
+      <div class="modal" style="max-width:440px;">
         <div class="flex-bt" style="margin-bottom:12px;">
           <strong style="font-size:1.05rem;color:var(--sky);">👤 Espace Compte IQ Lab</strong>
           <button type="button" id="closeAccountModalBtn" class="btn" style="padding:4px 9px;">✕</button>
@@ -881,14 +885,14 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
   const body = $('accountModalBody');
   if (!body) return;
 
-  if (currentUser) {
+  if (currentUser && currentUser.username) {
     const info = getLevelInfo(state.xp);
     body.innerHTML = `
       <div class="card" style="background:var(--elev);margin-bottom:12px;">
         <div class="flex-bt">
           <div>
-            <strong style="font-size:1rem;">${escapeHtml(currentUser.username || 'Apprenant')}</strong>
-            <div style="font-size:.8rem;color:var(--tx2);">${escapeHtml(currentUser.email)}</div>
+            <strong style="font-size:1rem;">${escapeHtml(currentUser.username)}</strong>
+            <div style="font-size:.78rem;color:var(--tx2);">Session active</div>
           </div>
           <span class="pill ai">Connecté</span>
         </div>
@@ -901,21 +905,21 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
       </div>
       ${feedbackMsg ? `<div class="fb ${isError ? 'ko' : 'ok'}" style="margin-bottom:12px;padding:10px;">${escapeHtml(feedbackMsg)}</div>` : ''}
       <div class="flex-bt">
-        <button type="button" id="syncAccountNowBtn" class="btn btn-primary">💾 Sauvegarder ma progression</button>
+        <button type="button" id="syncAccountNowBtn" class="btn btn-primary">💾 Sauvegarder</button>
         <button type="button" id="logoutAccountBtn" class="btn btn-warn">Se déconnecter</button>
       </div>
     `;
 
     $('syncAccountNowBtn')?.addEventListener('click', () => {
       syncAccountProgress();
-      renderAccountModalContent('profile', 'Progression enregistrée sur ton compte !', false);
+      renderAccountModalContent('profile', 'Progression sauvegardée.', false);
     });
 
     $('logoutAccountBtn')?.addEventListener('click', () => {
       currentUser = null;
       saveSession(null);
       updateAccountButton();
-      renderAccountModalContent('login', 'Tu es déconnecté.', false);
+      renderAccountModalContent('login', 'Déconnecté.', false);
     });
     return;
   }
@@ -928,22 +932,16 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
     </div>
     ${feedbackMsg ? `<div class="fb ${isError ? 'ko' : 'ok'}" style="margin-bottom:12px;padding:10px;">${escapeHtml(feedbackMsg)}</div>` : ''}
     <form id="accountAuthForm" style="display:flex;flex-direction:column;gap:10px;">
-      ${isRegister ? `
-        <div>
-          <label class="lbl" for="accUsernameIn">Pseudo</label>
-          <input type="text" id="accUsernameIn" required placeholder="Ex: AlexDev" autocomplete="username">
-        </div>
-      ` : ''}
       <div>
-        <label class="lbl" for="accEmailIn">Adresse e-mail</label>
-        <input type="text" id="accEmailIn" required placeholder="nom@exemple.fr" autocomplete="email">
+        <label class="lbl" for="accUsernameIn">Nom d'utilisateur</label>
+        <input type="text" id="accUsernameIn" required placeholder="Ex: AlexDev" autocomplete="username">
       </div>
       <div>
         <label class="lbl" for="accPassIn">Mot de passe</label>
-        <input type="password" id="accPassIn" required placeholder="••••••••" style="width:100%;padding:7px 10px;font-size:.82rem;background:var(--elev);color:var(--tx);border:1px solid var(--bd);border-radius:var(--radius-sm);">
+        <input type="password" id="accPassIn" required placeholder="••••••••" autocomplete="${isRegister ? 'new-password' : 'current-password'}" style="width:100%;padding:7px 10px;font-size:.82rem;background:var(--elev);color:var(--tx);border:1px solid var(--bd);border-radius:var(--radius-sm);">
       </div>
       <button type="submit" class="btn btn-ok" style="margin-top:4px;">
-        ${isRegister ? '✨ Créer mon compte et sauvegarder' : '🔐 Se connecter'}
+        ${isRegister ? '✨ Créer mon compte' : '🔐 Se connecter'}
       </button>
     </form>
   `;
@@ -953,12 +951,12 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
 
   $('accountAuthForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = ($('accEmailIn')?.value || '').trim().toLowerCase();
+    const username = ($('accUsernameIn')?.value || '').trim();
     const password = ($('accPassIn')?.value || '').trim();
-    const username = ($('accUsernameIn')?.value || email.split('@')[0] || 'Apprenant').trim();
+    const key = getUserKey(username);
 
-    if (!email || !email.includes('@') || password.length < 4) {
-      renderAccountModalContent(mode, 'Renseigne un e-mail valide et un mot de passe (4 caractères min.).', true);
+    if (username.length < 2 || password.length < 4) {
+      renderAccountModalContent(mode, 'Nom d’utilisateur (2 car. min.) et mot de passe (4 car. min.) requis.', true);
       return;
     }
 
@@ -969,68 +967,66 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
         const res = await fetch(`${AI_API_BASE}/api/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, email, password, progress: snapshotProgress() })
+          body: JSON.stringify({ username, password, progress: snapshotProgress() })
         });
         if (res.ok) {
           const data = await res.json();
-          currentUser = { username: data.user?.username || username, email, token: data.token || null };
-          accounts[email] = { username: currentUser.username, email, password, progress: snapshotProgress() };
+          const finalName = data.user?.username || username;
+          currentUser = { username: finalName, token: data.token || null };
+          accounts[getUserKey(finalName)] = { username: finalName, password, progress: snapshotProgress() };
           saveAccounts(accounts);
           saveSession(currentUser);
           updateAccountButton();
-          renderAccountModalContent('profile', 'Compte créé et connecté !', false);
+          renderAccountModalContent('profile', 'Compte créé.', false);
           return;
         }
       } catch {
-        // Repli local automatique si /api/auth/register n'est pas exposé
+        // Repli local
       }
 
-      if (accounts[email]) {
-        renderAccountModalContent('register', 'Un compte existe déjà avec cet e-mail.', true);
+      if (accounts[key]) {
+        renderAccountModalContent('register', 'Ce nom d’utilisateur est déjà pris.', true);
         return;
       }
-      accounts[email] = { username, email, password, progress: snapshotProgress() };
+      accounts[key] = { username, password, progress: snapshotProgress() };
       saveAccounts(accounts);
-      currentUser = { username, email, token: null };
+      currentUser = { username, token: null };
       saveSession(currentUser);
       updateAccountButton();
-      renderAccountModalContent('profile', 'Compte créé avec succès ! Ta progression est liée à ce profil.', false);
+      renderAccountModalContent('profile', 'Compte créé.', false);
     } else {
       try {
         const res = await fetch(`${AI_API_BASE}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ username, password })
         });
         if (res.ok) {
           const data = await res.json();
-          currentUser = {
-            username: data.user?.username || email.split('@')[0],
-            email,
-            token: data.token || null
-          };
+          const finalName = data.user?.username || username;
+          currentUser = { username: finalName, token: data.token || null };
           if (data.progress) applyProgressSnapshot(data.progress);
           saveSession(currentUser);
           saveState();
           updateAccountButton();
-          renderAccountModalContent('profile', 'Connexion réussie !', false);
+          renderAccountModalContent('profile', 'Connexion réussie.', false);
           return;
         }
       } catch {
-        // Repli local automatique
+        // Repli local
       }
 
-      const acc = accounts[email];
+      const acc = accounts[key];
       if (!acc || acc.password !== password) {
-        renderAccountModalContent('login', 'E-mail ou mot de passe incorrect.', true);
+        renderAccountModalContent('login', 'Nom d’utilisateur ou mot de passe incorrect.', true);
         return;
       }
-      currentUser = { username: acc.username, email: acc.email, token: null };
+      currentUser = { username: acc.username, token: null };
       if (acc.progress) applyProgressSnapshot(acc.progress);
       saveSession(currentUser);
       saveState();
       updateAccountButton();
-      renderAccountModalContent('profile', `Bon retour, ${acc.username} !`, false);
+      renderAccountModalContent('profile', `Connecté en tant que ${acc.username}.`, false);
     }
   });
 }
@@ -2674,8 +2670,8 @@ function bindEvents() {
 
 function init() {
   currentUser = loadSession();
-  if (currentUser && currentUser.email) {
-    const acc = loadAccounts()[currentUser.email.toLowerCase()];
+  if (currentUser && currentUser.username) {
+    const acc = loadAccounts()[getUserKey(currentUser.username)];
     if (acc && acc.progress) applyProgressSnapshot(acc.progress);
   }
 

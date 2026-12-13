@@ -6,7 +6,10 @@ import {
   sameDmlResult
 } from './sql-engine.js';
 
+const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
 const STORAGE_KEY = 'iqlab_v1_state';
+const ACCOUNTS_KEY = 'iqlab_v1_accounts';
+const SESSION_KEY = 'iqlab_v1_session';
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
 
@@ -679,11 +682,96 @@ let customDbActive = false;
 let currentQ = null;
 let currentDdl = null;
 let currentCodeQ = null;
-let aiAvailable = null;
+let aiAvailable = false;
+let aiProviders = { gemini: false, cloudflare: false };
+let isGeneratingAi = false;
 let timerInterval = null;
 let timerLeft = 90;
+let currentUser = null;
 
 const $ = (id) => document.getElementById(id);
+
+function loadAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveAccounts(accs) {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs));
+  } catch {
+    // Stockage indisponible
+  }
+}
+
+function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(userObj) {
+  try {
+    if (userObj) localStorage.setItem(SESSION_KEY, JSON.stringify(userObj));
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Stockage indisponible
+  }
+}
+
+function snapshotProgress() {
+  return {
+    xp: state.xp,
+    scoreOk: state.scoreOk,
+    scoreTotal: state.scoreTotal,
+    streak: state.streak,
+    solvedIds: [...(state.solvedIds || [])],
+    solvedDdlIds: [...(state.solvedDdlIds || [])],
+    solvedCodeIds: [...(state.solvedCodeIds || [])],
+    badges: [...(state.badges || [])]
+  };
+}
+
+function applyProgressSnapshot(prog) {
+  if (!prog) return;
+  state.xp = Number(prog.xp || 0);
+  state.scoreOk = Number(prog.scoreOk || 0);
+  state.scoreTotal = Number(prog.scoreTotal || 0);
+  state.streak = Number(prog.streak || 0);
+  state.solvedIds = Array.isArray(prog.solvedIds) ? [...prog.solvedIds] : [];
+  state.solvedDdlIds = Array.isArray(prog.solvedDdlIds) ? [...prog.solvedDdlIds] : [];
+  state.solvedCodeIds = Array.isArray(prog.solvedCodeIds) ? [...prog.solvedCodeIds] : [];
+  state.badges = Array.isArray(prog.badges) ? [...prog.badges] : [];
+  updateHeaderStats();
+  renderBadges();
+}
+
+function syncAccountProgress() {
+  if (!currentUser || !currentUser.email) return;
+  const accounts = loadAccounts();
+  const key = currentUser.email.toLowerCase();
+  if (accounts[key]) {
+    accounts[key].progress = snapshotProgress();
+    accounts[key].updatedAt = new Date().toISOString();
+    saveAccounts(accounts);
+  }
+  if (currentUser.token) {
+    fetch(`${AI_API_BASE}/api/account/progress`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${currentUser.token}`
+      },
+      body: JSON.stringify({ progress: snapshotProgress() })
+    }).catch(() => {});
+  }
+}
 
 function saveState() {
   try {
@@ -691,6 +779,7 @@ function saveState() {
   } catch {
     // Stockage indisponible
   }
+  syncAccountProgress();
 }
 
 function getLevelInfo(xp) {
@@ -728,6 +817,231 @@ function highlightSqlTokens(sql) {
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
 }
 
+/* ---------- SYSTÈME DE COMPTE & CONNEXION ---------- */
+function updateAccountButton() {
+  const btn = $('accountBtn');
+  if (!btn) return;
+  if (currentUser) {
+    btn.innerHTML = `👤 <span>${escapeHtml(currentUser.username || currentUser.email.split('@')[0])}</span>`;
+    btn.classList.add('btn-ok');
+  } else {
+    btn.innerHTML = `👤 <span>Compte</span>`;
+    btn.classList.remove('btn-ok');
+  }
+}
+
+function ensureAccountUi() {
+  const topRight = document.querySelector('.top-right');
+  if (topRight && !$('accountBtn')) {
+    const accBtn = document.createElement('button');
+    accBtn.type = 'button';
+    accBtn.id = 'accountBtn';
+    accBtn.className = 'btn';
+    accBtn.setAttribute('aria-label', 'Gérer mon compte');
+    accBtn.innerHTML = '👤 <span>Compte</span>';
+    const settingsBtn = $('settingsBtn');
+    if (settingsBtn && settingsBtn.parentElement === topRight) {
+      topRight.insertBefore(accBtn, settingsBtn);
+    } else {
+      topRight.appendChild(accBtn);
+    }
+    accBtn.addEventListener('click', openAccountModal);
+  }
+
+  if (!$('accountModal')) {
+    const backdrop = document.createElement('div');
+    backdrop.id = 'accountModal';
+    backdrop.className = 'backdrop hidden';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Compte utilisateur IQ Lab');
+    backdrop.innerHTML = `
+      <div class="modal" style="max-width:460px;">
+        <div class="flex-bt" style="margin-bottom:12px;">
+          <strong style="font-size:1.05rem;color:var(--sky);">👤 Espace Compte IQ Lab</strong>
+          <button type="button" id="closeAccountModalBtn" class="btn" style="padding:4px 9px;">✕</button>
+        </div>
+        <div id="accountModalBody"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    $('closeAccountModalBtn')?.addEventListener('click', () => {
+      $('accountModal')?.classList.add('hidden');
+    });
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.classList.add('hidden');
+    });
+  }
+
+  updateAccountButton();
+}
+
+function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = false) {
+  const body = $('accountModalBody');
+  if (!body) return;
+
+  if (currentUser) {
+    const info = getLevelInfo(state.xp);
+    body.innerHTML = `
+      <div class="card" style="background:var(--elev);margin-bottom:12px;">
+        <div class="flex-bt">
+          <div>
+            <strong style="font-size:1rem;">${escapeHtml(currentUser.username || 'Apprenant')}</strong>
+            <div style="font-size:.8rem;color:var(--tx2);">${escapeHtml(currentUser.email)}</div>
+          </div>
+          <span class="pill ai">Connecté</span>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <span class="chip">Niveau <strong>${info.level}</strong></span>
+          <span class="chip"><strong>${state.xp} XP</strong></span>
+          <span class="chip">Score <strong>${state.scoreOk}/${state.scoreTotal}</strong></span>
+          <span class="chip">Badges <strong>${state.badges.length}/${BADGES.length}</strong></span>
+        </div>
+      </div>
+      ${feedbackMsg ? `<div class="fb ${isError ? 'ko' : 'ok'}" style="margin-bottom:12px;padding:10px;">${escapeHtml(feedbackMsg)}</div>` : ''}
+      <div class="flex-bt">
+        <button type="button" id="syncAccountNowBtn" class="btn btn-primary">💾 Sauvegarder ma progression</button>
+        <button type="button" id="logoutAccountBtn" class="btn btn-warn">Se déconnecter</button>
+      </div>
+    `;
+
+    $('syncAccountNowBtn')?.addEventListener('click', () => {
+      syncAccountProgress();
+      renderAccountModalContent('profile', 'Progression enregistrée sur ton compte !', false);
+    });
+
+    $('logoutAccountBtn')?.addEventListener('click', () => {
+      currentUser = null;
+      saveSession(null);
+      updateAccountButton();
+      renderAccountModalContent('login', 'Tu es déconnecté.', false);
+    });
+    return;
+  }
+
+  const isRegister = mode === 'register';
+  body.innerHTML = `
+    <div class="row" style="margin-bottom:12px;">
+      <button type="button" id="switchToLoginBtn" class="btn ${!isRegister ? 'btn-primary' : ''}" style="flex:1;">Se connecter</button>
+      <button type="button" id="switchToRegisterBtn" class="btn ${isRegister ? 'btn-primary' : ''}" style="flex:1;">Créer un compte</button>
+    </div>
+    ${feedbackMsg ? `<div class="fb ${isError ? 'ko' : 'ok'}" style="margin-bottom:12px;padding:10px;">${escapeHtml(feedbackMsg)}</div>` : ''}
+    <form id="accountAuthForm" style="display:flex;flex-direction:column;gap:10px;">
+      ${isRegister ? `
+        <div>
+          <label class="lbl" for="accUsernameIn">Pseudo</label>
+          <input type="text" id="accUsernameIn" required placeholder="Ex: AlexDev" autocomplete="username">
+        </div>
+      ` : ''}
+      <div>
+        <label class="lbl" for="accEmailIn">Adresse e-mail</label>
+        <input type="text" id="accEmailIn" required placeholder="nom@exemple.fr" autocomplete="email">
+      </div>
+      <div>
+        <label class="lbl" for="accPassIn">Mot de passe</label>
+        <input type="password" id="accPassIn" required placeholder="••••••••" style="width:100%;padding:7px 10px;font-size:.82rem;background:var(--elev);color:var(--tx);border:1px solid var(--bd);border-radius:var(--radius-sm);">
+      </div>
+      <button type="submit" class="btn btn-ok" style="margin-top:4px;">
+        ${isRegister ? '✨ Créer mon compte et sauvegarder' : '🔐 Se connecter'}
+      </button>
+    </form>
+  `;
+
+  $('switchToLoginBtn')?.addEventListener('click', () => renderAccountModalContent('login'));
+  $('switchToRegisterBtn')?.addEventListener('click', () => renderAccountModalContent('register'));
+
+  $('accountAuthForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = ($('accEmailIn')?.value || '').trim().toLowerCase();
+    const password = ($('accPassIn')?.value || '').trim();
+    const username = ($('accUsernameIn')?.value || email.split('@')[0] || 'Apprenant').trim();
+
+    if (!email || !email.includes('@') || password.length < 4) {
+      renderAccountModalContent(mode, 'Renseigne un e-mail valide et un mot de passe (4 caractères min.).', true);
+      return;
+    }
+
+    const accounts = loadAccounts();
+
+    if (isRegister) {
+      try {
+        const res = await fetch(`${AI_API_BASE}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password, progress: snapshotProgress() })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          currentUser = { username: data.user?.username || username, email, token: data.token || null };
+          accounts[email] = { username: currentUser.username, email, password, progress: snapshotProgress() };
+          saveAccounts(accounts);
+          saveSession(currentUser);
+          updateAccountButton();
+          renderAccountModalContent('profile', 'Compte créé et connecté !', false);
+          return;
+        }
+      } catch {
+        // Repli local automatique si /api/auth/register n'est pas exposé
+      }
+
+      if (accounts[email]) {
+        renderAccountModalContent('register', 'Un compte existe déjà avec cet e-mail.', true);
+        return;
+      }
+      accounts[email] = { username, email, password, progress: snapshotProgress() };
+      saveAccounts(accounts);
+      currentUser = { username, email, token: null };
+      saveSession(currentUser);
+      updateAccountButton();
+      renderAccountModalContent('profile', 'Compte créé avec succès ! Ta progression est liée à ce profil.', false);
+    } else {
+      try {
+        const res = await fetch(`${AI_API_BASE}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          currentUser = {
+            username: data.user?.username || email.split('@')[0],
+            email,
+            token: data.token || null
+          };
+          if (data.progress) applyProgressSnapshot(data.progress);
+          saveSession(currentUser);
+          saveState();
+          updateAccountButton();
+          renderAccountModalContent('profile', 'Connexion réussie !', false);
+          return;
+        }
+      } catch {
+        // Repli local automatique
+      }
+
+      const acc = accounts[email];
+      if (!acc || acc.password !== password) {
+        renderAccountModalContent('login', 'E-mail ou mot de passe incorrect.', true);
+        return;
+      }
+      currentUser = { username: acc.username, email: acc.email, token: null };
+      if (acc.progress) applyProgressSnapshot(acc.progress);
+      saveSession(currentUser);
+      saveState();
+      updateAccountButton();
+      renderAccountModalContent('profile', `Bon retour, ${acc.username} !`, false);
+    }
+  });
+}
+
+function openAccountModal() {
+  ensureAccountUi();
+  renderAccountModalContent(currentUser ? 'profile' : 'login');
+  $('accountModal')?.classList.remove('hidden');
+}
+
+/* ---------- PERSONNALISATION TYPO & COULEURS ---------- */
 function hexToRgb(hex) {
   const clean = String(hex || '').replace('#', '').trim();
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
@@ -1151,7 +1465,8 @@ function insertAtCursor(textarea, snippet) {
   const after = textarea.value.slice(end);
   const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
   const inserted = `${needsSpaceBefore ? ' ' : ''}${snippet} `;
-  textarea.value = `${before}${inserted}${after}`.slice(0, MAX_SQL_LEN);
+  const maxLen = textarea.id === 'codeEditor' ? MAX_CODE_LEN : MAX_SQL_LEN;
+  textarea.value = `${before}${inserted}${after}`.slice(0, maxLen);
   textarea.focus();
   const pos = Math.min(textarea.value.length, start + inserted.length);
   textarea.setSelectionRange(pos, pos);
@@ -1166,6 +1481,7 @@ function renderKeywordBar(containerId, list, targetId) {
   });
 }
 
+/* ---------- GÉNÉRATION IA HYBRIDE (/api/generate + REPLI LOCAL) ---------- */
 function getFilteredSqlTemplates() {
   return SQL_TEMPLATES.filter((q) => {
     const diffOk = state.diff === 'Toutes' || q.diff === state.diff;
@@ -1174,21 +1490,19 @@ function getFilteredSqlTemplates() {
   });
 }
 
-function pickSqlQuestion() {
-  const pool = getFilteredSqlTemplates();
-  const list = pool.length ? pool : SQL_TEMPLATES;
-  const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
-  currentQ = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-
-  if ($('bConcept')) $('bConcept').textContent = currentQ.concept;
-  if ($('bDiff')) $('bDiff').textContent = currentQ.diff;
-  if ($('bEngine')) $('bEngine').textContent = aiAvailable ? 'Hybride IA' : 'Local';
-  if ($('promptBox')) $('promptBox').textContent = currentQ.prompt;
+function displaySqlQuestion(qObj, providerLabel = null) {
+  currentQ = qObj;
+  if ($('bConcept')) $('bConcept').textContent = qObj.concept || 'SELECT';
+  if ($('bDiff')) $('bDiff').textContent = qObj.diff || 'Débutant';
+  if ($('bEngine')) {
+    $('bEngine').textContent = providerLabel || (aiAvailable ? 'Hybride IA' : 'Local');
+  }
+  if ($('promptBox')) $('promptBox').textContent = qObj.prompt;
   if ($('hintBox')) {
-    $('hintBox').textContent = currentQ.hint;
+    $('hintBox').textContent = qObj.hint || 'Vérifie les colonnes et conditions demandées.';
     $('hintBox').classList.add('hidden');
   }
-  const solved = state.solvedIds.includes(currentQ.id);
+  const solved = state.solvedIds.includes(qObj.id);
   if ($('statusLbl')) {
     $('statusLbl').textContent = solved ? '✅ Déjà résolu' : 'À résoudre';
     $('statusLbl').style.color = solved ? 'var(--ok)' : 'var(--tx2)';
@@ -1200,6 +1514,71 @@ function pickSqlQuestion() {
   if (state.ui.examMode && state.activeTab === 'sql') {
     startQuestionTimer();
   }
+}
+
+async function generateSqlQuestionWithAI() {
+  if (isGeneratingAi) return;
+  const regenBtn = $('regenBtn');
+  if (!aiAvailable) {
+    pickSqlQuestion();
+    return;
+  }
+
+  isGeneratingAi = true;
+  if (regenBtn) {
+    regenBtn.disabled = true;
+    regenBtn.innerHTML = '<span class="spin" style="display:inline-block;">↻</span> Génération IA...';
+  }
+
+  try {
+    const resp = await fetch(`${AI_API_BASE}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'sql',
+        diff: state.diff,
+        concept: state.concept
+      })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const item = data.question || data;
+    if (!item || !item.prompt || !item.solution) {
+      throw new Error('Réponse IA incomplète');
+    }
+    const providerTag = data.provider === 'gemini'
+      ? '✨ Gemini'
+      : data.provider === 'cloudflare'
+        ? '☁️ Workers AI'
+        : '✨ IA Hybride';
+
+    displaySqlQuestion({
+      id: item.id || `ai-sql-${Date.now()}`,
+      concept: item.concept || (state.concept !== 'Toutes' ? state.concept : 'SELECT'),
+      diff: item.diff || (state.diff !== 'Toutes' ? state.diff : 'Intermédiaire'),
+      prompt: item.prompt,
+      hint: item.hint || 'Observe bien les colonnes du schéma à droite.',
+      solution: item.solution,
+      explanation: item.explanation || 'Question générée par le service IA hybride IQ Lab.',
+      xp: Number(item.xp || 30)
+    }, providerTag);
+  } catch {
+    pickSqlQuestion();
+  } finally {
+    isGeneratingAi = false;
+    if (regenBtn) {
+      regenBtn.disabled = false;
+      regenBtn.innerHTML = '🔄 Régénérer une question';
+    }
+  }
+}
+
+function pickSqlQuestion() {
+  const pool = getFilteredSqlTemplates();
+  const list = pool.length ? pool : SQL_TEMPLATES;
+  const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
+  const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
+  displaySqlQuestion(picked, 'Local');
 }
 
 function renderSelectResultHtml(res) {
@@ -1593,24 +1972,21 @@ function getFilteredCodeTemplates() {
   });
 }
 
-function pickCodeQuestion() {
-  const pool = getFilteredCodeTemplates();
-  const domainFallback = CODE_TEMPLATES.filter((t) => t.domain === state.activeCodeDomain);
-  const list = pool.length ? pool : (domainFallback.length ? domainFallback : CODE_TEMPLATES);
-  const candidates = list.filter((item) => !currentCodeQ || item.id !== currentCodeQ.id);
-  currentCodeQ = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-
+function displayCodeQuestion(qObj, providerLabel = null) {
+  currentCodeQ = qObj;
   const domMeta = CODE_DOMAINS[state.activeCodeDomain] || { label: state.activeCodeDomain };
   if ($('cDomPill')) $('cDomPill').textContent = domMeta.label;
-  if ($('cDiffPill')) $('cDiffPill').textContent = currentCodeQ.diff;
-  if ($('cEnginePill')) $('cEnginePill').textContent = aiAvailable ? 'Hybride IA' : 'Local';
-  if ($('codePromptBox')) $('codePromptBox').textContent = currentCodeQ.prompt;
+  if ($('cDiffPill')) $('cDiffPill').textContent = qObj.diff || 'Débutant';
+  if ($('cEnginePill')) {
+    $('cEnginePill').textContent = providerLabel || (aiAvailable ? 'Hybride IA' : 'Local');
+  }
+  if ($('codePromptBox')) $('codePromptBox').textContent = qObj.prompt;
   if ($('codeHintBox')) {
-    $('codeHintBox').textContent = currentCodeQ.hint;
+    $('codeHintBox').textContent = qObj.hint || 'Appuie-toi sur le mémo de droite.';
     $('codeHintBox').classList.add('hidden');
   }
   if ($('codeStatusLbl')) {
-    const done = state.solvedCodeIds.includes(currentCodeQ.id);
+    const done = state.solvedCodeIds.includes(qObj.id);
     $('codeStatusLbl').textContent = done ? '✅ Déjà validé' : 'À résoudre';
     $('codeStatusLbl').style.color = done ? 'var(--ok)' : 'var(--tx2)';
   }
@@ -1621,6 +1997,74 @@ function pickCodeQuestion() {
 
   renderKeywordBar('codeKwBar', CODE_KEYWORDS_BY_DOMAIN[state.activeCodeDomain] || ['function', 'return'], 'codeEditor');
   renderCodeReference();
+}
+
+async function generateCodeQuestionWithAI() {
+  if (isGeneratingAi) return;
+  const regenBtn = $('regenCodeBtn');
+  if (!aiAvailable) {
+    pickCodeQuestion();
+    return;
+  }
+
+  isGeneratingAi = true;
+  if (regenBtn) {
+    regenBtn.disabled = true;
+    regenBtn.innerHTML = '<span class="spin" style="display:inline-block;">↻</span> Génération IA...';
+  }
+
+  try {
+    const resp = await fetch(`${AI_API_BASE}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'code',
+        domain: state.activeCodeDomain,
+        diff: state.codeDiff
+      })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    const item = data.question || data;
+    if (!item || !item.prompt || !item.solution) {
+      throw new Error('Réponse IA incomplète');
+    }
+    const providerTag = data.provider === 'gemini'
+      ? '✨ Gemini'
+      : data.provider === 'cloudflare'
+        ? '☁️ Workers AI'
+        : '✨ IA Hybride';
+
+    displayCodeQuestion({
+      id: item.id || `ai-code-${Date.now()}`,
+      domain: state.activeCodeDomain,
+      diff: item.diff || (state.codeDiff !== 'Toutes' ? state.codeDiff : 'Intermédiaire'),
+      prompt: item.prompt,
+      hint: item.hint || 'Consulte le mémo à droite pour la syntaxe.',
+      requiredTokens: Array.isArray(item.requiredTokens) ? item.requiredTokens : [],
+      solution: item.solution,
+      memo: item.memo || '',
+      explanation: item.explanation || 'Exercice généré par le service IA hybride IQ Lab.',
+      xp: Number(item.xp || 30)
+    }, providerTag);
+  } catch {
+    pickCodeQuestion();
+  } finally {
+    isGeneratingAi = false;
+    if (regenBtn) {
+      regenBtn.disabled = false;
+      regenBtn.innerHTML = '🔄 Régénérer une question';
+    }
+  }
+}
+
+function pickCodeQuestion() {
+  const pool = getFilteredCodeTemplates();
+  const domainFallback = CODE_TEMPLATES.filter((t) => t.domain === state.activeCodeDomain);
+  const list = pool.length ? pool : (domainFallback.length ? domainFallback : CODE_TEMPLATES);
+  const candidates = list.filter((item) => !currentCodeQ || item.id !== currentCodeQ.id);
+  const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
+  displayCodeQuestion(picked, 'Local');
 }
 
 function renderCodeReference() {
@@ -1646,7 +2090,7 @@ function handleValidateCode() {
   const upper = code.toUpperCase();
   const required = currentCodeQ.requiredTokens || [];
   const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
-  const ok = missing.length === 0;
+  const ok = missing.length === 0 && code.length >= 10;
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
   const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
 
@@ -1914,21 +2358,42 @@ async function checkAiConnection() {
   const statusEl = $('apiStatus');
   if (statusEl) statusEl.textContent = 'Vérification du service IA hybride en cours...';
   try {
-    const resp = await fetch('https://iqlab.arpus.workers.dev/health', { method: 'GET' });
-    aiAvailable = resp.ok;
+    const resp = await fetch(`${AI_API_BASE}/api/health`, { method: 'GET' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    aiProviders = {
+      gemini: Boolean(data.providers?.gemini),
+      cloudflare: Boolean(data.providers?.cloudflare)
+    };
+    aiAvailable = data.status === 'ok' && (aiProviders.gemini || aiProviders.cloudflare);
+
     if (statusEl) {
-      statusEl.textContent = resp.ok
-        ? '✅ Service IA hybride disponible + moteur SQL local actif.'
-        : '⚠️ Service distant indisponible — moteur SQL local actif.';
+      const activeList = [
+        aiProviders.gemini ? 'Gemini' : null,
+        aiProviders.cloudflare ? 'Cloudflare Workers AI' : null
+      ].filter(Boolean).join(' + ');
+      statusEl.textContent = aiAvailable
+        ? `✅ Worker joignable : ${activeList} actifs (+ moteur SQL local).`
+        : '⚠️ Worker joignable mais aucun fournisseur IA actif — moteur local utilisé.';
     }
   } catch {
     aiAvailable = false;
+    aiProviders = { gemini: false, cloudflare: false };
     if (statusEl) {
-      statusEl.textContent = 'ℹ️ Moteur SQL local actif (les exercices et corrections fonctionnent hors ligne).';
+      statusEl.textContent = 'ℹ️ Service distant indisponible — moteur SQL local actif.';
     }
   }
+
   if ($('modePill')) {
-    $('modePill').textContent = aiAvailable ? '✨ IA hybride disponible' : '⚡ Mode Local (Moteur SQL)';
+    $('modePill').textContent = aiAvailable
+      ? '✨ IA hybride disponible'
+      : '⚡ Mode Local (Moteur SQL)';
+  }
+  if ($('bEngine') && currentQ) {
+    $('bEngine').textContent = aiAvailable ? 'Hybride IA' : 'Local';
+  }
+  if ($('cEnginePill') && currentCodeQ) {
+    $('cEnginePill').textContent = aiAvailable ? 'Hybride IA' : 'Local';
   }
 }
 
@@ -1961,7 +2426,7 @@ function bindEvents() {
     });
   });
 
-  $('regenBtn')?.addEventListener('click', pickSqlQuestion);
+  $('regenBtn')?.addEventListener('click', generateSqlQuestionWithAI);
   $('hintBtn')?.addEventListener('click', () => $('hintBox')?.classList.toggle('hidden'));
   $('clearBtn')?.addEventListener('click', () => {
     if ($('editor')) $('editor').value = '';
@@ -2074,7 +2539,7 @@ function bindEvents() {
     saveState();
     setActiveTab('course');
   });
-  $('regenCodeBtn')?.addEventListener('click', pickCodeQuestion);
+  $('regenCodeBtn')?.addEventListener('click', generateCodeQuestionWithAI);
   $('codeHintBtn')?.addEventListener('click', () => $('codeHintBox')?.classList.toggle('hidden'));
   $('clearCodeBtn')?.addEventListener('click', () => {
     if ($('codeEditor')) $('codeEditor').value = '';
@@ -2208,6 +2673,13 @@ function bindEvents() {
 }
 
 function init() {
+  currentUser = loadSession();
+  if (currentUser && currentUser.email) {
+    const acc = loadAccounts()[currentUser.email.toLowerCase()];
+    if (acc && acc.progress) applyProgressSnapshot(acc.progress);
+  }
+
+  ensureAccountUi();
   applyUiSettings();
   applySidebarState();
   updateHeaderStats();

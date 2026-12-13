@@ -7,10 +7,12 @@ const DEFAULT_ORIGINS = [
 ];
 
 const MAX_BODY_BYTES = 12_000;
+const MAX_PROGRESS_BYTES = 260_000;
 const MAX_TEXT = 2_500;
 const AI_MODEL_DEFAULT = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const GEMINI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 const AI_TIMEOUT_MS = 18_000;
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 jours
 
 const SCHEMA_COLUMNS = Object.freeze({
   employer: new Set(["id", "nom", "prenom", "age", "salaire", "ville", "code_postal", "ref"]),
@@ -150,6 +152,9 @@ const RX_QUALIFIED_COL = /\b([a-zA-Z_][a-zA-Z0-9_]*)\.([a-zA-Z_][a-zA-Z0-9_]*)\b
 const RX_STRIP_QUALIFIED = /\b[a-zA-Z_][a-zA-Z0-9_]*\.[a-zA-Z_][a-zA-Z0-9_]*\b/g;
 const RX_IDENT = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
 const originsCache = new Map();
 function getAllowedOriginSet(env) {
   const raw = typeof env?.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS : "";
@@ -169,8 +174,8 @@ function getAllowedOriginSet(env) {
 
 function buildCorsHeaders(origin, env) {
   const headers = new Headers({
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   });
@@ -200,6 +205,344 @@ function cleanText(value, fallback, max = 120) {
   const trimmed = out.trim();
   return trimmed || fallback;
 }
+
+// --- Authentification & D1 helpers ---
+
+function toHex(buf) {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function fromHex(hex) {
+  if (typeof hex !== "string" || hex.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(hex)) {
+    throw new Error("Format hex invalide.");
+  }
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function toBase64Url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(str) {
+  const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function timingSafeEqualHex(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function hashPassword(password, saltHex) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: fromHex(saltHex), iterations: 100_000, hash: "SHA-256" },
+    key,
+    256
+  );
+  return toHex(bits);
+}
+
+async function signSessionToken(payloadObj, secret) {
+  if (!secret) throw new Error("AUTH_SECRET manquant.");
+  const payloadBytes = textEncoder.encode(JSON.stringify(payloadObj));
+  const payloadB64 = toBase64Url(payloadBytes);
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", cryptoKey, textEncoder.encode(payloadB64));
+  return `${payloadB64}.${toHex(sig)}`;
+}
+
+async function verifySessionToken(token, secret) {
+  if (!token || !secret || typeof token !== "string" || !token.includes(".")) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigHex] = parts;
+  if (!payloadB64 || !sigHex || !/^[0-9a-fA-F]+$/.test(sigHex)) return null;
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    cryptoKey,
+    fromHex(sigHex),
+    textEncoder.encode(payloadB64)
+  );
+  if (!valid) return null;
+
+  try {
+    const data = JSON.parse(textDecoder.decode(fromBase64Url(payloadB64)));
+    if (!data || typeof data.sub !== "number" || typeof data.exp !== "number") return null;
+    if (Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function getBearerToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : "";
+}
+
+function isValidUsername(u) {
+  return typeof u === "string" && /^[a-zA-Z0-9_-]{3,24}$/.test(u.trim());
+}
+
+async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
+  const contentLengthHeader = request.headers.get("Content-Length");
+  if (contentLengthHeader) {
+    const declaredSize = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isSafeInteger(declaredSize) && declaredSize > maxBytes) {
+      return { error: jsonResponse({ error: "Requête trop volumineuse." }, 413) };
+    }
+  }
+
+  let rawBody;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return { error: jsonResponse({ error: "Corps de requête illisible." }, 400) };
+  }
+
+  if (textEncoder.encode(rawBody).byteLength > maxBytes) {
+    return { error: jsonResponse({ error: "Requête trop volumineuse." }, 413) };
+  }
+
+  try {
+    return { data: JSON.parse(rawBody), raw: rawBody };
+  } catch {
+    return { error: jsonResponse({ error: "JSON invalide." }, 400) };
+  }
+}
+
+function requireDbAndSecret(env) {
+  if (!env?.DB) {
+    return jsonResponse({ error: "Base de données D1 non configurée." }, 503);
+  }
+  if (!env?.AUTH_SECRET) {
+    return jsonResponse({ error: "Secret d'authentification non configuré." }, 503);
+  }
+  return null;
+}
+
+async function handleRegister(request, env) {
+  const cfgErr = requireDbAndSecret(env);
+  if (cfgErr) return cfgErr;
+
+  const { data: body, error } = await readJsonBody(request, MAX_BODY_BYTES);
+  if (error) return error;
+
+  const username = typeof body?.username === "string" ? body.username.trim() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+
+  if (!isValidUsername(username)) {
+    return jsonResponse(
+      { error: "Nom d'utilisateur invalide (3 à 24 caractères : lettres, chiffres, _ ou -)." },
+      400
+    );
+  }
+  if (password.length < 6 || password.length > 128) {
+    return jsonResponse(
+      { error: "Le mot de passe doit contenir entre 6 et 128 caractères." },
+      400
+    );
+  }
+
+  const existing = await env.DB
+    .prepare("SELECT id FROM users WHERE username = ?1")
+    .bind(username)
+    .first();
+  if (existing) {
+    return jsonResponse({ error: "Ce nom d'utilisateur est déjà pris." }, 409);
+  }
+
+  const saltHex = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  const passwordHash = await hashPassword(password, saltHex);
+
+  const inserted = await env.DB
+    .prepare("INSERT INTO users (username, password_hash, password_salt) VALUES (?1, ?2, ?3) RETURNING id, username")
+    .bind(username, passwordHash, saltHex)
+    .first();
+
+  if (!inserted?.id) {
+    return jsonResponse({ error: "Impossible de créer le compte." }, 500);
+  }
+
+  const initialProgress =
+    body?.progress && typeof body.progress === "object" && !Array.isArray(body.progress)
+      ? JSON.stringify(body.progress)
+      : null;
+
+  if (initialProgress && textEncoder.encode(initialProgress).byteLength <= MAX_PROGRESS_BYTES) {
+    await env.DB
+      .prepare("INSERT INTO user_progress (user_id, state_json, updated_at) VALUES (?1, ?2, datetime('now'))")
+      .bind(inserted.id, initialProgress)
+      .run();
+  }
+
+  const token = await signSessionToken(
+    { sub: inserted.id, usr: inserted.username, exp: Date.now() + TOKEN_TTL_MS },
+    env.AUTH_SECRET
+  );
+
+  return jsonResponse(
+    {
+      token,
+      username: inserted.username,
+      progress: initialProgress ? JSON.parse(initialProgress) : null,
+    },
+    201
+  );
+}
+
+async function handleLogin(request, env) {
+  const cfgErr = requireDbAndSecret(env);
+  if (cfgErr) return cfgErr;
+
+  const { data: body, error } = await readJsonBody(request, MAX_BODY_BYTES);
+  if (error) return error;
+
+  const username = typeof body?.username === "string" ? body.username.trim() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+
+  if (!username || !password) {
+    return jsonResponse({ error: "Nom d'utilisateur et mot de passe requis." }, 400);
+  }
+
+  const user = await env.DB
+    .prepare("SELECT id, username, password_hash, password_salt FROM users WHERE username = ?1")
+    .bind(username)
+    .first();
+
+  if (!user) {
+    return jsonResponse({ error: "Identifiants incorrects." }, 401);
+  }
+
+  const computedHash = await hashPassword(password, user.password_salt);
+  if (!timingSafeEqualHex(computedHash, user.password_hash)) {
+    return jsonResponse({ error: "Identifiants incorrects." }, 401);
+  }
+
+  const progRow = await env.DB
+    .prepare("SELECT state_json FROM user_progress WHERE user_id = ?1")
+    .bind(user.id)
+    .first();
+
+  let progress = null;
+  if (progRow?.state_json) {
+    try {
+      progress = JSON.parse(progRow.state_json);
+    } catch {
+      progress = null;
+    }
+  }
+
+  const token = await signSessionToken(
+    { sub: user.id, usr: user.username, exp: Date.now() + TOKEN_TTL_MS },
+    env.AUTH_SECRET
+  );
+
+  return jsonResponse({ token, username: user.username, progress });
+}
+
+async function handleGetProgress(request, env) {
+  const cfgErr = requireDbAndSecret(env);
+  if (cfgErr) return cfgErr;
+
+  const session = await verifySessionToken(getBearerToken(request), env.AUTH_SECRET);
+  if (!session) {
+    return jsonResponse({ error: "Session invalide ou expirée." }, 401);
+  }
+
+  const row = await env.DB
+    .prepare("SELECT state_json, updated_at FROM user_progress WHERE user_id = ?1")
+    .bind(session.sub)
+    .first();
+
+  let progress = null;
+  if (row?.state_json) {
+    try {
+      progress = JSON.parse(row.state_json);
+    } catch {
+      progress = null;
+    }
+  }
+
+  return jsonResponse({
+    username: session.usr,
+    progress,
+    updatedAt: row?.updated_at || null,
+  });
+}
+
+async function handlePutProgress(request, env) {
+  const cfgErr = requireDbAndSecret(env);
+  if (cfgErr) return cfgErr;
+
+  const session = await verifySessionToken(getBearerToken(request), env.AUTH_SECRET);
+  if (!session) {
+    return jsonResponse({ error: "Session invalide ou expirée." }, 401);
+  }
+
+  const { data: body, error } = await readJsonBody(request, MAX_PROGRESS_BYTES);
+  if (error) return error;
+
+  const payload = body?.progress !== undefined ? body.progress : body;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return jsonResponse({ error: "Données de progression invalides." }, 400);
+  }
+
+  const serialized = JSON.stringify(payload);
+  if (textEncoder.encode(serialized).byteLength > MAX_PROGRESS_BYTES) {
+    return jsonResponse({ error: "Progression trop volumineuse." }, 413);
+  }
+
+  await env.DB
+    .prepare(
+      `INSERT INTO user_progress (user_id, state_json, updated_at)
+       VALUES (?1, ?2, datetime('now'))
+       ON CONFLICT(user_id) DO UPDATE SET
+         state_json = excluded.state_json,
+         updated_at = datetime('now')`
+    )
+    .bind(session.sub, serialized)
+    .run();
+
+  return jsonResponse({ ok: true, username: session.usr });
+}
+
+// --- Génération d'exercices IA (inchangée) ---
 
 function normalizeSqlConcept(rawConcept, solutionSql) {
   const key = String(rawConcept || "")
@@ -513,31 +856,8 @@ async function handleGenerate(request, env) {
     }
   }
 
-  const contentLengthHeader = request.headers.get("Content-Length");
-  if (contentLengthHeader) {
-    const declaredSize = Number.parseInt(contentLengthHeader, 10);
-    if (Number.isSafeInteger(declaredSize) && declaredSize > MAX_BODY_BYTES) {
-      return jsonResponse({ error: "Requête trop volumineuse." }, 413);
-    }
-  }
-
-  let rawBody;
-  try {
-    rawBody = await request.text();
-  } catch {
-    return jsonResponse({ error: "Corps de requête illisible." }, 400);
-  }
-
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse({ error: "Requête trop volumineuse." }, 413);
-  }
-
-  let body;
-  try {
-    body = JSON.parse(rawBody);
-  } catch {
-    return jsonResponse({ error: "JSON invalide." }, 400);
-  }
+  const { data: body, error } = await readJsonBody(request, MAX_BODY_BYTES);
+  if (error) return error;
 
   const type = body?.type;
   if (type !== "sql" && type !== "code") {
@@ -604,31 +924,36 @@ export default {
     }
 
     const url = new URL(request.url);
+    let response;
 
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return jsonResponse(
-        {
-          status: "ok",
-          providers: {
-            gemini: Boolean(env.GEMINI_API_KEY),
-            cloudflare: Boolean(env.AI),
-          },
-          fallback: "local",
+      response = jsonResponse({
+        status: "ok",
+        providers: {
+          gemini: Boolean(env.GEMINI_API_KEY),
+          cloudflare: Boolean(env.AI),
         },
-        200,
-        corsHeaders
-      );
+        db: Boolean(env.DB),
+        fallback: "local",
+      });
+    } else if (url.pathname === "/api/generate" && request.method === "POST") {
+      response = await handleGenerate(request, env);
+    } else if (url.pathname === "/api/auth/register" && request.method === "POST") {
+      response = await handleRegister(request, env);
+    } else if (url.pathname === "/api/auth/login" && request.method === "POST") {
+      response = await handleLogin(request, env);
+    } else if (url.pathname === "/api/progress" && request.method === "GET") {
+      response = await handleGetProgress(request, env);
+    } else if (url.pathname === "/api/progress" && request.method === "PUT") {
+      response = await handlePutProgress(request, env);
+    } else {
+      response = jsonResponse({ error: "Route introuvable." }, 404);
     }
 
-    if (url.pathname === "/api/generate" && request.method === "POST") {
-      const response = await handleGenerate(request, env);
-      const merged = new Headers(response.headers);
-      for (const [key, value] of corsHeaders) {
-        merged.set(key, value);
-      }
-      return new Response(response.body, { status: response.status, headers: merged });
+    const merged = new Headers(response.headers);
+    for (const [key, value] of corsHeaders) {
+      merged.set(key, value);
     }
-
-    return jsonResponse({ error: "Route introuvable." }, 404, corsHeaders);
+    return new Response(response.body, { status: response.status, headers: merged });
   },
 };

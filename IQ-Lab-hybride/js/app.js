@@ -2730,4 +2730,69 @@ function init() {
   checkAiConnection();
 }
 
+/* ---------- TOPBAR SUR UNE SEULE LIGNE (ANCRAGE GAUCHE / DROITE) ---------- */
+(function forceSingleLineTopbar() {
+  function fitTopbar() {
+    const topbar = document.querySelector(".topbar");
+    const left = document.querySelector(".top-left");
+    const right = document.querySelector(".top-right");
+    if (!topbar || !left || !right) return;
+
+    topbar.style.display = "flex";
+    topbar.style.flexDirection = "row";
+    topbar.style.flexWrap = "nowrap";
+    topbar.style.alignItems = "center";
+    topbar.style.justifyContent = "space-between";
+    topbar.style.gap = "8px";
+
+    left.style.display = "flex";
+    left.style.flexDirection = "row";
+    left.style.flexWrap = "nowrap";
+    left.style.alignItems = "center";
+    left.style.flexShrink = "0";
+
+    right.style.display = "flex";
+    right.style.flexDirection = "row";
+    right.style.flexWrap = "nowrap";
+    right.style.alignItems = "center";
+    right.style.justifyContent = "flex-end";
+    right.style.marginLeft = "auto";
+    right.style.flexShrink = "0";
+
+    const modePill = topbar.querySelector("#modePill");
+    const chips = Array.from(right.querySelectorAll(".chip"));
+
+    // Réinitialise avant mesure
+    if (modePill) modePill.style.display = "";
+    chips.forEach((c) => {
+      c.style.display = "";
+    });
+
+    const isOverflowing = () =>
+      left.getBoundingClientRect().width + right.getBoundingClientRect().width + 24 >
+      topbar.getBoundingClientRect().width;
+
+    if (!isOverflowing()) return;
+
+    // 1. Masque le badge "IA hybride disponible" si besoin
+    if (modePill && isOverflowing()) {
+      modePill.style.display = "none";
+    }
+
+    // 2. Masque d'abord les puces secondaires (Score / Série) si ça dépasse encore
+    for (let i = chips.length - 1; i >= 1 && isOverflowing(); i--) {
+      chips[i].style.display = "none";
+    }
+
+    // 3. En dernier recours sur fenêtre très étroite, masque aussi la première puce
+    if (chips[0] && isOverflowing()) {
+      chips[0].style.display = "none";
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", fitTopbar);
+  window.addEventListener("load", fitTopbar);
+  window.addEventListener("resize", fitTopbar);
+  setTimeout(fitTopbar, 100);
+})();
 init();

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   IQ LAB — css/styles.css (100% aligné avec index.html et js/app.js)
+   IQ LAB — css/styles.css (Complet & Aligné)
    ========================================================================== */
 
 :root {
@@ -291,9 +291,12 @@ html {
   font-size: calc(16px * var(--ui-scale));
 }
 
+html,
 body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   margin: 0;
-  min-height: 100vh;
   background: var(--bg);
   color: var(--tx);
   font-family: var(--font-sans);
@@ -313,8 +316,24 @@ body {
   font-weight: 700;
 }
 
-:root.ui-italic-text p,
-:root.ui-italic-text li,
+.ui-italic-text,
+.ui-italic-text body,
+.ui-italic-text p,
+.ui-italic-text span,
+.ui-italic-text div,
+.ui-italic-text label,
+.ui-italic-text button,
+.ui-italic-text input,
+.ui-italic-text select,
+.ui-italic-text textarea,
+.ui-italic-text td,
+.ui-italic-text th,
+.ui-italic-text strong,
+.ui-italic-text li,
+.ui-italic-text h1,
+.ui-italic-text h2,
+.ui-italic-text h3,
+.ui-italic-text h4,
 :root.ui-italic-text blockquote {
   font-style: italic;
 }
@@ -382,13 +401,16 @@ textarea {
   flex-wrap: wrap;
 }
 
-/* ---------- EN-TÊTE (.topbar > .top-row > .top-left / .top-right) ---------- */
+/* ---------- EN-TÊTE ---------- */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
+  height: 54px;
   width: 100%;
-  padding: 10px 18px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
   background: var(--surface);
   border-bottom: 1px solid var(--bd);
 }
@@ -399,7 +421,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   width: 100%;
 }
 
@@ -409,7 +431,7 @@ textarea {
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .logo {
@@ -418,6 +440,7 @@ textarea {
   justify-content: center;
   width: 30px;
   height: 30px;
+  flex-shrink: 0;
   border-radius: 8px;
   background: color-mix(in srgb, var(--sky) 16%, var(--elev));
   border: 1px solid color-mix(in srgb, var(--sky) 45%, var(--bd));
@@ -479,7 +502,7 @@ textarea {
   border-color: color-mix(in srgb, var(--warn) 45%, var(--bd));
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .hide-md { display: none !important; }
 }
 
@@ -564,7 +587,7 @@ input[type="number"] {
 
 textarea {
   width: 100%;
-  min-height: 150px;
+  min-height: 140px;
   padding: 12px;
   font-family: var(--font-mono);
   font-size: var(--code-size);
@@ -585,12 +608,14 @@ textarea:focus {
   background: var(--surface);
 }
 
-/* ---------- LAYOUT PRINCIPAL & SIDEBAR (.app-shell / .sidebar-left) ---------- */
+/* ---------- LAYOUT PRINCIPAL & SIDEBAR ---------- */
 .app-shell {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  min-height: calc(100vh - 56px);
+  height: calc(100dvh - 54px);
+  max-height: calc(100dvh - 54px);
+  overflow: hidden;
 }
 
 .sidebar-left {
@@ -602,6 +627,7 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
 }
 
@@ -609,6 +635,7 @@ textarea:focus {
   width: 62px;
   padding: 12px 8px;
   align-items: center;
+  overflow-x: hidden;
 }
 
 .sidebar-left.collapsed .sb-full {
@@ -717,15 +744,20 @@ textarea:focus {
   background: var(--warn);
 }
 
-/* ---------- ZONE CONTENU (.main-area / .grid / .col / .card) ---------- */
+/* ---------- ZONE CONTENU & VUES ---------- */
 .main-area {
   flex: 1;
   min-width: 0;
-  padding: 16px 20px 36px;
+  min-height: 0;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .alert-bar {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .alert-box {
@@ -737,15 +769,19 @@ textarea:focus {
 }
 
 .grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+  overflow: hidden;
 }
 
 @media (max-width: 1080px) {
   .grid {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
 }
 
@@ -754,6 +790,19 @@ textarea:focus {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+#courseView,
+#wampView,
+#modelView,
+#codeView,
+#ddlView {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .card {
@@ -1089,7 +1138,7 @@ tr:last-child td {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--bd));
 }
 
-/* ---------- SIMULATEUR WAMPSERVER / PHPMYADMIN (.wamp-bar / .pma-shell) ---------- */
+/* ---------- SIMULATEUR WAMPSERVER / PHPMYADMIN ---------- */
 .wamp-bar {
   display: flex;
   align-items: center;
@@ -1180,15 +1229,16 @@ tr:last-child td {
   }
 }
 
-/* ---------- MODALES (.backdrop / .modal / .set-row) ---------- */
+/* ---------- MODALES ---------- */
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 20px;
+  overflow-y: auto;
   background: rgba(2, 6, 15, 0.72);
   backdrop-filter: blur(4px);
 }

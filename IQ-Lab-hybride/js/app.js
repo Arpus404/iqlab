@@ -718,6 +718,7 @@ function defaultState() {
     solvedIds: [],
     solvedDdlIds: [],
     solvedCodeIds: [],
+    solvedModelSteps: [],
     badges: [],
     activeTab: 'sql',
     activeCodeDomain: 'CPP',
@@ -758,6 +759,11 @@ function loadState() {
     return {
       ...base,
       ...parsed,
+      solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
+      solvedDdlIds: Array.isArray(parsed.solvedDdlIds) ? parsed.solvedDdlIds : [],
+      solvedCodeIds: Array.isArray(parsed.solvedCodeIds) ? parsed.solvedCodeIds : [],
+      solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
+      badges: Array.isArray(parsed.badges) ? parsed.badges : [],
       ui: { ...base.ui, ...(parsed.ui || {}) },
       wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
     };
@@ -1060,14 +1066,18 @@ function updateHeaderStats() {
   if ($('streakDisp')) $('streakDisp').textContent = `${state.streak} 🔥`;
 }
 
-function awardPoints(pts, isCorrect) {
-  state.scoreTotal += 1;
-  if (isCorrect) {
-    state.scoreOk += 1;
-    state.streak += 1;
+function awardPoints(pts, isCorrect, countInScore = true) {
+  if (countInScore) {
+    state.scoreTotal += 1;
+    if (isCorrect) {
+      state.scoreOk += 1;
+      state.streak += 1;
+    } else {
+      state.streak = 0;
+    }
+  }
+  if (isCorrect && pts > 0) {
     state.xp += pts;
-  } else {
-    state.streak = 0;
   }
   updateHeaderStats();
   saveState();
@@ -1409,7 +1419,7 @@ function handleValidateSql() {
   const res = evaluateSqlAnswer(editor.value, currentQ);
   const firstTime = !state.solvedIds.includes(currentQ.id);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = res.ok ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
+  const gained = res.ok && firstTime ? (currentQ.xp || 25) + bonus : 0;
 
   if (res.ok && firstTime) {
     state.solvedIds.push(currentQ.id);
@@ -1418,14 +1428,17 @@ function handleValidateSql() {
       $('statusLbl').style.color = 'var(--ok)';
     }
   }
-  awardPoints(gained, res.ok);
+  awardPoints(gained, res.ok, !res.ok || firstTime);
 
   fb.className = `fb ${res.ok ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
+  const xpBadge = res.ok
+    ? `<span class="pill ai">${firstTime ? `+${gained} XP` : 'XP déjà obtenue'}</span>`
+    : '';
   fb.innerHTML = `
     <div class="flex-bt">
       <strong>${res.ok ? '✅ Validé' : '❌ À revoir'} — ${escapeHtml(res.message)}</strong>
-      ${res.ok ? `<span class="pill ai">+${gained} XP</span>` : ''}
+      ${xpBadge}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
   `;
@@ -1508,18 +1521,27 @@ function handleValidateDdl() {
   const norm = normalizeSql(raw);
   const ok = (currentDdl.requiredTokens || []).every((t) => norm.includes(t.toUpperCase()));
   const first = !state.solvedDdlIds.includes(currentDdl.id);
-  const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
+  const pts = ok && first ? (currentDdl.xp || 30) : 0;
 
-  if (ok && first) state.solvedDdlIds.push(currentDdl.id);
-  awardPoints(pts, ok);
+  if (ok && first) {
+    state.solvedDdlIds.push(currentDdl.id);
+    if ($('ddlStatusLbl')) {
+      $('ddlStatusLbl').textContent = '✅ Déjà validé';
+      $('ddlStatusLbl').style.color = 'var(--ok)';
+    }
+  }
+  awardPoints(pts, ok, !ok || first);
   renderDdlLiveTable(ok);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('ddlFbBox').classList.remove('hidden');
+  const xpBadge = ok
+    ? `<span class="pill ai">${first ? `+${pts} XP` : 'XP déjà obtenue'}</span>`
+    : '';
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Structure / donnée mise à jour !' : '❌ Instruction incomplète'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${xpBadge}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
   `;
@@ -1631,11 +1653,14 @@ function renderModelView() {
           fb.classList.remove('hidden');
           fb.innerHTML = `<strong>❌ Vérifie les cardinalités et clés étrangères.</strong>`;
         }
-        awardPoints(0, false);
+        awardPoints(0, false, true);
         return;
       }
+      const stepKey = `${sc.id}_s1`;
+      const first = !state.solvedModelSteps.includes(stepKey);
+      if (first) state.solvedModelSteps.push(stepKey);
       if (!state.badges.includes('mcd_pro')) state.badges.push('mcd_pro');
-      awardPoints(25, true);
+      awardPoints(first ? 25 : 0, true, first);
       state.modelStep = 2;
       saveState();
       renderModelView();
@@ -1661,7 +1686,10 @@ function renderModelView() {
       const txt = ($('mldInput')?.value || '').trim();
       state.mStep2Text = txt;
       const ok = txt.length >= 12;
-      awardPoints(ok ? 25 : 0, ok);
+      const stepKey = `${sc.id}_s2`;
+      const first = ok && !state.solvedModelSteps.includes(stepKey);
+      if (first) state.solvedModelSteps.push(stepKey);
+      awardPoints(first ? 25 : 0, ok, !ok || first);
       if (ok) {
         if (!state.badges.includes('mld_architect')) state.badges.push('mld_architect');
         state.modelStep = 3;
@@ -1689,7 +1717,10 @@ function renderModelView() {
       const sqlTxt = ($('mSqlInput')?.value || '').trim();
       state.mStep3Text = sqlTxt;
       const ok = /CREATE\s+TABLE/i.test(sqlTxt);
-      awardPoints(ok ? 35 : 0, ok);
+      const stepKey = `${sc.id}_s3`;
+      const first = ok && !state.solvedModelSteps.includes(stepKey);
+      if (first) state.solvedModelSteps.push(stepKey);
+      awardPoints(first ? 35 : 0, ok, !ok || first);
       if (ok && !state.badges.includes('ddl_builder')) state.badges.push('ddl_builder');
       saveState();
       const fb = $('mFbBox');
@@ -1697,7 +1728,7 @@ function renderModelView() {
         fb.className = `fb ${ok ? 'ok' : 'ko'}`;
         fb.classList.remove('hidden');
         fb.innerHTML = ok
-          ? `<strong>🏆 Scénario complété !</strong> Tu peux passer au scénario suivant dans la barre latérale.`
+          ? `<strong>🏆 Scénario complété !</strong> ${first ? ' (+35 XP)' : ' (XP déjà obtenue)'} Tu peux passer au scénario suivant dans la barre latérale.`
           : `<strong>❌ Ajoute au moins une instruction CREATE TABLE valide.</strong>`;
       }
       renderBadges();
@@ -1851,20 +1882,27 @@ function handleValidateCode() {
   const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
   const ok = missing.length === 0;
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
-  const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
+  const pts = ok && first ? (currentCodeQ.xp || 25) : 0;
 
   if (ok && first) {
     state.solvedCodeIds.push(currentCodeQ.id);
     if (!state.badges.includes('polyglot_dev')) state.badges.push('polyglot_dev');
+    if ($('codeStatusLbl')) {
+      $('codeStatusLbl').textContent = '✅ Déjà validé';
+      $('codeStatusLbl').style.color = 'var(--ok)';
+    }
   }
-  awardPoints(pts, ok);
+  awardPoints(pts, ok, !ok || first);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('codeFbBox').classList.remove('hidden');
+  const xpBadge = ok
+    ? `<span class="pill ai">${first ? `+${pts} XP` : 'XP déjà obtenue'}</span>`
+    : '';
   $('codeFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Code validé !' : '❌ Éléments manquants'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${xpBadge}
     </div>
     <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Vérifie la présence de : ${escapeHtml(missing.join(', '))}`}</p>
   `;

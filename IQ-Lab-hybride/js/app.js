@@ -10,6 +10,8 @@ const AI_API_BASE = 'https://iqlab.arpus.workers.dev';
 const STORAGE_KEY = 'iqlab_v1_state';
 const ACCOUNTS_KEY = 'iqlab_v1_accounts';
 const SESSION_KEY = 'iqlab_v1_session';
+const FEEDBACK_COOLDOWN_KEY = 'iqlab_v1_feedback_last_sent';
+const FEEDBACK_COOLDOWN_MS = 30000;
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
 
@@ -1166,7 +1168,19 @@ function openAccountModal() {
   $('accountModal')?.classList.remove('hidden');
 }
 
-/* ---------- BOÎTE À IDÉES (WEBHOOK DISCORD VIA WORKER) ---------- */
+/* ---------- BOÎTE À IDÉES (WEBHOOK DISCORD VIA WORKER + ANTI-SPAM) ---------- */
+function isLowEffortFeedback(text) {
+  const compact = String(text || '').replace(/\s+/g, '');
+  if (compact.length < 5) return true;
+  if (/(.)\1{4,}/i.test(compact)) return true;
+  const counts = new Map();
+  for (const ch of compact.toLowerCase()) {
+    counts.set(ch, (counts.get(ch) || 0) + 1);
+  }
+  const maxFreq = Math.max(...counts.values());
+  return maxFreq / compact.length > 0.75;
+}
+
 function initFeedbackModal() {
   const modal = $('ideaModal');
   const openBtn = $('ideaBtn');
@@ -1180,10 +1194,43 @@ function initFeedbackModal() {
 
   if (!modal || !openBtn || !sendBtn || !msgInp) return;
 
+  const defaultBtnText = sendBtn.textContent.trim() || 'Envoyer sur Discord';
+  let cooldownTimer = null;
+  let lastSubmittedMsg = '';
+
   const setStatus = (text, color = 'var(--tx2)') => {
     if (!statusEl) return;
     statusEl.textContent = text;
     statusEl.style.color = color;
+  };
+
+  const getRemainingCooldownMs = () => {
+    try {
+      const last = Number(localStorage.getItem(FEEDBACK_COOLDOWN_KEY) || 0);
+      return Math.max(0, FEEDBACK_COOLDOWN_MS - (Date.now() - last));
+    } catch {
+      return 0;
+    }
+  };
+
+  const refreshCooldownUi = () => {
+    const remMs = getRemainingCooldownMs();
+    if (remMs > 0) {
+      const secs = Math.ceil(remMs / 1000);
+      sendBtn.disabled = true;
+      sendBtn.textContent = `Patiente ${secs}s...`;
+      if (!cooldownTimer) {
+        cooldownTimer = setInterval(refreshCooldownUi, 500);
+      }
+      return true;
+    }
+    if (cooldownTimer) {
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+    }
+    sendBtn.disabled = false;
+    sendBtn.textContent = defaultBtnText;
+    return false;
   };
 
   const openModal = () => {
@@ -1191,6 +1238,7 @@ function initFeedbackModal() {
     if (authorInp && !authorInp.value.trim() && currentUser?.username) {
       authorInp.value = currentUser.username;
     }
+    refreshCooldownUi();
     modal.classList.remove('hidden');
     msgInp.focus();
   };
@@ -1207,6 +1255,11 @@ function initFeedbackModal() {
   });
 
   sendBtn.addEventListener('click', async () => {
+    if (refreshCooldownUi()) {
+      setStatus('Patiente quelques secondes avant de renvoyer un message.', 'var(--warn, #fbbf24)');
+      return;
+    }
+
     const message = msgInp.value.trim();
     const category = catSel?.value || 'Idée / Suggestion';
     const author = (authorInp?.value || '').trim() || currentUser?.username || 'Anonyme';
@@ -1214,6 +1267,17 @@ function initFeedbackModal() {
     if (message.length < 5) {
       setStatus('Écris au moins 5 caractères avant d’envoyer.', 'var(--err, #f87171)');
       msgInp.focus();
+      return;
+    }
+
+    if (isLowEffortFeedback(message)) {
+      setStatus('Écris un message clair et non répétitif avant d’envoyer.', 'var(--err, #f87171)');
+      msgInp.focus();
+      return;
+    }
+
+    if (lastSubmittedMsg && message.toLowerCase() === lastSubmittedMsg.toLowerCase()) {
+      setStatus('Ce message vient déjà d’être envoyé.', 'var(--warn, #fbbf24)');
       return;
     }
 
@@ -1232,12 +1296,19 @@ function initFeedbackModal() {
         throw new Error(data?.error || `Erreur HTTP ${res.status}`);
       }
 
+      lastSubmittedMsg = message;
+      try {
+        localStorage.setItem(FEEDBACK_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // Stockage indisponible
+      }
+
       msgInp.value = '';
       setStatus('Merci ! Ton message a bien été publié sur Discord.', 'var(--ok, #4ade80)');
+      refreshCooldownUi();
     } catch (err) {
       setStatus(err?.message || 'Impossible d’envoyer le message.', 'var(--err, #f87171)');
-    } finally {
-      sendBtn.disabled = false;
+      refreshCooldownUi();
     }
   });
 }

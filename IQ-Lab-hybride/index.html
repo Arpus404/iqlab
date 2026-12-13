@@ -20,6 +20,7 @@
                 <div class="chip xp-pill">Niv. <strong id="lvlDisp">1</strong> · <strong id="xpDisp">0 XP</strong></div>
                 <div class="chip hide-md">Score <strong id="scoreDisp">0 / 0</strong></div>
                 <div class="chip hide-md">Série <strong id="streakDisp">0 🔥</strong></div>
+                <button type="button" class="btn" id="ideaBtn" title="Envoyer une idée ou un retour sur Discord">💡 Idées</button>
                 <button type="button" class="btn" id="apiBtn" title="État de l’IA">IA</button>
                 <button type="button" class="btn" id="settingsBtn" title="Paramètres d'affichage">⚙️ Paramètres</button>
                 <button type="button" class="btn" id="resetBtn" title="Réinitialiser la progression" aria-label="Réinitialiser la progression">↺</button>
@@ -461,6 +462,42 @@
         </div>
     </div>
 
+    <!-- Modale Boîte à idées (Webhook Discord) -->
+    <div id="ideaModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ideaModalTitle">
+        <div class="modal">
+            <div class="flex-bt" style="margin-bottom:10px;">
+                <strong id="ideaModalTitle" style="font-size:1rem;">💡 Boîte à idées &amp; Retours</strong>
+                <button type="button" id="closeIdeaBtn" aria-label="Fermer la boîte à idées" style="background:none;border:none;color:var(--tx2);font-size:1.1rem;cursor:pointer;">✕</button>
+            </div>
+            <p style="font-size:.8rem;color:var(--tx2);margin-bottom:12px;">
+                Partage une idée d'exercice, un nouveau domaine ou signale un bug. Ton message est transmis anonymement ou avec ton pseudo vers le salon <strong>#feedbacks</strong> via le Worker IQ Lab.
+            </p>
+            <div style="margin-bottom:10px;">
+                <label class="lbl" for="ideaCategorySel">Catégorie</label>
+                <select id="ideaCategorySel" class="wamp-in">
+                    <option value="Idée / Suggestion">💡 Idée / Suggestion</option>
+                    <option value="Cours / Exercices">📚 Cours / Exercices</option>
+                    <option value="Bug / Problème">🐛 Bug / Problème</option>
+                    <option value="UI / Design">🎨 UI / Design</option>
+                    <option value="Autre">💬 Autre</option>
+                </select>
+            </div>
+            <div style="margin-bottom:10px;">
+                <label class="lbl" for="ideaAuthorInput">Pseudo (optionnel)</label>
+                <input type="text" id="ideaAuthorInput" class="wamp-in" maxlength="30" placeholder="Anonyme">
+            </div>
+            <div style="margin-bottom:10px;">
+                <label class="lbl" for="ideaMessageInput">Ton message</label>
+                <textarea id="ideaMessageInput" class="wamp-in" rows="4" maxlength="1000" style="min-height:95px;resize:vertical;" placeholder="Décris ton idée ou ton retour (5 caractères minimum)..."></textarea>
+            </div>
+            <div id="ideaStatus" role="status" aria-live="polite" style="font-size:.82rem;margin-bottom:10px;"></div>
+            <div class="flex-bt" style="margin-top:12px;">
+                <button type="button" id="cancelIdeaBtn" class="btn">Fermer</button>
+                <button type="button" id="sendIdeaBtn" class="btn btn-primary">Envoyer sur Discord</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modale Paramètres -->
     <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
         <div class="modal">
@@ -471,7 +508,7 @@
             <div class="set-row">
                 <div>
                     <strong style="font-size:.85rem;">Thème de couleurs</strong>
-                    <div style="font-size:.75rem;color:var(--tx2);">10 palettes optimisées pour la lecture</div>
+                    <div style="font-size:.75rem;color:var(--tx2);">Palettes optimisées pour la lecture</div>
                 </div>
                 <select id="themeSel" class="wamp-in" style="max-width:230px;">
                   <option value="nuit-ardoise">🌑 Nuit Ardoise</option>
@@ -505,10 +542,10 @@
             <div class="set-row">
                 <div>
                     <strong style="font-size:.85rem;">Taille de la police</strong>
-                    <div style="font-size:.75rem;color:var(--tx2);">Texte et éditeur SQL (13 px à 18 px)</div>
+                    <div style="font-size:.75rem;color:var(--tx2);">Texte et éditeur SQL (12 px à 26 px)</div>
                 </div>
                 <div class="range-wrap">
-                    <input id="fontRange" type="range" min="12" max="26" step="1" value="18">
+                    <input id="fontRange" type="range" min="12" max="26" step="1" value="15" aria-label="Taille de la police">
                     <span id="fontVal" class="mono" style="font-size:.8rem;min-width:42px;">15px</span>
                 </div>
             </div>

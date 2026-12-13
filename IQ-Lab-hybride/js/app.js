@@ -38,6 +38,135 @@ const CODE_KEYWORDS_BY_DOMAIN = {
   FLASK: ['@app.route("/api/', 'methods=["GET", "POST"]', 'request.get_json()', 'jsonify(', 'render_template(', '{{ item }}', '{% for x in items %}']
 };
 
+/* ---------- 12 NOUVELLES TABLES + KITS DE SCHÉMAS DE BASE ---------- */
+const EXTENDED_BASE_TABLES = {
+  departement: [
+    { id_dept: 1, nom_dept: 'Informatique', budget: 140000, responsable: 'Gauthier' },
+    { id_dept: 2, nom_dept: 'Commerce', budget: 95000, responsable: 'Dupont' },
+    { id_dept: 3, nom_dept: 'Ressources Humaines', budget: 65000, responsable: 'Perez' },
+    { id_dept: 4, nom_dept: 'Logistique', budget: 82000, responsable: 'Coquet' }
+  ],
+  projet: [
+    { id_projet: 10, titre: 'Refonte ERP', budget_proj: 55000, statut: 'En cours', id_dept: 1 },
+    { id_projet: 11, titre: 'Portail Client', budget_proj: 32000, statut: 'Terminé', id_dept: 1 },
+    { id_projet: 12, titre: 'Prospection Nord', budget_proj: 18000, statut: 'En cours', id_dept: 2 },
+    { id_projet: 13, titre: 'Onboarding RH', budget_proj: 14000, statut: 'Planifié', id_dept: 3 }
+  ],
+  affectation: [
+    { id_aff: 1, Id_employe: 1, id_projet: 10, heures: 120 },
+    { id_aff: 2, Id_employe: 2, id_projet: 12, heures: 85 },
+    { id_aff: 3, Id_employe: 3, id_projet: 11, heures: 95 },
+    { id_aff: 4, Id_employe: 4, id_projet: 10, heures: 140 },
+    { id_aff: 5, Id_employe: 1, id_projet: 11, heures: 60 }
+  ],
+  produit: [
+    { id_prod: 1, nom_prod: 'Clavier Mécanique', categorie: 'Hardware', prix: 89.9, stock: 24 },
+    { id_prod: 2, nom_prod: 'Écran 27 Pouces', categorie: 'Hardware', prix: 249.0, stock: 11 },
+    { id_prod: 3, nom_prod: 'Souris Ergonomique', categorie: 'Accessoires', prix: 45.5, stock: 40 },
+    { id_prod: 4, nom_prod: 'Casque Audio USB-C', categorie: 'Audio', prix: 74.0, stock: 15 },
+    { id_prod: 5, nom_prod: 'Hub USB-C 7 ports', categorie: 'Accessoires', prix: 39.9, stock: 0 }
+  ],
+  commande: [
+    { id_cmd: 101, client: 'Pierre', date_cmd: '2026-10-02', statut_cmd: 'Livré', total_cmd: 135.4 },
+    { id_cmd: 102, client: 'Marie', date_cmd: '2026-10-05', statut_cmd: 'Livré', total_cmd: 249.0 },
+    { id_cmd: 103, client: 'Simon', date_cmd: '2026-10-08', statut_cmd: 'En cours', total_cmd: 113.9 },
+    { id_cmd: 104, client: 'Pierre', date_cmd: '2026-10-12', statut_cmd: 'Livré', total_cmd: 74.0 }
+  ],
+  ligne_commande: [
+    { id_ligne: 1, id_cmd: 101, id_prod: 1, quantite: 1, prix_unit: 89.9 },
+    { id_ligne: 2, id_cmd: 101, id_prod: 3, quantite: 1, prix_unit: 45.5 },
+    { id_ligne: 3, id_cmd: 102, id_prod: 2, quantite: 1, prix_unit: 249.0 },
+    { id_ligne: 4, id_cmd: 103, id_prod: 4, quantite: 1, prix_unit: 74.0 },
+    { id_ligne: 5, id_cmd: 103, id_prod: 5, quantite: 1, prix_unit: 39.9 },
+    { id_ligne: 6, id_cmd: 104, id_prod: 4, quantite: 1, prix_unit: 74.0 }
+  ],
+  auteur: [
+    { id_auteur: 1, nom_auteur: 'Hugo', prenom_auteur: 'Victor', pays_auteur: 'France' },
+    { id_auteur: 2, nom_auteur: 'Orwell', prenom_auteur: 'George', pays_auteur: 'Royaume-Uni' },
+    { id_auteur: 3, nom_auteur: 'Le Guin', prenom_auteur: 'Ursula', pays_auteur: 'États-Unis' }
+  ],
+  livre: [
+    { id_livre: 201, titre: 'Les Misérables', annee: 1862, genre: 'Roman', id_auteur: 1 },
+    { id_livre: 202, titre: '1984', annee: 1949, genre: 'Science-Fiction', id_auteur: 2 },
+    { id_livre: 203, titre: 'La Main gauche de la nuit', annee: 1969, genre: 'Science-Fiction', id_auteur: 3 },
+    { id_livre: 204, titre: 'Notre-Dame de Paris', annee: 1831, genre: 'Roman', id_auteur: 1 }
+  ],
+  emprunt: [
+    { id_emp: 1, id_livre: 202, lecteur: 'Nelly', date_emprunt: '2026-11-01', rendu: 1 },
+    { id_emp: 2, id_livre: 201, lecteur: 'Eric', date_emprunt: '2026-11-04', rendu: 0 },
+    { id_emp: 3, id_livre: 203, lecteur: 'Alex', date_emprunt: '2026-11-07', rendu: 0 },
+    { id_emp: 4, id_livre: 202, lecteur: 'Nelly', date_emprunt: '2026-11-10', rendu: 1 }
+  ],
+  etudiant: [
+    { id_etud: 1, nom_etud: 'Martin', prenom_etud: 'Léa', promo: 'BTS SIO 2', moyenne: 15.4 },
+    { id_etud: 2, nom_etud: 'Bernard', prenom_etud: 'Lucas', promo: 'BTS SIO 2', moyenne: 12.8 },
+    { id_etud: 3, nom_etud: 'Thomas', prenom_etud: 'Chloé', promo: 'BTS SIO 1', moyenne: 16.7 },
+    { id_etud: 4, nom_etud: 'Robert', prenom_etud: 'Noah', promo: 'BTS SIO 1', moyenne: 11.2 }
+  ],
+  cours: [
+    { id_cours: 301, intitule: 'Bases de Données SQL', credits: 4, volume_h: 48 },
+    { id_cours: 302, intitule: 'Programmation Orientée Objet', credits: 5, volume_h: 60 },
+    { id_cours: 303, intitule: 'Réseaux & Systèmes', credits: 4, volume_h: 42 }
+  ],
+  inscription: [
+    { id_insc: 1, id_etud: 1, id_cours: 301, note: 17.0 },
+    { id_insc: 2, id_etud: 1, id_cours: 302, note: 14.5 },
+    { id_insc: 3, id_etud: 2, id_cours: 301, note: 13.0 },
+    { id_insc: 4, id_etud: 3, id_cours: 301, note: 18.0 },
+    { id_insc: 5, id_etud: 4, id_cours: 303, note: 11.5 }
+  ]
+};
+
+const SCHEMA_KITS = {
+  complet: {
+    label: 'Kit Complet (16 tables)',
+    desc: 'Toutes les tables : RH, Projets, E-commerce, Bibliothèque et Scolarité.',
+    tables: null
+  },
+  entreprise_rh: {
+    label: 'Kit Entreprise & RH (5 tables)',
+    desc: 'employer, agence, departement, projet, affectation.',
+    tables: ['employer', 'agence', 'departement', 'projet', 'affectation']
+  },
+  ecommerce: {
+    label: 'Kit E-commerce (5 tables)',
+    desc: 'utilisateur, achat, produit, commande, ligne_commande.',
+    tables: ['utilisateur', 'achat', 'produit', 'commande', 'ligne_commande']
+  },
+  bibliotheque: {
+    label: 'Kit Bibliothèque (3 tables)',
+    desc: 'auteur, livre, emprunt.',
+    tables: ['auteur', 'livre', 'emprunt']
+  },
+  scolarite: {
+    label: 'Kit Scolarité (3 tables)',
+    desc: 'etudiant, cours, inscription.',
+    tables: ['etudiant', 'cours', 'inscription']
+  }
+};
+
+function buildFullDbRows() {
+  const base = cloneDefaultDbRows();
+  const merged = { ...base };
+  Object.entries(EXTENDED_BASE_TABLES).forEach(([tName, rows]) => {
+    merged[tName] = rows.map((r) => ({ ...r }));
+  });
+  return merged;
+}
+
+function getDbRowsForKit(kitKey = 'complet') {
+  const full = buildFullDbRows();
+  const kit = SCHEMA_KITS[kitKey] || SCHEMA_KITS.complet;
+  if (!Array.isArray(kit.tables) || kit.tables.length === 0) {
+    return full;
+  }
+  const subset = {};
+  kit.tables.forEach((tName) => {
+    if (full[tName]) subset[tName] = full[tName].map((r) => ({ ...r }));
+  });
+  return Object.keys(subset).length ? subset : full;
+}
+
 const SQL_TEMPLATES = [
   {
     id: 'sql-1',
@@ -117,6 +246,126 @@ const SQL_TEMPLATES = [
     hint: 'Filtrez tarif >= 20 avec WHERE, regroupez par client avec GROUP BY et triez avec ORDER BY SUM(tarif) DESC.',
     solution: 'SELECT client, SUM(tarif) FROM achat WHERE tarif >= 20 GROUP BY client ORDER BY SUM(tarif) DESC;',
     explanation: 'Enchaîne WHERE (filtrage des lignes), GROUP BY + SUM (agrégation) et ORDER BY (tri).',
+    xp: 45
+  },
+  {
+    id: 'sql-9',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_prod et le prix des produits de la catégorie Hardware dans la table produit.',
+    hint: "Filtrez avec WHERE categorie = 'Hardware'.",
+    solution: "SELECT nom_prod, prix FROM produit WHERE categorie = 'Hardware';",
+    explanation: 'Sélectionne des colonnes ciblées sur la table produit selon la catégorie.',
+    xp: 20
+  },
+  {
+    id: 'sql-10',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Listez les produits en rupture de stock (stock = 0) depuis la table produit.',
+    hint: 'Utilisez WHERE stock = 0.',
+    solution: 'SELECT * FROM produit WHERE stock = 0;',
+    explanation: 'Permet de repérer rapidement les articles indisponibles en stock.',
+    xp: 20
+  },
+  {
+    id: 'sql-11',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez nom_prod et prix des produits triés par prix croissant.',
+    hint: 'Utilisez ORDER BY prix ASC.',
+    solution: 'SELECT nom_prod, prix FROM produit ORDER BY prix ASC;',
+    explanation: 'ORDER BY ... ASC trie du plus petit au plus grand.',
+    xp: 25
+  },
+  {
+    id: 'sql-12',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le montant total des commandes (SUM(total_cmd)) par client dans la table commande.',
+    hint: 'Utilisez SUM(total_cmd) et GROUP BY client.',
+    solution: 'SELECT client, SUM(total_cmd) FROM commande GROUP BY client;',
+    explanation: 'Agrège le montant des commandes par client.',
+    xp: 30
+  },
+  {
+    id: 'sql-13',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le titre de chaque livre et le nom_auteur de son auteur (jointure sur id_auteur).',
+    hint: 'Joignez livre et auteur sur livre.id_auteur = auteur.id_auteur.',
+    solution: 'SELECT livre.titre, auteur.nom_auteur FROM livre JOIN auteur ON livre.id_auteur = auteur.id_auteur;',
+    explanation: 'Relie chaque livre à son auteur via la clé étrangère id_auteur.',
+    xp: 35
+  },
+  {
+    id: 'sql-14',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les titres et années des livres de Science-Fiction publiés après 1950.',
+    hint: "Combinez genre = 'Science-Fiction' AND annee > 1950.",
+    solution: "SELECT titre, annee FROM livre WHERE genre = 'Science-Fiction' AND annee > 1950;",
+    explanation: 'AND impose que les deux conditions soient vraies simultanément.',
+    xp: 30
+  },
+  {
+    id: 'sql-15',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le lecteur, la date_emprunt et le titre du livre emprunté (jointure emprunt et livre sur id_livre).',
+    hint: 'Joignez emprunt et livre sur emprunt.id_livre = livre.id_livre.',
+    solution: 'SELECT emprunt.lecteur, emprunt.date_emprunt, livre.titre FROM emprunt JOIN livre ON emprunt.id_livre = livre.id_livre;',
+    explanation: 'Croise les emprunts avec les informations descriptives de chaque livre.',
+    xp: 35
+  },
+  {
+    id: 'sql-16',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez nom_etud, prenom_etud et moyenne des étudiants triés par moyenne décroissante.',
+    hint: 'Utilisez ORDER BY moyenne DESC.',
+    solution: 'SELECT nom_etud, prenom_etud, moyenne FROM etudiant ORDER BY moyenne DESC;',
+    explanation: 'Classe les étudiants de la meilleure moyenne à la plus basse.',
+    xp: 25
+  },
+  {
+    id: 'sql-17',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le nom_etud, l’intitule du cours et la note obtenue (jointures inscription, etudiant et cours).',
+    hint: 'Joignez inscription avec etudiant sur id_etud et avec cours sur id_cours.',
+    solution: 'SELECT etudiant.nom_etud, cours.intitule, inscription.note FROM inscription JOIN etudiant ON inscription.id_etud = etudiant.id_etud JOIN cours ON inscription.id_cours = cours.id_cours;',
+    explanation: 'Jointure triple reliant l’étudiant, le cours et la note d’inscription.',
+    xp: 40
+  },
+  {
+    id: 'sql-18',
+    concept: 'GROUP BY',
+    diff: 'Avancé',
+    prompt: 'Calculez le total des heures (SUM(heures)) par projet dans la table affectation.',
+    hint: 'Utilisez SUM(heures) avec GROUP BY id_projet.',
+    solution: 'SELECT id_projet, SUM(heures) FROM affectation GROUP BY id_projet;',
+    explanation: 'Permet d’agréger la charge horaire affectée à chaque projet.',
+    xp: 35
+  },
+  {
+    id: 'sql-19',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le titre du projet et le nom_dept du département associé (jointure sur id_dept).',
+    hint: 'Joignez projet et departement sur projet.id_dept = departement.id_dept.',
+    solution: 'SELECT projet.titre, departement.nom_dept FROM projet JOIN departement ON projet.id_dept = departement.id_dept;',
+    explanation: 'Associe chaque projet au département qui le porte.',
+    xp: 35
+  },
+  {
+    id: 'sql-20',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le client, la date_cmd, le nom_prod et la quantite pour chaque ligne de commande.',
+    hint: 'Joignez ligne_commande avec commande sur id_cmd et avec produit sur id_prod.',
+    solution: 'SELECT commande.client, commande.date_cmd, produit.nom_prod, ligne_commande.quantite FROM ligne_commande JOIN commande ON ligne_commande.id_cmd = commande.id_cmd JOIN produit ON ligne_commande.id_prod = produit.id_prod;',
+    explanation: 'Reconstitue le détail produit par produit de chaque commande client.',
     xp: 45
   }
 ];
@@ -584,7 +833,19 @@ function rowsToSchema(dbRows) {
     employer: { pk: 'Id', fk: { Ref: 'agence.Ref' } },
     achat: { pk: 'id', fk: {} },
     agence: { pk: 'Ref', fk: {} },
-    utilisateur: { pk: 'Id', fk: {} }
+    utilisateur: { pk: 'Id', fk: {} },
+    departement: { pk: 'id_dept', fk: {} },
+    projet: { pk: 'id_projet', fk: { id_dept: 'departement.id_dept' } },
+    affectation: { pk: 'id_aff', fk: { Id_employe: 'employer.Id', id_projet: 'projet.id_projet' } },
+    produit: { pk: 'id_prod', fk: {} },
+    commande: { pk: 'id_cmd', fk: {} },
+    ligne_commande: { pk: 'id_ligne', fk: { id_cmd: 'commande.id_cmd', id_prod: 'produit.id_prod' } },
+    auteur: { pk: 'id_auteur', fk: {} },
+    livre: { pk: 'id_livre', fk: { id_auteur: 'auteur.id_auteur' } },
+    emprunt: { pk: 'id_emp', fk: { id_livre: 'livre.id_livre' } },
+    etudiant: { pk: 'id_etud', fk: {} },
+    cours: { pk: 'id_cours', fk: {} },
+    inscription: { pk: 'id_insc', fk: { id_etud: 'etudiant.id_etud', id_cours: 'cours.id_cours' } }
   };
   const tables = {};
   Object.entries(dbRows || {}).forEach(([tName, rows]) => {
@@ -600,7 +861,7 @@ function rowsToSchema(dbRows) {
 }
 
 function createInitialWampState() {
-  const baseRows = cloneDefaultDbRows();
+  const baseRows = buildFullDbRows();
   return {
     running: true,
     activeDb: 'cours_sql',
@@ -661,6 +922,7 @@ function defaultState() {
     sidebarCollapsed: false,
     schemaCollapsed: false,
     collapsedTables: {},
+    schemaKit: 'complet',
     diff: 'Toutes',
     concept: 'Toutes',
     genMode: 'hybrid',
@@ -696,6 +958,7 @@ function loadState() {
       ...base,
       ...parsed,
       genMode: normalizeGenMode(parsed.genMode),
+      schemaKit: SCHEMA_KITS[parsed.schemaKit] ? parsed.schemaKit : 'complet',
       collapsedTables: parsed.collapsedTables || {},
       ui: { ...base.ui, ...(parsed.ui || {}) },
       wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
@@ -706,7 +969,7 @@ function loadState() {
 }
 
 let state = loadState();
-let dbRows = cloneDefaultDbRows();
+let dbRows = getDbRowsForKit(state.schemaKit || 'complet');
 let customDbActive = false;
 let currentQ = null;
 let currentDdl = null;
@@ -855,6 +1118,70 @@ function highlightSqlTokens(sql) {
     .replace(/('[^']*')/g, '<span class="tok-str">$1</span>')
     .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>')
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
+}
+
+/* ---------- SÉLECTEUR DE KIT DE SCHÉMAS DE BASE ---------- */
+function applySchemaKit(kitKey, notify = false) {
+  const safeKey = SCHEMA_KITS[kitKey] ? kitKey : 'complet';
+  state.schemaKit = safeKey;
+  dbRows = getDbRowsForKit(safeKey);
+  customDbActive = false;
+  saveState();
+  syncSchemaKitControls();
+  renderSchema();
+  if (notify) {
+    const kit = SCHEMA_KITS[safeKey];
+    showAlert(`Kit chargé : ${kit.label} — ${kit.desc}`);
+  }
+}
+
+function syncSchemaKitControls() {
+  const activeKey = SCHEMA_KITS[state.schemaKit] ? state.schemaKit : 'complet';
+  document.querySelectorAll('[data-schemakit-select]').forEach((sel) => {
+    if (sel.value !== activeKey) sel.value = activeKey;
+  });
+}
+
+function ensureSchemaKitControls() {
+  const schemaHead = $('schemaBtn')?.parentElement;
+  if (schemaHead && !$('schemaKitSel')) {
+    const sel = document.createElement('select');
+    sel.id = 'schemaKitSel';
+    sel.className = 'wamp-in';
+    sel.setAttribute('data-schemakit-select', '1');
+    sel.setAttribute('aria-label', 'Kit de schéma de base');
+    sel.style.cssText = 'max-width:190px;font-size:.76rem;padding:4px 7px;';
+    sel.innerHTML = Object.entries(SCHEMA_KITS)
+      .map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.label)}</option>`)
+      .join('');
+    schemaHead.insertBefore(sel, $('schemaBtn'));
+
+    sel.addEventListener('change', (e) => {
+      applySchemaKit(e.target.value, true);
+      pickSqlQuestion(getDefaultEngineLabel());
+    });
+  }
+
+  if ($('sqlFiltersBox') && !$('sqlKitFilterBox')) {
+    const wrap = document.createElement('div');
+    wrap.id = 'sqlKitFilterBox';
+    wrap.style.marginTop = '8px';
+    wrap.innerHTML = `
+      <label class="lbl" for="sqlKitSel">KIT DE SCHÉMA ACTIF</label>
+      <select id="sqlKitSel" data-schemakit-select="1">
+        ${Object.entries(SCHEMA_KITS)
+          .map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.label)}</option>`)
+          .join('')}
+      </select>
+    `;
+    $('sqlFiltersBox').appendChild(wrap);
+    $('sqlKitSel')?.addEventListener('change', (e) => {
+      applySchemaKit(e.target.value, true);
+      pickSqlQuestion(getDefaultEngineLabel());
+    });
+  }
+
+  syncSchemaKitControls();
 }
 
 /* ---------- SÉLECTEUR DE MODE DE GÉNÉRATION (HYBRIDE / GEMINI / LOCAL) ---------- */
@@ -1680,6 +2007,7 @@ function setActiveTab(tabName) {
   }
 
   syncGenModeControls();
+  syncSchemaKitControls();
   syncTimerVisibility();
 }
 
@@ -1771,10 +2099,16 @@ function renderKeywordBar(containerId, list, targetId) {
 
 /* ---------- GÉNÉRATION HYBRIDE / GEMINI / LOCAL ---------- */
 function getFilteredSqlTemplates() {
+  const availableTables = new Set(Object.keys(dbRows || {}).map((t) => t.toLowerCase()));
   return SQL_TEMPLATES.filter((q) => {
     const diffOk = state.diff === 'Toutes' || q.diff === state.diff;
     const conceptOk = state.concept === 'Toutes' || q.concept === state.concept;
-    return diffOk && conceptOk;
+    const solUpper = String(q.solution || '').toUpperCase();
+    const tableCompatible = [...availableTables].some((tName) => {
+      const re = new RegExp(`\\b${tName.toUpperCase()}\\b`);
+      return re.test(solUpper);
+    });
+    return diffOk && conceptOk && tableCompatible;
   });
 }
 
@@ -1824,6 +2158,8 @@ async function generateSqlQuestionWithAI() {
         type: 'sql',
         diff: state.diff,
         concept: state.concept,
+        schemaKit: state.schemaKit,
+        tables: Object.keys(dbRows || {}),
         mode
       })
     });
@@ -1979,11 +2315,11 @@ function renderDdlLiveTable(dmlRes = null) {
     $('ddlStateTag').className = dmlRes ? 'pill ai' : 'pill';
   }
   if ($('ddlTableDesc')) {
-    $('ddlTableDesc').textContent = dmlRes ? dmlRes.summary : 'Tables en mémoire : employer, achat, agence, utilisateur.';
+    $('ddlTableDesc').textContent = dmlRes ? dmlRes.summary : `Tables actives (${Object.keys(dbRows).length}) : ${Object.keys(dbRows).join(', ')}.`;
   }
   const wrap = $('ddlLiveTableWrap');
   if (!wrap) return;
-  const rows = dmlRes?.rows || dbRows.achat || [];
+  const rows = dmlRes?.rows || dbRows.achat || Object.values(dbRows)[0] || [];
   const cols = rows.length ? Object.keys(rows[0]) : ['id', 'client', 'tarif', 'date'];
   wrap.innerHTML = `
     <table>
@@ -2745,7 +3081,7 @@ function bindEvents() {
   });
 
   $('restoreDbBtn')?.addEventListener('click', () => {
-    dbRows = cloneDefaultDbRows();
+    dbRows = getDbRowsForKit(state.schemaKit || 'complet');
     customDbActive = false;
     renderSchema();
     hideAlert();
@@ -2955,9 +3291,10 @@ function bindEvents() {
 
   $('resetBtn')?.addEventListener('click', () => {
     state = defaultState();
-    dbRows = cloneDefaultDbRows();
+    dbRows = getDbRowsForKit(state.schemaKit);
     customDbActive = false;
     saveState();
+    ensureSchemaKitControls();
     ensureGenModeSelectors();
     applyUiSettings();
     applySidebarState();
@@ -2981,6 +3318,7 @@ function init() {
 
   ensureAccountUi();
   initFeedbackModal();
+  ensureSchemaKitControls();
   ensureGenModeSelectors();
   applyUiSettings();
   applySidebarState();

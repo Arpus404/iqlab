@@ -160,7 +160,7 @@ body.ui-italic-text th {
   flex-wrap: wrap;
 }
 
-/* ---------- BARRE SUPÉRIEURE (.topbar) — UNE SEULE LIGNE ---------- */
+/* ---------- BARRE SUPÉRIEURE (.topbar) — STRICTEMENT UNE SEULE LIGNE ---------- */
 .topbar {
   position: sticky;
   top: 0;
@@ -170,25 +170,28 @@ body.ui-italic-text th {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: nowrap;
-  height: 42px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 10px;
   background: var(--surface);
   border-bottom: 1px solid var(--bd);
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
-.topbar::-webkit-scrollbar {
-  display: none;
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
-.top-left,
 .top-right {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: flex-end;
+  gap: 4px;
   flex-wrap: nowrap;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .brand {
@@ -196,7 +199,7 @@ body.ui-italic-text th {
   align-items: center;
   gap: 6px;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
@@ -205,35 +208,48 @@ body.ui-italic-text th {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   background: linear-gradient(135deg, var(--sky), var(--ind));
   color: #061018;
   font-weight: 900;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 
 .topbar .pill {
-  padding: 2px 7px;
-  font-size: 0.68rem;
+  padding: 2px 6px;
+  font-size: 0.65rem;
   line-height: 1.2;
 }
 
 .topbar .chip {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  font-size: 0.7rem;
-  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  gap: 3px;
 }
 
 .topbar .btn {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  font-size: 0.7rem;
-  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  gap: 3px;
+}
+
+@media (max-width: 1280px) {
+  .topbar #modePill {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .topbar .chip:nth-child(2),
+  .topbar .chip:nth-child(3) {
+    display: none;
+  }
 }
 
 /* ---------- BADGES, PUCES & ÉTATS ---------- */
@@ -409,7 +425,7 @@ textarea {
 /* ---------- LAYOUT PRINCIPAL & SIDEBAR GAUCHE ---------- */
 .app-shell {
   display: flex;
-  min-height: calc(100vh - 42px);
+  min-height: calc(100vh - 40px);
   align-items: stretch;
 }
 
@@ -422,9 +438,9 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-height: calc(100vh - 42px);
+  max-height: calc(100vh - 40px);
   position: sticky;
-  top: 42px;
+  top: 40px;
   overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
 }

@@ -370,6 +370,90 @@ const SQL_TEMPLATES = [
   }
 ];
 
+const EXTRA_KIT_SQL_TEMPLATES = [
+  {
+    id: 'sql-21',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom, le Prenom et la Ville de tous les utilisateurs de la table utilisateur.',
+    hint: 'Utilisez SELECT Nom, Prenom, Ville FROM utilisateur;',
+    solution: 'SELECT Nom, Prenom, Ville FROM utilisateur;',
+    explanation: 'Projette les colonnes principales de la table utilisateur.',
+    xp: 20
+  },
+  {
+    id: 'sql-22',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Listez les utilisateurs dont l’Age est supérieur ou égal à 30 dans la table utilisateur.',
+    hint: 'Filtrez avec WHERE Age >= 30.',
+    solution: 'SELECT * FROM utilisateur WHERE Age >= 30;',
+    explanation: 'Filtre les enregistrements de la table utilisateur selon l’Age.',
+    xp: 25
+  },
+  {
+    id: 'sql-23',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom et la Ville des utilisateurs triés par Nom croissant.',
+    hint: 'Utilisez ORDER BY Nom ASC.',
+    solution: 'SELECT Nom, Ville FROM utilisateur ORDER BY Nom ASC;',
+    explanation: 'Trie les utilisateurs par ordre alphabétique sur Nom.',
+    xp: 25
+  },
+  {
+    id: 'sql-24',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_dept et le budget de tous les départements de la table departement.',
+    hint: 'Utilisez SELECT nom_dept, budget FROM departement;',
+    solution: 'SELECT nom_dept, budget FROM departement;',
+    explanation: 'Sélectionne le nom et le budget de chaque département.',
+    xp: 20
+  },
+  {
+    id: 'sql-25',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_auteur et le pays_auteur des auteurs de la table auteur.',
+    hint: 'Utilisez SELECT nom_auteur, pays_auteur FROM auteur;',
+    solution: 'SELECT nom_auteur, pays_auteur FROM auteur;',
+    explanation: 'Projette les colonnes utiles depuis la table auteur.',
+    xp: 20
+  },
+  {
+    id: 'sql-26',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez l’id_cours et la note moyenne (AVG(note)) par cours dans la table inscription.',
+    hint: 'Utilisez AVG(note) avec GROUP BY id_cours.',
+    solution: 'SELECT id_cours, AVG(note) FROM inscription GROUP BY id_cours;',
+    explanation: 'Calcule la moyenne des notes par cours.',
+    xp: 30
+  }
+];
+
+function getAllSqlTemplates() {
+  return [...SQL_TEMPLATES, ...EXTRA_KIT_SQL_TEMPLATES];
+}
+
+function extractReferencedTables(sql) {
+  const found = new Set();
+  const re = /\b(?:FROM|JOIN)\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+  let match;
+  while ((match = re.exec(String(sql || ''))) !== null) {
+    found.add(match[1].toLowerCase());
+  }
+  return [...found];
+}
+
+function isSqlCompatibleWithActiveKit(sql) {
+  const activeTables = new Set(Object.keys(dbRows || {}).map((t) => t.toLowerCase()));
+  const refs = extractReferencedTables(sql);
+  if (!refs.length) return false;
+  return refs.every((tbl) => activeTables.has(tbl));
+}
+
 const DDL_EXERCISES = [
   {
     id: 'ddl-1',
@@ -1129,6 +1213,9 @@ function applySchemaKit(kitKey, notify = false) {
   saveState();
   syncSchemaKitControls();
   renderSchema();
+  if (state.activeTab === 'ddl') {
+    pickDdlQuestion();
+  }
   if (notify) {
     const kit = SCHEMA_KITS[safeKey];
     showAlert(`Kit chargé : ${kit.label} — ${kit.desc}`);
@@ -1991,7 +2078,9 @@ function setActiveTab(tabName) {
   $('miniWampBtn')?.classList.toggle('active', tabName === 'wamp');
 
   if (tabName === 'sql') {
-    if (!currentQ) pickSqlQuestion('Local');
+    if (!currentQ || !isSqlCompatibleWithActiveKit(currentQ.solution)) {
+      pickSqlQuestion('Local');
+    }
     renderSchema();
   } else if (tabName === 'ddl') {
     if (!currentDdl) pickDdlQuestion();
@@ -2098,19 +2187,24 @@ function renderKeywordBar(containerId, list, targetId) {
   });
 }
 
-/* ---------- GÉNÉRATION HYBRIDE / GEMINI / LOCAL ---------- */
-function getFilteredSqlTemplates() {
-  const availableTables = new Set(Object.keys(dbRows || {}).map((t) => t.toLowerCase()));
-  return SQL_TEMPLATES.filter((q) => {
+/* ---------- GÉNÉRATION HYBRIDE / GEMINI / LOCAL ADAPTÉE AU KIT ---------- */
+function getFilteredSqlTemplates({ strictFilters = true } = {}) {
+  const kitPool = getAllSqlTemplates().filter((q) => isSqlCompatibleWithActiveKit(q.solution));
+  const basePool = kitPool.length ? kitPool : getAllSqlTemplates();
+  if (!strictFilters) return basePool;
+
+  const exact = basePool.filter((q) => {
     const diffOk = state.diff === 'Toutes' || q.diff === state.diff;
     const conceptOk = state.concept === 'Toutes' || q.concept === state.concept;
-    const solUpper = String(q.solution || '').toUpperCase();
-    const tableCompatible = [...availableTables].some((tName) => {
-      const re = new RegExp(`\\b${tName.toUpperCase()}\\b`);
-      return re.test(solUpper);
-    });
-    return diffOk && conceptOk && tableCompatible;
+    return diffOk && conceptOk;
   });
+  if (exact.length) return exact;
+
+  // Assouplit la difficulté sans sortir du concept ni du kit actif
+  const sameConcept = basePool.filter(
+    (q) => state.concept === 'Toutes' || q.concept === state.concept
+  );
+  return sameConcept.length ? sameConcept : basePool;
 }
 
 function displaySqlQuestion(qObj, providerLabel = null) {
@@ -2151,6 +2245,14 @@ async function generateSqlQuestionWithAI() {
     regenBtn.innerHTML = '<span class="spin" style="display:inline-block;">↻</span> Génération IA...';
   }
 
+  const activeTableNames = Object.keys(dbRows || {});
+  const activeSchemas = Object.fromEntries(
+    activeTableNames.map((t) => {
+      const sample = (dbRows[t] && dbRows[t][0]) || {};
+      return [t, Object.keys(sample)];
+    })
+  );
+
   try {
     const resp = await fetch(`${AI_API_BASE}/api/generate`, {
       method: 'POST',
@@ -2160,7 +2262,8 @@ async function generateSqlQuestionWithAI() {
         diff: state.diff,
         concept: state.concept,
         schemaKit: state.schemaKit,
-        tables: Object.keys(dbRows || {}),
+        tables: activeTableNames,
+        schemas: activeSchemas,
         mode
       })
     });
@@ -2169,9 +2272,17 @@ async function generateSqlQuestionWithAI() {
       throw new Error(data.error || `HTTP ${resp.status}`);
     }
     const item = data.exercise || data.question || data;
-    if (!item || !item.prompt || !item.solution) {
-      throw new Error('Réponse IA incomplète');
+    const solSql = String(item?.solution || '').trim();
+    const validForKit =
+      Boolean(item?.prompt) &&
+      Boolean(solSql) &&
+      isSqlCompatibleWithActiveKit(solSql) &&
+      Boolean(evalSelect(solSql, dbRows));
+
+    if (!validForKit) {
+      throw new Error('Requête IA incompatible avec le kit actif');
     }
+
     const providerTag = data.provider === 'gemini'
       ? '✨ Gemini'
       : data.provider === 'cloudflare'
@@ -2184,16 +2295,16 @@ async function generateSqlQuestionWithAI() {
       diff: item.diff || (state.diff !== 'Toutes' ? state.diff : 'Intermédiaire'),
       prompt: item.prompt,
       hint: item.hint || 'Observe bien les colonnes du schéma à droite.',
-      solution: item.solution,
-      explanation: item.explanation || `Question générée (${providerTag}).`,
+      solution: solSql,
+      explanation: item.explanation || `Question générée (${providerTag}) pour le kit ${state.schemaKit}.`,
       xp: Number(item.xp || 30)
     }, providerTag);
   } catch (err) {
     pickSqlQuestion('Local (repli)');
     showAlert(
       mode === 'gemini'
-        ? `Gemini indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
-        : `Service IA indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`
+        ? `Gemini indisponible ou hors-kit (${err?.message || 'erreur'}) — repli sur le catalogue du kit actif.`
+        : `Service IA indisponible ou hors-kit (${err?.message || 'erreur'}) — repli sur le catalogue du kit actif.`
     );
   } finally {
     isGeneratingAi = false;
@@ -2205,10 +2316,10 @@ async function generateSqlQuestionWithAI() {
 }
 
 function pickSqlQuestion(label = 'Local') {
-  const pool = getFilteredSqlTemplates();
-  const list = pool.length ? pool : SQL_TEMPLATES;
-  const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
-  const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
+  const pool = getFilteredSqlTemplates({ strictFilters: true });
+  const candidates = pool.filter((item) => !currentQ || item.id !== currentQ.id);
+  const list = candidates.length ? candidates : pool;
+  const picked = list[Math.floor(Math.random() * list.length)];
   displaySqlQuestion(picked, label);
 }
 
@@ -2283,16 +2394,24 @@ function handleShowSqlSolution() {
   `;
 }
 
+function isDdlCompatibleWithActiveKit(ex) {
+  if (!ex || /^\s*CREATE\s+TABLE\b/i.test(String(ex.solution || ''))) return true;
+  return isSqlCompatibleWithActiveKit(ex.solution);
+}
+
 function getFilteredDdlExercises() {
-  if (state.ddlCat === 'Toutes') return DDL_EXERCISES;
-  return DDL_EXERCISES.filter((ex) => ex.cat === state.ddlCat);
+  const kitPool = DDL_EXERCISES.filter(isDdlCompatibleWithActiveKit);
+  const basePool = kitPool.length ? kitPool : DDL_EXERCISES;
+  if (state.ddlCat === 'Toutes') return basePool;
+  const byCat = basePool.filter((ex) => ex.cat === state.ddlCat);
+  return byCat.length ? byCat : basePool;
 }
 
 function pickDdlQuestion() {
   const pool = getFilteredDdlExercises();
-  const list = pool.length ? pool : DDL_EXERCISES;
-  const candidates = list.filter((ex) => !currentDdl || ex.id !== currentDdl.id);
-  currentDdl = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
+  const candidates = pool.filter((ex) => !currentDdl || ex.id !== currentDdl.id);
+  const list = candidates.length ? candidates : pool;
+  currentDdl = list[Math.floor(Math.random() * list.length)];
 
   if ($('ddlCatPill')) $('ddlCatPill').textContent = currentDdl.cat;
   if ($('ddlDiffPill')) $('ddlDiffPill').textContent = currentDdl.diff;
@@ -2320,7 +2439,8 @@ function renderDdlLiveTable(dmlRes = null) {
   }
   const wrap = $('ddlLiveTableWrap');
   if (!wrap) return;
-  const rows = dmlRes?.rows || dbRows.achat || Object.values(dbRows)[0] || [];
+  const targetTable = currentDdl ? extractReferencedTables(currentDdl.solution)[0] : null;
+  const rows = dmlRes?.rows || (targetTable && dbRows[targetTable]) || dbRows.achat || Object.values(dbRows)[0] || [];
   const cols = rows.length ? Object.keys(rows[0]) : ['id', 'client', 'tarif', 'date'];
   wrap.innerHTML = `
     <table>
@@ -3222,6 +3342,7 @@ function bindEvents() {
       customDbActive = true;
       setActiveTab('sql');
       renderSchema();
+      pickSqlQuestion('Local');
       showAlert(`Base "${state.wamp.activeDb}" chargée dans l'éditeur SQL.`);
     }
   });
@@ -3311,7 +3432,8 @@ function bindEvents() {
   $('checkAIButton')?.addEventListener('click', checkAiConnection);
 
   $('resetBtn')?.addEventListener('click', () => {
-    state = defaultState();
+    const activeKit = SCHEMA_KITS[state.schemaKit] ? state.schemaKit : 'complet';
+    state = { ...defaultState(), schemaKit: activeKit };
     dbRows = getDbRowsForKit(state.schemaKit);
     customDbActive = false;
     saveState();

@@ -54,7 +54,7 @@ const SQL_TEMPLATES = [
     prompt: 'Listez toutes les informations des employés habitant à Nice.',
     hint: "Filtrez avec WHERE Ville = 'Nice'.",
     solution: "SELECT * FROM employer WHERE Ville = 'Nice';",
-    explanation: "La clause WHERE filtre les lignes selon une condition booléenne.",
+    explanation: 'La clause WHERE filtre les lignes selon une condition booléenne.',
     xp: 20
   },
   {
@@ -257,7 +257,7 @@ const COURSE_LESSONS = [
     summary: 'Écrire des fonctions claires et transformer des collections.',
     points: [
       'Définissez des fonctions courtes et typées/documentées.',
-      'Les compréhensions de listes filtrent et transforment en une expression.'
+      'Les compréhensions de listes filtrent et transformes en une expression.'
     ],
     codeExample: 'def pairs(nums):\n    return [n for n in nums if n % 2 == 0]'
   },
@@ -635,6 +635,7 @@ function defaultState() {
     courseDomain: 'ALL',
     sidebarCollapsed: false,
     schemaCollapsed: false,
+    collapsedTables: {},
     diff: 'Toutes',
     concept: 'Toutes',
     ddlCat: 'Toutes',
@@ -668,6 +669,7 @@ function loadState() {
     return {
       ...base,
       ...parsed,
+      collapsedTables: parsed.collapsedTables || {},
       ui: { ...base.ui, ...(parsed.ui || {}) },
       wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
     };
@@ -709,17 +711,6 @@ function saveAccounts(accs) {
   } catch {
     // Stockage indisponible
   }
-}
-
-function listLocalAccounts() {
-  const accs = loadAccounts();
-  return Object.values(accs).map((a) => ({
-    username: a.username,
-    xp: a.progress?.xp ?? 0,
-    scoreOk: a.progress?.scoreOk ?? 0,
-    scoreTotal: a.progress?.scoreTotal ?? 0,
-    updatedAt: a.updatedAt || null
-  }));
 }
 
 function loadSession() {
@@ -777,13 +768,13 @@ function syncAccountProgress() {
     saveAccounts(accounts);
   }
   if (currentUser.token) {
-    fetch(`${AI_API_BASE}/api/account/progress`, {
-      method: 'POST',
+    fetch(`${AI_API_BASE}/api/progress`, {
+      method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${currentUser.token}`
       },
-      body: JSON.stringify({ username: currentUser.username, progress: snapshotProgress() })
+      body: JSON.stringify({ state: snapshotProgress() })
     }).catch(() => {});
   }
 }
@@ -823,6 +814,13 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function setStatusBadge(el, solved, idleLabel = 'À résoudre', doneLabel = '✅ Déjà résolu') {
+  if (!el) return;
+  el.classList.add('status-badge');
+  el.classList.toggle('done', Boolean(solved));
+  el.textContent = solved ? doneLabel : idleLabel;
+}
+
 function highlightSqlTokens(sql) {
   const safe = escapeHtml(sql);
   const kwPattern = /\b(SELECT|DISTINCT|FROM|WHERE|AND|OR|BETWEEN|IN|LIKE|IS NOT NULL|IS NULL|ORDER BY|ASC|DESC|LIMIT|COUNT|AVG|SUM|MIN|MAX|GROUP BY|HAVING|INNER JOIN|LEFT JOIN|RIGHT JOIN|JOIN|ON|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM|CREATE TABLE|ALTER TABLE|ADD COLUMN|MODIFY COLUMN|DROP COLUMN|PRIMARY KEY|FOREIGN KEY|REFERENCES|NOT NULL|UNIQUE|INT|VARCHAR|DECIMAL|FLOAT|DATE)\b/gi;
@@ -832,7 +830,7 @@ function highlightSqlTokens(sql) {
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
 }
 
-/* ---------- SYSTÈME DE COMPTE & CONNEXION (USERNAME + MDP UNIQUEMENT) ---------- */
+/* ---------- SYSTÈME DE COMPTE & CONNEXION ---------- */
 function updateAccountButton() {
   const btn = $('accountBtn');
   if (!btn) return;
@@ -871,7 +869,7 @@ function ensureAccountUi() {
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-label', 'Compte utilisateur IQ Lab');
     backdrop.innerHTML = `
-      <div class="modal" style="max-width:440px;">
+      <div class="modal" style="max-width:460px;">
         <div class="flex-bt" style="margin-bottom:12px;">
           <strong style="font-size:1.05rem;color:var(--sky);">👤 Espace Compte IQ Lab</strong>
           <button type="button" id="closeAccountModalBtn" class="btn" style="padding:4px 9px;">✕</button>
@@ -892,6 +890,19 @@ function ensureAccountUi() {
   updateAccountButton();
 }
 
+function renderLocalAccountsSummaryHtml() {
+  const list = Object.values(loadAccounts());
+  if (!list.length) return '';
+  return `
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bd);">
+      <div class="lbl" style="margin-bottom:6px;">Comptes mémorisés sur ce navigateur (${list.length})</div>
+      <div class="row">
+        ${list.map((a) => `<span class="chip"><strong>${escapeHtml(a.username)}</strong> · ${a.progress?.xp ?? 0} XP</span>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
 function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = false) {
   const body = $('accountModalBody');
   if (!body) return;
@@ -903,7 +914,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
         <div class="flex-bt">
           <div>
             <strong style="font-size:1rem;">${escapeHtml(currentUser.username)}</strong>
-            <div style="font-size:.78rem;color:var(--tx2);">Session active</div>
+            <div style="font-size:.76rem;color:var(--tx2);">${currentUser.token ? 'Synchronisé avec D1 (iqlab_db)' : 'Session locale'}</div>
           </div>
           <span class="pill ai">Connecté</span>
         </div>
@@ -919,6 +930,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
         <button type="button" id="syncAccountNowBtn" class="btn btn-primary">💾 Sauvegarder</button>
         <button type="button" id="logoutAccountBtn" class="btn btn-warn">Se déconnecter</button>
       </div>
+      ${renderLocalAccountsSummaryHtml()}
     `;
 
     $('syncAccountNowBtn')?.addEventListener('click', () => {
@@ -949,12 +961,13 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
       </div>
       <div>
         <label class="lbl" for="accPassIn">Mot de passe</label>
-        <input type="password" id="accPassIn" required placeholder="••••••••" autocomplete="${isRegister ? 'new-password' : 'current-password'}" style="width:100%;padding:7px 10px;font-size:.82rem;background:var(--elev);color:var(--tx);border:1px solid var(--bd);border-radius:var(--radius-sm);">
+        <input type="password" id="accPassIn" required placeholder="••••••••" autocomplete="${isRegister ? 'new-password' : 'current-password'}">
       </div>
       <button type="submit" class="btn btn-ok" style="margin-top:4px;">
         ${isRegister ? '✨ Créer mon compte' : '🔐 Se connecter'}
       </button>
     </form>
+    ${renderLocalAccountsSummaryHtml()}
   `;
 
   $('switchToLoginBtn')?.addEventListener('click', () => renderAccountModalContent('login'));
@@ -978,7 +991,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
         const res = await fetch(`${AI_API_BASE}/api/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password, progress: snapshotProgress() })
+          body: JSON.stringify({ username, password, state: snapshotProgress() })
         });
         if (res.ok) {
           const data = await res.json();
@@ -988,7 +1001,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
           saveAccounts(accounts);
           saveSession(currentUser);
           updateAccountButton();
-          renderAccountModalContent('profile', 'Compte créé.', false);
+          renderAccountModalContent('profile', 'Compte créé sur le serveur.', false);
           return;
         }
       } catch {
@@ -1004,7 +1017,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
       currentUser = { username, token: null };
       saveSession(currentUser);
       updateAccountButton();
-      renderAccountModalContent('profile', 'Compte créé.', false);
+      renderAccountModalContent('profile', 'Compte créé en local.', false);
     } else {
       try {
         const res = await fetch(`${AI_API_BASE}/api/auth/login`, {
@@ -1016,7 +1029,7 @@ function renderAccountModalContent(mode = 'login', feedbackMsg = '', isError = f
           const data = await res.json();
           const finalName = data.user?.username || username;
           currentUser = { username: finalName, token: data.token || null };
-          if (data.progress) applyProgressSnapshot(data.progress);
+          if (data.state || data.progress) applyProgressSnapshot(data.state || data.progress);
           saveSession(currentUser);
           saveState();
           updateAccountButton();
@@ -1432,6 +1445,7 @@ function renderSchema() {
   const sch = rowsToSchema(dbRows);
   body.innerHTML = Object.entries(sch.tables).map(([tName, tbl], idx) => {
     const cls = idx % 3 === 1 ? 'c-mes' : idx % 3 === 2 ? 'c-mnd' : '';
+    const isTblCollapsed = Boolean(state.collapsedTables && state.collapsedTables[tName]);
     const colsDesc = (tbl.cols || []).map((c) => `${c} (${tbl.types[c]})`).join(', ');
     const pkHtml = tbl.pk ? `<span class="key-tag">PK: ${escapeHtml(tbl.pk)}</span>` : '';
     const fkHtml = Object.keys(tbl.fk || {}).map((k) => `<span class="key-tag fk">FK: ${escapeHtml(k)}</span>`).join(' ');
@@ -1448,20 +1462,34 @@ function renderSchema() {
 
     return `
       <div class="tbl-card ${cls}">
-        <div class="flex-bt">
-          <strong>${escapeHtml(tName)}</strong>
-          <div class="row">${pkHtml} ${fkHtml}</div>
+        <div class="flex-bt tbl-card-head" data-toggle-tbl="${escapeHtml(tName)}">
+          <div class="row">
+            <strong>${escapeHtml(tName)}</strong>
+            <span class="pill">${(tbl.rows || []).length} lig.</span>
+          </div>
+          <div class="row">${pkHtml} ${fkHtml} <span style="font-size:.72rem;color:var(--tx2);">${isTblCollapsed ? '▸' : '▾'}</span></div>
         </div>
-        <div class="meta mono">${escapeHtml(colsDesc)}</div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr>${headers}</tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
+        ${isTblCollapsed ? '' : `
+          <div class="meta mono">${escapeHtml(colsDesc)}</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>${headers}</tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `}
       </div>
     `;
   }).join('');
+
+  body.querySelectorAll('[data-toggle-tbl]').forEach((head) => {
+    head.addEventListener('click', () => {
+      const name = head.dataset.toggleTbl;
+      state.collapsedTables[name] = !state.collapsedTables[name];
+      saveState();
+      renderSchema();
+    });
+  });
 }
 
 function insertAtCursor(textarea, snippet) {
@@ -1510,10 +1538,7 @@ function displaySqlQuestion(qObj, providerLabel = null) {
     $('hintBox').classList.add('hidden');
   }
   const solved = state.solvedIds.includes(qObj.id);
-  if ($('statusLbl')) {
-    $('statusLbl').textContent = solved ? '✅ Déjà résolu' : 'À résoudre';
-    $('statusLbl').style.color = solved ? 'var(--ok)' : 'var(--tx2)';
-  }
+  setStatusBadge($('statusLbl'), solved, 'À résoudre', '✅ Déjà résolu');
   if ($('fbBox')) {
     $('fbBox').className = 'hidden';
     $('fbBox').innerHTML = '';
@@ -1632,10 +1657,7 @@ function handleValidateSql() {
 
   if (isMatch && firstTime) {
     state.solvedIds.push(currentQ.id);
-    if ($('statusLbl')) {
-      $('statusLbl').textContent = '✅ Déjà résolu';
-      $('statusLbl').style.color = 'var(--ok)';
-    }
+    setStatusBadge($('statusLbl'), true, 'À résoudre', '✅ Déjà résolu');
   }
   awardPoints(gained, isMatch);
 
@@ -1680,11 +1702,8 @@ function pickDdlQuestion() {
     $('ddlHintBox').textContent = currentDdl.hint;
     $('ddlHintBox').classList.add('hidden');
   }
-  if ($('ddlStatusLbl')) {
-    const done = state.solvedDdlIds.includes(currentDdl.id);
-    $('ddlStatusLbl').textContent = done ? '✅ Déjà validé' : 'À exécuter';
-    $('ddlStatusLbl').style.color = done ? 'var(--ok)' : 'var(--tx2)';
-  }
+  const done = state.solvedDdlIds.includes(currentDdl.id);
+  setStatusBadge($('ddlStatusLbl'), done, 'À exécuter', '✅ Déjà validé');
   if ($('ddlFbBox')) {
     $('ddlFbBox').className = 'hidden';
     $('ddlFbBox').innerHTML = '';
@@ -1736,7 +1755,10 @@ function handleValidateDdl() {
   const first = !state.solvedDdlIds.includes(currentDdl.id);
   const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
 
-  if (ok && first) state.solvedDdlIds.push(currentDdl.id);
+  if (ok && first) {
+    state.solvedDdlIds.push(currentDdl.id);
+    setStatusBadge($('ddlStatusLbl'), true, 'À exécuter', '✅ Déjà validé');
+  }
   awardPoints(pts, ok);
   renderDdlLiveTable(dmlRes);
 
@@ -1992,11 +2014,8 @@ function displayCodeQuestion(qObj, providerLabel = null) {
     $('codeHintBox').textContent = qObj.hint || 'Appuie-toi sur le mémo de droite.';
     $('codeHintBox').classList.add('hidden');
   }
-  if ($('codeStatusLbl')) {
-    const done = state.solvedCodeIds.includes(qObj.id);
-    $('codeStatusLbl').textContent = done ? '✅ Déjà validé' : 'À résoudre';
-    $('codeStatusLbl').style.color = done ? 'var(--ok)' : 'var(--tx2)';
-  }
+  const done = state.solvedCodeIds.includes(qObj.id);
+  setStatusBadge($('codeStatusLbl'), done, 'À résoudre', '✅ Déjà validé');
   if ($('codeFbBox')) {
     $('codeFbBox').className = 'hidden';
     $('codeFbBox').innerHTML = '';
@@ -2101,7 +2120,10 @@ function handleValidateCode() {
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
   const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
 
-  if (ok && first) state.solvedCodeIds.push(currentCodeQ.id);
+  if (ok && first) {
+    state.solvedCodeIds.push(currentCodeQ.id);
+    setStatusBadge($('codeStatusLbl'), true, 'À résoudre', '✅ Déjà validé');
+  }
   awardPoints(pts, ok);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;

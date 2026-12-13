@@ -168,9 +168,9 @@ body.ui-italic-text th {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 8px 14px;
+  padding: 7px 14px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--bd);
@@ -225,6 +225,26 @@ body.ui-italic-text th {
   color: var(--sky);
   border-color: color-mix(in srgb, var(--sky) 45%, var(--bd));
   background: color-mix(in srgb, var(--sky) 12%, var(--elev));
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--elev);
+  color: var(--tx2);
+  border: 1px solid var(--bd);
+  white-space: nowrap;
+}
+
+.status-badge.done {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 48%, var(--bd));
+  background: color-mix(in srgb, var(--ok) 12%, var(--elev));
 }
 
 .chip {
@@ -317,13 +337,13 @@ input[type="text"],
 input[type="password"],
 .wamp-in {
   width: 100%;
-  padding: 6px 9px;
+  padding: 5px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--bd);
   background: var(--elev);
   color: var(--tx);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 select:focus,
@@ -352,40 +372,40 @@ textarea {
 
 .lbl {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--tx2);
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 /* ---------- LAYOUT PRINCIPAL & SIDEBAR GAUCHE ---------- */
 .app-shell {
   display: flex;
-  min-height: calc(100vh - 49px);
+  min-height: calc(100vh - 47px);
   align-items: stretch;
 }
 
 .sidebar-left {
-  width: 244px;
+  width: 242px;
   flex-shrink: 0;
   background: var(--surface);
   border-right: 1px solid var(--bd);
-  padding: 10px 10px 20px;
+  padding: 8px 9px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: calc(100vh - 49px);
+  gap: 7px;
+  max-height: calc(100vh - 47px);
   position: sticky;
-  top: 49px;
+  top: 47px;
   overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
 }
 
 .sidebar-left.collapsed {
-  width: 56px;
-  padding: 10px 6px;
+  width: 54px;
+  padding: 8px 6px;
   align-items: center;
   overflow-y: visible;
 }
@@ -411,8 +431,8 @@ textarea {
 }
 
 .sb-toggle {
-  padding: 3px 8px;
-  font-size: 0.8rem;
+  padding: 2px 7px;
+  font-size: 0.78rem;
 }
 
 .sb-mini {
@@ -439,8 +459,8 @@ textarea {
 .sb-sec {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding-top: 6px;
+  gap: 2px;
+  padding-top: 5px;
   border-top: 1px solid color-mix(in srgb, var(--bd) 65%, transparent);
 }
 
@@ -452,17 +472,17 @@ textarea {
 .nav-vert {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .domain-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
-  padding: 6px 9px;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--tx);
   background: transparent;
@@ -470,6 +490,12 @@ textarea {
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
+  white-space: nowrap;
+}
+
+.domain-btn > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .domain-btn:hover {
@@ -483,12 +509,13 @@ textarea {
 }
 
 .soon-tag {
-  font-size: 0.64rem;
-  padding: 1px 6px;
+  font-size: 0.62rem;
+  padding: 1px 5px;
   border-radius: 999px;
   background: var(--elev);
   color: var(--tx2);
   border: 1px solid var(--bd);
+  flex-shrink: 0;
 }
 
 .wamp-led {
@@ -700,6 +727,11 @@ textarea {
 
 .tbl-card.c-mnd {
   border-left-color: var(--ok);
+}
+
+.tbl-card-head {
+  cursor: pointer;
+  user-select: none;
 }
 
 .tbl-card .meta {

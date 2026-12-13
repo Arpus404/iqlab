@@ -1,12 +1,9 @@
 import {
-  SCHEMA_DEFAULT,
-  SQL_TEMPLATES,
-  DDL_EXERCISES,
-  MODEL_SCENARIOS,
-  BADGES,
-  COURSE_LESSONS,
-  CODE_DOMAINS,
-  CODE_TEMPLATES
+  cloneDefaultDbRows,
+  evalSelect,
+  evalDML,
+  sameSelectResult,
+  sameDmlResult
 } from './sql-engine.js';
 
 const STORAGE_KEY = 'iqlab_v1_state';
@@ -15,8 +12,8 @@ const MAX_CODE_LEN = 1400;
 
 const SQL_KEYWORDS = [
   'SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN',
-  'IN', 'LIKE', 'IS NOT NULL', 'ORDER BY', 'ASC', 'DESC', 'LIMIT',
-  'COUNT', 'AVG', 'SUM', 'GROUP BY', 'HAVING', 'JOIN', 'ON',
+  'IN', 'LIKE', 'IS NOT NULL', 'IS NULL', 'ORDER BY', 'ASC', 'DESC', 'LIMIT',
+  'COUNT', 'AVG', 'SUM', 'MIN', 'MAX', 'GROUP BY', 'HAVING', 'JOIN', 'ON',
   'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM'
 ];
 
@@ -24,17 +21,364 @@ const DDL_KEYWORDS = [
   'CREATE TABLE', 'INT', 'VARCHAR(100)', 'DECIMAL(10,2)', 'DATE',
   'PRIMARY KEY', 'FOREIGN KEY', 'REFERENCES', 'NOT NULL', 'UNIQUE',
   'ALTER TABLE', 'ADD COLUMN', 'MODIFY COLUMN', 'DROP COLUMN',
-  'UPDATE', 'SET', 'WHERE'
+  'INSERT INTO', 'UPDATE', 'SET', 'DELETE FROM', 'WHERE'
 ];
 
 const CODE_KEYWORDS_BY_DOMAIN = {
   CPP: ['class', 'public:', 'private:', 'protected:', 'virtual', 'override', 'const', 'std::cout', 'std::vector', 'return 0;'],
   MICROPYTHON: ['from machine import Pin, PWM, ADC', 'import time', 'Pin(2, Pin.OUT)', '.value(1)', '.duty_u16()', 'while True:', 'time.sleep_ms(200)'],
-  PYTHON: ['def ', 'return ', 'for ', 'in ', 'if ', 'elif ', 'else:', 'len(', 'sum(', 'list comprehension', '[x for x in '],
+  PYTHON: ['def ', 'return ', 'for ', 'in ', 'if ', 'elif ', 'else:', 'len(', 'sum(', '[x for x in '],
   WEB: ['document.querySelector(', 'addEventListener(', 'classList.toggle(', 'fetch(', 'async ', 'await ', 'display: flex;', 'grid-template-columns:'],
   PHPAJAX: ['<?php', 'header("Content-Type: application/json");', 'json_encode(', '$_GET', '$_POST', 'fetch("api.php")', 'PDO', 'prepare('],
   FLASK: ['@app.route("/api/', 'methods=["GET", "POST"]', 'request.get_json()', 'jsonify(', 'render_template(', '{{ item }}', '{% for x in items %}']
 };
+
+const SQL_TEMPLATES = [
+  {
+    id: 'sql-1',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom, le Prenom et la Ville de tous les employés de la table employer.',
+    hint: 'Utilisez SELECT Nom, Prenom, Ville FROM employer;',
+    solution: 'SELECT Nom, Prenom, Ville FROM employer;',
+    explanation: 'SELECT permet de choisir les colonnes à projeter depuis une table.',
+    xp: 20
+  },
+  {
+    id: 'sql-2',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Listez toutes les informations des employés habitant à Nice.',
+    hint: "Filtrez avec WHERE Ville = 'Nice'.",
+    solution: "SELECT * FROM employer WHERE Ville = 'Nice';",
+    explanation: "La clause WHERE filtre les lignes selon une condition booléenne.",
+    xp: 20
+  },
+  {
+    id: 'sql-3',
+    concept: 'NULL',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom et le Prenom des employés dont Code_postal est renseigné (non NULL).',
+    hint: 'En SQL, utilisez IS NOT NULL (jamais = NULL).',
+    solution: 'SELECT Nom, Prenom FROM employer WHERE Code_postal IS NOT NULL;',
+    explanation: 'IS NOT NULL teste la présence d’une valeur non nulle.',
+    xp: 25
+  },
+  {
+    id: 'sql-4',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom et le Salaire des employés triés par Salaire décroissant.',
+    hint: 'Ajoutez ORDER BY Salaire DESC.',
+    solution: 'SELECT Nom, Salaire FROM employer ORDER BY Salaire DESC;',
+    explanation: 'ORDER BY ... DESC trie du plus grand au plus petit.',
+    xp: 25
+  },
+  {
+    id: 'sql-5',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le montant total des achats (SUM(tarif)) par client dans la table achat.',
+    hint: 'Utilisez SUM(tarif) avec GROUP BY client.',
+    solution: 'SELECT client, SUM(tarif) FROM achat GROUP BY client;',
+    explanation: 'GROUP BY regroupe les lignes par client avant d’appliquer SUM().',
+    xp: 30
+  },
+  {
+    id: 'sql-6',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le Nom de l’employé et la Localite de son agence (jointure sur Ref).',
+    hint: 'Joignez employer et agence sur employer.Ref = agence.Ref.',
+    solution: 'SELECT employer.Nom, agence.Localite FROM employer JOIN agence ON employer.Ref = agence.Ref;',
+    explanation: 'JOIN ... ON relie deux tables via leurs colonnes communes.',
+    xp: 35
+  }
+];
+
+const DDL_EXERCISES = [
+  {
+    id: 'ddl-1',
+    cat: 'INSERT',
+    diff: 'Débutant',
+    prompt: "Ajoutez un achat pour 'Simon' d'un tarif de 85 à la date '2012-12-10' (id = 6).",
+    hint: "INSERT INTO achat (id, client, tarif, date) VALUES (6, 'Simon', 85, '2012-12-10');",
+    solution: "INSERT INTO achat (id, client, tarif, date) VALUES (6, 'Simon', 85, '2012-12-10');",
+    explanation: 'INSERT INTO ajoute une nouvelle ligne dans la table cible.',
+    xp: 25
+  },
+  {
+    id: 'ddl-2',
+    cat: 'UPDATE',
+    diff: 'Débutant',
+    prompt: 'Augmentez le Salaire de 100 pour l’employé dont Id = 3.',
+    hint: 'UPDATE employer SET Salaire = Salaire + 100 WHERE Id = 3;',
+    solution: 'UPDATE employer SET Salaire = Salaire + 100 WHERE Id = 3;',
+    explanation: 'UPDATE ... SET modifie les colonnes des lignes qui vérifient WHERE.',
+    xp: 25
+  },
+  {
+    id: 'ddl-3',
+    cat: 'DELETE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez de la table achat les lignes dont le tarif est inférieur à 25.',
+    hint: 'DELETE FROM achat WHERE tarif < 25;',
+    solution: 'DELETE FROM achat WHERE tarif < 25;',
+    explanation: 'DELETE FROM supprime uniquement les lignes correspondant à la clause WHERE.',
+    xp: 30
+  },
+  {
+    id: 'ddl-4',
+    cat: 'CREATE / ALTER',
+    diff: 'Intermédiaire',
+    prompt: 'Écrivez une instruction CREATE TABLE Projet (id INT PRIMARY KEY, titre VARCHAR(100) NOT NULL).',
+    hint: 'Utilisez CREATE TABLE Projet (...) avec PRIMARY KEY et NOT NULL.',
+    solution: 'CREATE TABLE Projet (id INT PRIMARY KEY, titre VARCHAR(100) NOT NULL);',
+    explanation: 'CREATE TABLE définit une nouvelle table et ses contraintes d’intégrité.',
+    xp: 30
+  }
+];
+
+const MODEL_SCENARIOS = [
+  {
+    id: 'sc-biblio',
+    title: 'Bibliothèque municipale',
+    theme: 'MCD → MLD → SQL',
+    brief: 'Un lecteur peut emprunter plusieurs exemplaires de livres. Chaque livre appartient à un auteur.',
+    mcd: {
+      entities: [
+        { name: 'AUTEUR', attrs: ['id_auteur (PK)', 'nom', 'nationalite'] },
+        { name: 'LIVRE', attrs: ['id_livre (PK)', 'titre', 'annee', '#id_auteur'] }
+      ],
+      relation: { name: 'ÉCRIRE', card1: '1,1', card2: '0,n' }
+    },
+    step1Questions: [
+      {
+        q: 'Où place-t-on la clé étrangère id_auteur dans le MLD ?',
+        options: ['Dans LIVRE', 'Dans AUTEUR', 'Dans une table séparée'],
+        answer: 0
+      },
+      {
+        q: 'Quelle cardinalité maximale correspond à « un livre a un seul auteur » ?',
+        options: ['1,n', '1,1', '0,n'],
+        answer: 1
+      }
+    ],
+    mldHint: 'AUTEUR(id_auteur, nom, nationalite) — LIVRE(id_livre, titre, annee, #id_auteur)',
+    sqlStarter: 'CREATE TABLE Auteur (\n  id_auteur INT PRIMARY KEY,\n  nom VARCHAR(100) NOT NULL\n);\n\nCREATE TABLE Livre (\n  id_livre INT PRIMARY KEY,\n  titre VARCHAR(100) NOT NULL,\n  id_auteur INT,\n  FOREIGN KEY (id_auteur) REFERENCES Auteur(id_auteur)\n);'
+  },
+  {
+    id: 'sc-boutique',
+    title: 'Commandes & Produits',
+    theme: 'MCD → MLD → SQL',
+    brief: 'Un client passe des commandes contenant plusieurs produits avec une quantité.',
+    mcd: {
+      entities: [
+        { name: 'CLIENT', attrs: ['id_client (PK)', 'nom', 'email'] },
+        { name: 'COMMANDE', attrs: ['id_cmd (PK)', 'date_cmd', '#id_client'] }
+      ],
+      relation: { name: 'PASSER', card1: '0,n', card2: '1,1' }
+    },
+    step1Questions: [
+      {
+        q: 'Quelle colonne référence CLIENT depuis COMMANDE ?',
+        options: ['id_client', 'id_cmd', 'email'],
+        answer: 0
+      }
+    ],
+    mldHint: 'CLIENT(id_client, nom, email) — COMMANDE(id_cmd, date_cmd, #id_client)',
+    sqlStarter: 'CREATE TABLE Client (\n  id_client INT PRIMARY KEY,\n  nom VARCHAR(100) NOT NULL\n);\n\nCREATE TABLE Commande (\n  id_cmd INT PRIMARY KEY,\n  date_cmd DATE,\n  id_client INT REFERENCES Client(id_client)\n);'
+  }
+];
+
+const BADGES = [
+  { id: 'mcd_pro', name: 'Analyste MCD', desc: 'Étape 1 de modélisation validée' },
+  { id: 'mld_architect', name: 'Architecte MLD', desc: 'Schéma relationnel rédigé' },
+  { id: 'ddl_builder', name: 'Bâtisseur DDL', desc: 'Script CREATE TABLE validé' }
+];
+
+const COURSE_LESSONS = [
+  {
+    domain: 'SQL',
+    domainLabel: 'SQL',
+    level: 'Débutant',
+    title: 'SELECT, FROM & WHERE',
+    summary: 'Sélectionner des colonnes et filtrer les lignes selon une condition.',
+    points: [
+      'SELECT choisit les colonnes ou * pour toutes les colonnes.',
+      'WHERE filtre les lignes avant l’affichage ; attention aux valeurs NULL (IS NULL / IS NOT NULL).'
+    ],
+    codeExample: "SELECT Nom, Ville FROM employer WHERE Age >= 40;"
+  },
+  {
+    domain: 'SQL',
+    domainLabel: 'SQL',
+    level: 'Intermédiaire',
+    title: 'Agrégations, GROUP BY & JOIN',
+    summary: 'Calculer des totaux par groupe et croiser plusieurs tables.',
+    points: [
+      'COUNT, SUM, AVG, MIN et MAX résument un ensemble de lignes.',
+      'JOIN ... ON associe les lignes via une clé étrangère.'
+    ],
+    codeExample: 'SELECT client, SUM(tarif) FROM achat GROUP BY client;'
+  },
+  {
+    domain: 'CPP',
+    domainLabel: 'C++ POO',
+    level: 'Débutant',
+    title: 'Classes, encapsulation & constructeurs',
+    summary: 'Structurer les données privées et exposer une interface publique propre.',
+    points: [
+      'private protège les attributs ; public expose les méthodes.',
+      'Utilisez const sur les méthodes qui ne modifient pas l’objet.'
+    ],
+    codeExample: 'class Compte {\nprivate:\n  double solde;\npublic:\n  explicit Compte(double s) : solde(s) {}\n  double getSolde() const { return solde; }\n};'
+  },
+  {
+    domain: 'MICROPYTHON',
+    domainLabel: 'MicroPython',
+    level: 'Débutant',
+    title: 'GPIO, PWM et temporisations non bloquantes',
+    summary: 'Piloter des broches numériques et analogiques sur microcontrôleur.',
+    points: [
+      'machine.Pin configure les entrées/sorties numériques.',
+      'machine.PWM contrôle la modulation de largeur d’impulsion.'
+    ],
+    codeExample: 'from machine import Pin\nimport time\nled = Pin(2, Pin.OUT)\nled.value(1)\ntime.sleep_ms(200)'
+  },
+  {
+    domain: 'PYTHON',
+    domainLabel: 'Python',
+    level: 'Débutant',
+    title: 'Fonctions, listes et compréhensions',
+    summary: 'Écrire des fonctions claires et transformer des collections.',
+    points: [
+      'Définissez des fonctions courtes et typées/documentées.',
+      'Les compréhensions de listes filtrent et transforment en une expression.'
+    ],
+    codeExample: 'def pairs(nums):\n    return [n for n in nums if n % 2 == 0]'
+  },
+  {
+    domain: 'WEB',
+    domainLabel: 'HTML / CSS / JS',
+    level: 'Débutant',
+    title: 'DOM, événements et Fetch API',
+    summary: 'Rendre une page interactive et charger des données asynchrones.',
+    points: [
+      'querySelector et addEventListener pilotent l’interface.',
+      'async / await avec fetch gère les requêtes HTTP proprement.'
+    ],
+    codeExample: 'btn.addEventListener("click", () => {\n  box.classList.toggle("open");\n});'
+  },
+  {
+    domain: 'PHPAJAX',
+    domainLabel: 'PHP / AJAX',
+    level: 'Intermédiaire',
+    title: 'Endpoints JSON en PHP et appels fetch()',
+    summary: 'Connecter un front-end JavaScript à un script PHP sécurisé.',
+    points: [
+      'Envoyez Content-Type: application/json avant json_encode().',
+      'Utilisez PDO avec des requêtes préparées.'
+    ],
+    codeExample: '<?php\nheader("Content-Type: application/json");\necho json_encode(["ok" => true]);'
+  },
+  {
+    domain: 'FLASK',
+    domainLabel: 'Flask / Jinja2',
+    level: 'Intermédiaire',
+    title: 'Routes, JSON et templates Jinja2',
+    summary: 'Créer des routes web et des endpoints REST légers avec Flask.',
+    points: [
+      '@app.route associe une URL et des méthodes HTTP à une fonction.',
+      'jsonify() retourne une réponse JSON et render_template() rend le HTML.'
+    ],
+    codeExample: '@app.route("/api/ping")\ndef ping():\n    return jsonify({"status": "ok"})'
+  }
+];
+
+const CODE_DOMAINS = {
+  CPP: { label: 'C++ POO', desc: 'Classes, héritage, const-correctness et conteneurs STL.' },
+  MICROPYTHON: { label: 'MicroPython', desc: 'Entrées/sorties Pin, PWM, capteurs et boucles embarquées.' },
+  PYTHON: { label: 'Python', desc: 'Fonctions, structures de données et traitement de listes/dicts.' },
+  WEB: { label: 'HTML / CSS / JS', desc: 'Mise en page responsive, manipulation du DOM et requêtes fetch.' },
+  PHPAJAX: { label: 'PHP / AJAX', desc: 'API PHP renvoyant du JSON et consommation côté client.' },
+  FLASK: { label: 'Flask / Jinja2', desc: 'Routes Flask, lecture JSON et rendu de templates Jinja2.' }
+};
+
+const CODE_TEMPLATES = [
+  {
+    id: 'cpp-1',
+    domain: 'CPP',
+    diff: 'Débutant',
+    prompt: 'Écrivez une classe Rectangle avec largeur et hauteur privées et une méthode aire() const.',
+    hint: 'Utilisez class Rectangle, private:, public: et const.',
+    requiredTokens: ['CLASS', 'RECTANGLE', 'PRIVATE:', 'PUBLIC:', 'CONST'],
+    solution: 'class Rectangle {\nprivate:\n  double largeur;\n  double hauteur;\npublic:\n  Rectangle(double l, double h) : largeur(l), hauteur(h) {}\n  double aire() const { return largeur * hauteur; }\n};',
+    memo: 'class NomClasse {\nprivate:\n  int val;\npublic:\n  int getVal() const { return val; }\n};',
+    explanation: 'Une méthode const garantit qu’elle ne modifie pas l’état de l’objet.',
+    xp: 25
+  },
+  {
+    id: 'mpy-1',
+    domain: 'MICROPYTHON',
+    diff: 'Débutant',
+    prompt: 'Configurez la broche 2 en sortie avec Pin et allumez-la avec .value(1).',
+    hint: 'Importez Pin depuis machine, créez Pin(2, Pin.OUT) et appelez .value(1).',
+    requiredTokens: ['PIN', 'PIN.OUT', '.VALUE(1)'],
+    solution: 'from machine import Pin\nimport time\n\nled = Pin(2, Pin.OUT)\nled.value(1)\ntime.sleep_ms(500)',
+    memo: 'from machine import Pin\np = Pin(2, Pin.OUT)\np.value(1)',
+    explanation: 'Pin(2, Pin.OUT) prépare la broche GPIO 2 en sortie numérique.',
+    xp: 25
+  },
+  {
+    id: 'py-1',
+    domain: 'PYTHON',
+    diff: 'Débutant',
+    prompt: 'Écrivez une fonction moyenne(notes) qui retourne la moyenne d’une liste de nombres.',
+    hint: 'Utilisez def moyenne(notes):, sum(notes) et len(notes).',
+    requiredTokens: ['DEF MOYENNE', 'RETURN', 'SUM(', 'LEN('],
+    solution: 'def moyenne(notes):\n    if not notes:\n        return 0\n    return sum(notes) / len(notes)',
+    memo: 'def moyenne(notes):\n    return sum(notes) / len(notes)',
+    explanation: 'sum() et len() permettent de calculer une moyenne simplement.',
+    xp: 20
+  },
+  {
+    id: 'web-1',
+    domain: 'WEB',
+    diff: 'Débutant',
+    prompt: 'Sélectionnez un bouton avec document.querySelector et attachez un addEventListener("click", ...).',
+    hint: 'Utilisez document.querySelector et addEventListener.',
+    requiredTokens: ['DOCUMENT.QUERYSELECTOR', 'ADDEVENTLISTENER'],
+    solution: 'const btn = document.querySelector("#actionBtn");\nbtn.addEventListener("click", () => {\n  console.log("Cliqué !");\n});',
+    memo: 'const el = document.querySelector(".card");\nel.addEventListener("click", handler);',
+    explanation: 'querySelector cible un élément du DOM et addEventListener réagit aux événements.',
+    xp: 20
+  },
+  {
+    id: 'php-1',
+    domain: 'PHPAJAX',
+    diff: 'Intermédiaire',
+    prompt: 'Écrivez un script PHP qui définit l’en-tête Content-Type: application/json et encode un tableau avec json_encode.',
+    hint: 'Utilisez <?php, header( et json_encode(.',
+    requiredTokens: ['<?PHP', 'HEADER(', 'JSON_ENCODE('],
+    solution: '<?php\nheader("Content-Type: application/json; charset=utf-8");\necho json_encode(["status" => "ok"]);',
+    memo: '<?php\nheader("Content-Type: application/json");\necho json_encode($data);',
+    explanation: 'Définir Content-Type: application/json informe le navigateur que la réponse est du JSON.',
+    xp: 25
+  },
+  {
+    id: 'flask-1',
+    domain: 'FLASK',
+    diff: 'Intermédiaire',
+    prompt: 'Déclarez une route Flask avec @app.route("/api/items") retournant une réponse via jsonify.',
+    hint: 'Utilisez @app.route et jsonify.',
+    requiredTokens: ['@APP.ROUTE', 'DEF ', 'JSONIFY('],
+    solution: '@app.route("/api/items", methods=["GET"])\ndef get_items():\n    return jsonify({"items": []})',
+    memo: '@app.route("/api/status")\ndef status():\n    return jsonify({"ok": True})',
+    explanation: 'jsonify sérialise un dictionnaire Python en réponse JSON Flask.',
+    xp: 25
+  }
+];
 
 const FONT_STYLES = {
   sans: {
@@ -210,24 +554,43 @@ const FONT_COLOR_PATTERNS = [
   }
 ];
 
-function cloneSchema(src = SCHEMA_DEFAULT) {
-  return JSON.parse(JSON.stringify(src));
+function rowsToSchema(dbRows) {
+  const meta = {
+    employer: { pk: 'Id', fk: { Ref: 'agence.Ref' } },
+    achat: { pk: 'id', fk: {} },
+    agence: { pk: 'Ref', fk: {} },
+    utilisateur: { pk: 'Id', fk: {} }
+  };
+  const tables = {};
+  Object.entries(dbRows || {}).forEach(([tName, rows]) => {
+    const first = rows[0] || {};
+    const cols = Object.keys(first);
+    const types = Object.fromEntries(
+      cols.map((c) => {
+        const v = first[c];
+        return [c, typeof v === 'number' ? 'NUMBER' : 'TEXT'];
+      })
+    );
+    const m = meta[tName] || { pk: cols[0] || '', fk: {} };
+    tables[tName] = { cols, types, pk: m.pk, fk: m.fk, rows };
+  });
+  return { tables };
 }
 
 function createInitialWampState() {
+  const baseRows = cloneDefaultDbRows();
   return {
     running: true,
     activeDb: 'cours_sql',
-    activeTable: 'Employer',
+    activeTable: 'employer',
     activeTab: 'overview',
     databases: {
-      cours_sql: cloneSchema(SCHEMA_DEFAULT),
+      cours_sql: rowsToSchema(baseRows),
       tp_entreprise: {
-        label: 'TP Entreprise (RH & Ventes)',
         tables: {
-          Departement: {
+          departement: {
             cols: ['id_dept', 'nom_dept', 'budget'],
-            types: { id_dept: 'INT', nom_dept: 'VARCHAR', budget: 'FLOAT' },
+            types: { id_dept: 'NUMBER', nom_dept: 'TEXT', budget: 'NUMBER' },
             pk: 'id_dept',
             fk: {},
             rows: [
@@ -236,11 +599,11 @@ function createInitialWampState() {
               { id_dept: 30, nom_dept: 'RH', budget: 60000 }
             ]
           },
-          Salarie: {
+          salarie: {
             cols: ['matricule', 'nom', 'poste', 'salaire', 'id_dept'],
-            types: { matricule: 'INT', nom: 'VARCHAR', poste: 'VARCHAR', salaire: 'FLOAT', id_dept: 'INT' },
+            types: { matricule: 'NUMBER', nom: 'TEXT', poste: 'TEXT', salaire: 'NUMBER', id_dept: 'NUMBER' },
             pk: 'matricule',
-            fk: { id_dept: 'Departement.id_dept' },
+            fk: { id_dept: 'departement.id_dept' },
             rows: [
               { matricule: 101, nom: 'Moreau', poste: 'Dev Fullstack', salaire: 3400, id_dept: 10 },
               { matricule: 102, nom: 'Leroy', poste: 'Admin BDD', salaire: 3800, id_dept: 10 },
@@ -311,8 +674,8 @@ function loadState() {
 }
 
 let state = loadState();
-let schema = cloneSchema(SCHEMA_DEFAULT);
-let customSchemaActive = false;
+let dbRows = cloneDefaultDbRows();
+let customDbActive = false;
 let currentQ = null;
 let currentDdl = null;
 let currentCodeQ = null;
@@ -738,17 +1101,17 @@ function renderSchema() {
   if (!body) return;
   const restoreBtn = $('restoreDbBtn');
   if (restoreBtn) {
-    restoreBtn.classList.toggle('hidden', !customSchemaActive);
+    restoreBtn.classList.toggle('hidden', !customDbActive);
   }
   if (state.schemaCollapsed) {
     body.innerHTML = `<p style="font-size:.8rem;color:var(--tx2);">Schéma replié. Clique sur <strong>Déplier</strong> pour afficher les tables.</p>`;
     return;
   }
 
-  const tables = schema.tables || {};
-  body.innerHTML = Object.entries(tables).map(([tName, tbl], idx) => {
+  const sch = rowsToSchema(dbRows);
+  body.innerHTML = Object.entries(sch.tables).map(([tName, tbl], idx) => {
     const cls = idx % 3 === 1 ? 'c-mes' : idx % 3 === 2 ? 'c-mnd' : '';
-    const colsDesc = (tbl.cols || []).map((c) => `${c} (${(tbl.types && tbl.types[c]) || 'TEXT'})`).join(', ');
+    const colsDesc = (tbl.cols || []).map((c) => `${c} (${tbl.types[c]})`).join(', ');
     const pkHtml = tbl.pk ? `<span class="key-tag">PK: ${escapeHtml(tbl.pk)}</span>` : '';
     const fkHtml = Object.keys(tbl.fk || {}).map((k) => `<span class="key-tag fk">FK: ${escapeHtml(k)}</span>`).join(' ');
     const headers = (tbl.cols || []).map((c) => `<th>${escapeHtml(c)}</th>`).join('');
@@ -839,31 +1202,26 @@ function pickSqlQuestion() {
   }
 }
 
-function normalizeSql(sql) {
-  return sql.replace(/\s+/g, ' ').replace(/;\s*$/, '').trim().toUpperCase();
-}
-
-function evaluateSqlAnswer(userSql, tpl) {
-  const clean = userSql.trim();
-  if (!clean) {
-    return { ok: false, message: 'Écris une requête SQL avant de valider.' };
+function renderSelectResultHtml(res) {
+  if (!res) return '';
+  if (res.kind === 'scalar') {
+    return `<div class="res-box"><div class="res-head"><span>${escapeHtml(res.label)}</span></div><span class="scalar-pill">${escapeHtml(res.value)}</span></div>`;
   }
-  const norm = normalizeSql(clean);
-  const expectedNorms = (tpl.solutions || []).map(normalizeSql);
-  if (expectedNorms.includes(norm)) {
-    return { ok: true, message: 'Requête exacte ! Bien joué.' };
-  }
-  const requiredTokens = tpl.requiredTokens || [];
-  const missing = requiredTokens.filter((tok) => !norm.includes(tok.toUpperCase()));
-  if (missing.length === 0 && norm.startsWith(tpl.startVerb || 'SELECT')) {
-    return { ok: true, message: 'Requête valide et conforme à l’attendu !' };
-  }
-  return {
-    ok: false,
-    message: missing.length
-      ? `Vérifie la structure attendue (éléments clés : ${missing.join(', ')}).`
-      : 'La requête ne correspond pas encore à l’attendu de cet exercice.'
-  };
+  const cols = res.cols || [];
+  const rows = res.rows || [];
+  return `
+    <div class="res-box">
+      <div class="res-head"><span>Résultat (${rows.length} ligne(s))</span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${rows.map((r) => `<tr>${cols.map((c) => `<td class="mono">${escapeHtml(r[c] ?? 'NULL')}</td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function handleValidateSql() {
@@ -872,39 +1230,48 @@ function handleValidateSql() {
   const fb = $('fbBox');
   if (!editor || !fb) return;
 
-  const res = evaluateSqlAnswer(editor.value, currentQ);
+  const userSql = editor.value.trim();
+  if (!userSql) {
+    fb.className = 'fb ko';
+    fb.classList.remove('hidden');
+    fb.innerHTML = `<strong>⚠️ Écris une requête SQL avant de valider.</strong>`;
+    return;
+  }
+
+  const execRes = evalSelect(userSql, dbRows);
+  const isMatch = sameSelectResult(userSql, currentQ.solution, dbRows);
   const firstTime = !state.solvedIds.includes(currentQ.id);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = res.ok ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
+  const gained = isMatch ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
 
-  if (res.ok && firstTime) {
+  if (isMatch && firstTime) {
     state.solvedIds.push(currentQ.id);
     if ($('statusLbl')) {
       $('statusLbl').textContent = '✅ Déjà résolu';
       $('statusLbl').style.color = 'var(--ok)';
     }
   }
-  awardPoints(gained, res.ok);
+  awardPoints(gained, isMatch);
 
-  fb.className = `fb ${res.ok ? 'ok' : 'ko'}`;
+  fb.className = `fb ${isMatch ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
   fb.innerHTML = `
     <div class="flex-bt">
-      <strong>${res.ok ? '✅ Validé' : '❌ À revoir'} — ${escapeHtml(res.message)}</strong>
-      ${res.ok ? `<span class="pill ai">+${gained} XP</span>` : ''}
+      <strong>${isMatch ? '✅ Requête validée !' : '❌ Résultat différent de l’attendu'}</strong>
+      ${isMatch ? `<span class="pill ai">+${gained} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
+    ${execRes ? renderSelectResultHtml(execRes) : `<p class="res-note">Vérifie la syntaxe SQL de ta requête.</p>`}
   `;
 }
 
 function handleShowSqlSolution() {
   if (!currentQ || !$('fbBox')) return;
-  const sol = (currentQ.solutions && currentQ.solutions[0]) || '';
   $('fbBox').className = 'fb info';
   $('fbBox').classList.remove('hidden');
   $('fbBox').innerHTML = `
     <strong>💡 Solution de référence</strong>
-    <pre class="sol-pre">${highlightSqlTokens(sol)}</pre>
+    <pre class="sol-pre">${highlightSqlTokens(currentQ.solution || '')}</pre>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
   `;
 }
@@ -936,27 +1303,26 @@ function pickDdlQuestion() {
     $('ddlFbBox').className = 'hidden';
     $('ddlFbBox').innerHTML = '';
   }
-  renderDdlLiveTable();
+  renderDdlLiveTable(null);
 }
 
-function renderDdlLiveTable(modified = false) {
-  if (!currentDdl) return;
+function renderDdlLiveTable(dmlRes = null) {
   if ($('ddlStateTag')) {
-    $('ddlStateTag').textContent = modified ? 'Après modification' : 'Avant modification';
-    $('ddlStateTag').className = modified ? 'pill ai' : 'pill';
+    $('ddlStateTag').textContent = dmlRes ? 'Après simulation' : 'État courant';
+    $('ddlStateTag').className = dmlRes ? 'pill ai' : 'pill';
   }
   if ($('ddlTableDesc')) {
-    $('ddlTableDesc').textContent = currentDdl.tableDesc || '';
+    $('ddlTableDesc').textContent = dmlRes ? dmlRes.summary : 'Tables en mémoire : employer, achat, agence, utilisateur.';
   }
   const wrap = $('ddlLiveTableWrap');
   if (!wrap) return;
-  const cols = currentDdl.cols || ['colonne', 'type', 'contrainte'];
-  const rows = modified && currentDdl.afterRows ? currentDdl.afterRows : (currentDdl.beforeRows || []);
+  const rows = dmlRes?.rows || dbRows.achat || [];
+  const cols = rows.length ? Object.keys(rows[0]) : ['id', 'client', 'tarif', 'date'];
   wrap.innerHTML = `
     <table>
       <thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
       <tbody>
-        ${rows.map((r) => `<tr>${cols.map((c) => `<td class="mono">${escapeHtml(r[c] ?? '')}</td>`).join('')}</tr>`).join('')}
+        ${rows.map((r) => `<tr>${cols.map((c) => `<td class="mono">${escapeHtml(r[c] ?? 'NULL')}</td>`).join('')}</tr>`).join('')}
       </tbody>
     </table>
   `;
@@ -968,23 +1334,31 @@ function handleValidateDdl() {
   if (!raw) {
     $('ddlFbBox').className = 'fb ko';
     $('ddlFbBox').classList.remove('hidden');
-    $('ddlFbBox').innerHTML = `<strong>⚠️ Saisis une instruction SQL DDL/DML avant de valider.</strong>`;
+    $('ddlFbBox').innerHTML = `<strong>⚠️ Saisis une instruction SQL avant de valider.</strong>`;
     return;
   }
-  const norm = normalizeSql(raw);
-  const ok = (currentDdl.requiredTokens || []).every((t) => norm.includes(t.toUpperCase()));
+
+  let ok = false;
+  let dmlRes = null;
+  if (/^\s*CREATE\s+TABLE\b/i.test(raw)) {
+    ok = /CREATE\s+TABLE\s+Projet/i.test(raw) && /PRIMARY\s+KEY/i.test(raw);
+  } else {
+    dmlRes = evalDML(raw, dbRows);
+    ok = Boolean(dmlRes) && sameDmlResult(raw, currentDdl.solution, dbRows);
+  }
+
   const first = !state.solvedDdlIds.includes(currentDdl.id);
   const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
 
   if (ok && first) state.solvedDdlIds.push(currentDdl.id);
   awardPoints(pts, ok);
-  renderDdlLiveTable(ok);
+  renderDdlLiveTable(dmlRes);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('ddlFbBox').classList.remove('hidden');
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
-      <strong>${ok ? '✅ Structure / donnée mise à jour !' : '❌ Instruction incomplète'}</strong>
+      <strong>${ok ? '✅ Instruction validée !' : '❌ Résultat ou syntaxe non conforme'}</strong>
       ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
@@ -1025,7 +1399,7 @@ function renderMcdSvg(sc) {
       <rect x="18" y="24" width="165" height="125" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
       <line x1="18" y1="54" x2="183" y2="54" stroke="#38bdf8" stroke-width="1.5"/>
       <text x="100" y="43" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="bold">${escapeHtml(e1.name)}</text>
-      ${e1.attrs.map((a, idx) => `<text x="28" y="${74 + idx * 20}" fill="${idx === 0 ? '#fbbf24' : '#e2e8f0'}" font-size="11" text-decoration="${idx === 0 ? 'underline' : 'none'}">${escapeHtml(a)}</text>`).join('')}
+      ${e1.attrs.map((a, idx) => `<text x="28" y="${74 + idx * 20}" fill="${idx === 0 ? '#fbbf24' : '#e2e8f0'}" font-size="11">${escapeHtml(a)}</text>`).join('')}
 
       <line x1="183" y1="86" x2="235" y2="86" stroke="#94a3b8" stroke-width="2"/>
       <text x="208" y="76" text-anchor="middle" fill="#cbd5e1" font-size="11">${escapeHtml(rel.card1)}</text>
@@ -1039,7 +1413,7 @@ function renderMcdSvg(sc) {
       <rect x="385" y="24" width="157" height="125" rx="8" fill="#0f172a" stroke="#4ade80" stroke-width="2"/>
       <line x1="385" y1="54" x2="542" y2="54" stroke="#4ade80" stroke-width="1.5"/>
       <text x="463" y="43" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="bold">${escapeHtml(e2.name)}</text>
-      ${e2.attrs.map((a, idx) => `<text x="395" y="${74 + idx * 20}" fill="${idx === 0 ? '#fbbf24' : '#e2e8f0'}" font-size="11" text-decoration="${idx === 0 ? 'underline' : 'none'}">${escapeHtml(a)}</text>`).join('')}
+      ${e2.attrs.map((a, idx) => `<text x="395" y="${74 + idx * 20}" fill="${idx === 0 ? '#fbbf24' : '#e2e8f0'}" font-size="11">${escapeHtml(a)}</text>`).join('')}
     </svg>
   `;
 }
@@ -1109,7 +1483,7 @@ function renderModelView() {
   } else if (step === 2) {
     container.innerHTML = `
       <div class="card-q">
-        <p style="font-size:.84rem;color:var(--tx2);margin-bottom:8px;">Rédige le MLD relationnel attendu (ex: <span class="mono">Livre(<u>id_livre</u>, titre, #id_auteur)</span>) :</p>
+        <p style="font-size:.84rem;color:var(--tx2);margin-bottom:8px;">Rédige le MLD relationnel attendu :</p>
         <div class="mld-line">${escapeHtml(sc.mldHint)}</div>
         <textarea id="mldInput" style="min-height:110px;" placeholder="Écris les relations du MLD...">${escapeHtml(state.mStep2Text || '')}</textarea>
       </div>
@@ -1407,7 +1781,7 @@ function renderPmaPanel(db) {
       <div class="card" style="background:var(--elev);">
         <strong style="font-size:.9rem;">➕ Créer une nouvelle table dans <span class="mono">${escapeHtml(state.wamp.activeDb)}</span></strong>
         <div class="row" style="margin-top:8px;">
-          <input type="text" id="newTblName" class="wamp-in" placeholder="Nom de la table (ex: Produit)" style="max-width:240px;">
+          <input type="text" id="newTblName" class="wamp-in" placeholder="Nom de la table (ex: produit)" style="max-width:240px;">
           <input type="text" id="newTblCols" class="wamp-in" placeholder="Colonnes séparées par virgule (ex: id, nom, prix)" style="max-width:340px;">
           <button type="button" id="createTblBtn" class="btn btn-ok">Créer la table</button>
         </div>
@@ -1419,7 +1793,7 @@ function renderPmaPanel(db) {
       if (!tName || !colsRaw.length) return;
       db.tables[tName] = {
         cols: colsRaw,
-        types: Object.fromEntries(colsRaw.map((c, idx) => [c, idx === 0 ? 'INT' : 'VARCHAR'])),
+        types: Object.fromEntries(colsRaw.map((c, idx) => [c, idx === 0 ? 'NUMBER' : 'TEXT'])),
         pk: colsRaw[0],
         fk: {},
         rows: []
@@ -1484,8 +1858,9 @@ function renderPmaPanel(db) {
       renderWampView();
     });
   } else {
+    const defaultTbl = curTbl ? Object.keys(db.tables).find((k) => db.tables[k] === curTbl) || 'employer' : 'employer';
     panel.innerHTML = `
-      <textarea id="pmaSqlArea" style="min-height:120px;" placeholder="SELECT * FROM Employer;">SELECT * FROM ${escapeHtml(curTbl ? Object.keys(db.tables).find((k) => db.tables[k] === curTbl) || 'Employer' : 'Employer')};</textarea>
+      <textarea id="pmaSqlArea" style="min-height:120px;">SELECT * FROM ${escapeHtml(defaultTbl)};</textarea>
       <div class="row" style="margin-top:8px;">
         <button type="button" id="pmaRunSqlBtn" class="btn btn-primary">Exécuter</button>
       </div>
@@ -1493,8 +1868,17 @@ function renderPmaPanel(db) {
     `;
     $('pmaRunSqlBtn')?.addEventListener('click', () => {
       const out = $('pmaSqlOut');
+      const sqlTxt = ($('pmaSqlArea')?.value || '').trim();
       if (!out) return;
-      out.innerHTML = `<div class="fb info">Requête exécutée sur la base <span class="mono">${escapeHtml(state.wamp.activeDb)}</span> (${tblNames.length} table(s) disponible(s)).</div>`;
+      const localRows = Object.fromEntries(
+        Object.entries(db.tables || {}).map(([k, v]) => [k.toLowerCase(), v.rows || []])
+      );
+      const selRes = evalSelect(sqlTxt, localRows);
+      if (selRes) {
+        out.innerHTML = renderSelectResultHtml(selRes);
+      } else {
+        out.innerHTML = `<div class="fb info">Requête traitée sur la base <span class="mono">${escapeHtml(state.wamp.activeDb)}</span>.</div>`;
+      }
     });
   }
 }
@@ -1504,7 +1888,7 @@ function exportSqlDump() {
   const lines = [`-- Dump SQL IQ Lab (${state.wamp.activeDb})`, ''];
   Object.entries(db.tables || {}).forEach(([tName, tbl]) => {
     lines.push(`CREATE TABLE ${tName} (`);
-    lines.push((tbl.cols || []).map((c) => `  ${c} ${(tbl.types && tbl.types[c]) || 'VARCHAR(100)'}${tbl.pk === c ? ' PRIMARY KEY' : ''}`).join(',\n'));
+    lines.push((tbl.cols || []).map((c) => `  ${c} ${tbl.types?.[c] === 'NUMBER' ? 'DECIMAL(10,2)' : 'VARCHAR(100)'}${tbl.pk === c ? ' PRIMARY KEY' : ''}`).join(',\n'));
     lines.push(');\n');
     (tbl.rows || []).forEach((r) => {
       const vals = (tbl.cols || []).map((c) => {
@@ -1534,17 +1918,17 @@ async function checkAiConnection() {
     aiAvailable = resp.ok;
     if (statusEl) {
       statusEl.textContent = resp.ok
-        ? '✅ Service IA hybride disponible (Gemini / Workers AI + repli local).'
-        : '⚠️ Service distant indisponible — mode local actif.';
+        ? '✅ Service IA hybride disponible + moteur SQL local actif.'
+        : '⚠️ Service distant indisponible — moteur SQL local actif.';
     }
   } catch {
     aiAvailable = false;
     if (statusEl) {
-      statusEl.textContent = 'ℹ️ Mode local actif (les exercices et la correction SQL fonctionnent hors ligne).';
+      statusEl.textContent = 'ℹ️ Moteur SQL local actif (les exercices et corrections fonctionnent hors ligne).';
     }
   }
   if ($('modePill')) {
-    $('modePill').textContent = aiAvailable ? '✨ IA hybride disponible' : '⚡ Mode Local (35 gabarits)';
+    $('modePill').textContent = aiAvailable ? '✨ IA hybride disponible' : '⚡ Mode Local (Moteur SQL)';
   }
 }
 
@@ -1599,8 +1983,8 @@ function bindEvents() {
   });
 
   $('restoreDbBtn')?.addEventListener('click', () => {
-    schema = cloneSchema(SCHEMA_DEFAULT);
-    customSchemaActive = false;
+    dbRows = cloneDefaultDbRows();
+    customDbActive = false;
     renderSchema();
     hideAlert();
   });
@@ -1713,8 +2097,10 @@ function bindEvents() {
   $('wampSyncSqlBtn')?.addEventListener('click', () => {
     const db = getActiveWampDb();
     if (db && db.tables) {
-      schema = cloneSchema(db);
-      customSchemaActive = true;
+      dbRows = Object.fromEntries(
+        Object.entries(db.tables).map(([k, v]) => [k.toLowerCase(), (v.rows || []).map((r) => ({ ...r }))])
+      );
+      customDbActive = true;
       setActiveTab('sql');
       renderSchema();
       showAlert(`Base "${state.wamp.activeDb}" chargée dans l'éditeur SQL.`);
@@ -1805,8 +2191,8 @@ function bindEvents() {
 
   $('resetBtn')?.addEventListener('click', () => {
     state = defaultState();
-    schema = cloneSchema(SCHEMA_DEFAULT);
-    customSchemaActive = false;
+    dbRows = cloneDefaultDbRows();
+    customDbActive = false;
     saveState();
     applyUiSettings();
     applySidebarState();

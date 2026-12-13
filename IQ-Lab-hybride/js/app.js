@@ -1,475 +1,17 @@
-const WORKER_BASE_URL = 'https://iqlab.arpus.workers.dev';
+import {
+  SCHEMA_DEFAULT,
+  SQL_TEMPLATES,
+  DDL_EXERCISES,
+  MODEL_SCENARIOS,
+  BADGES,
+  COURSE_LESSONS,
+  CODE_DOMAINS,
+  CODE_TEMPLATES
+} from './sql-engine.js';
+
 const STORAGE_KEY = 'iqlab_v1_state';
-const AUTH_TOKEN_KEY = 'iqlab_v1_auth_token';
-const AUTH_USER_KEY = 'iqlab_v1_auth_user';
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
-
-const SCHEMA_DEFAULT = {
-  tables: {
-    Employer: {
-      cols: ['Id', 'Nom', 'Prenom', 'Age', 'Salaire', 'Ville', 'Code_postal', 'Ref'],
-      types: { Id: 'INT', Nom: 'VARCHAR', Prenom: 'VARCHAR', Age: 'INT', Salaire: 'FLOAT', Ville: 'VARCHAR', Code_postal: 'VARCHAR', Ref: 'VARCHAR' },
-      pk: 'Id',
-      fk: { Ref: 'Agence.Ref' },
-      rows: [
-        { Id: 1, Nom: 'Gauthier', Prenom: 'Nelly', Age: 41, Salaire: 1650.99, Ville: 'Cergy', Code_postal: '95200', Ref: 'LIL01' },
-        { Id: 2, Nom: 'Dupont', Prenom: 'Eric', Age: 52, Salaire: 1875.78, Ville: 'Nice', Code_postal: null, Ref: 'HAV01' },
-        { Id: 3, Nom: 'Perez', Prenom: 'Frederic', Age: 27, Salaire: 1200.89, Ville: 'Nice', Code_postal: '06120', Ref: 'LIL02' },
-        { Id: 4, Nom: 'Coquet', Prenom: 'Alex', Age: 41, Salaire: 1700.92, Ville: 'Lille', Code_postal: null, Ref: 'LIL01' }
-      ]
-    },
-    Achat: {
-      cols: ['id', 'client', 'tarif', 'date'],
-      types: { id: 'INT', client: 'VARCHAR', tarif: 'FLOAT', date: 'DATE' },
-      pk: 'id',
-      fk: {},
-      rows: [
-        { id: 1, client: 'Pierre', tarif: 102, date: '2012-10-23' },
-        { id: 2, client: 'Simon', tarif: 47, date: '2012-10-27' },
-        { id: 3, client: 'Marie', tarif: 18, date: '2012-11-05' },
-        { id: 4, client: 'Marie', tarif: 20, date: '2012-11-14' },
-        { id: 5, client: 'Pierre', tarif: 160, date: '2012-12-03' }
-      ]
-    },
-    Agence: {
-      cols: ['Ref', 'Localite', 'Region'],
-      types: { Ref: 'VARCHAR', Localite: 'VARCHAR', Region: 'VARCHAR' },
-      pk: 'Ref',
-      fk: {},
-      rows: [
-        { Ref: 'LIL01', Localite: 'Lille', Region: 'Hauts-de-France' },
-        { Ref: 'LIL02', Localite: 'Lille', Region: 'Hauts-de-France' },
-        { Ref: 'HAV01', Localite: 'Le Havre', Region: 'Normandie' }
-      ]
-    },
-    Utilisateur: {
-      cols: ['Id', 'Nom', 'Prenom', 'Email', 'Age', 'Pays', 'Ville', 'Code_postal'],
-      types: { Id: 'INT', Nom: 'VARCHAR', Prenom: 'VARCHAR', Email: 'VARCHAR', Age: 'INT', Pays: 'VARCHAR', Ville: 'VARCHAR', Code_postal: 'VARCHAR' },
-      pk: 'Id',
-      fk: {},
-      rows: [
-        { Id: 1, Nom: 'Martin', Prenom: 'Lea', Email: 'lea@exemple.fr', Age: 29, Pays: 'France', Ville: 'Lyon', Code_postal: '69001' },
-        { Id: 2, Nom: 'Bernard', Prenom: 'Lucas', Email: 'lucas@exemple.fr', Age: 34, Pays: 'France', Ville: 'Paris', Code_postal: '75010' }
-      ]
-    }
-  }
-};
-
-const SQL_TEMPLATES = [
-  {
-    id: 'sql_1',
-    concept: 'SELECT',
-    diff: 'Débutant',
-    xp: 20,
-    startVerb: 'SELECT',
-    prompt: 'Afficher toutes les colonnes et toutes les lignes de la table Employer.',
-    hint: 'Utilise SELECT * suivi de FROM Employer;',
-    requiredTokens: ['SELECT', '*', 'FROM', 'EMPLOYER'],
-    solutions: ['SELECT * FROM Employer;'],
-    explanation: 'SELECT * sélectionne toutes les colonnes de la table cible.'
-  },
-  {
-    id: 'sql_2',
-    concept: 'WHERE',
-    diff: 'Débutant',
-    xp: 25,
-    startVerb: 'SELECT',
-    prompt: 'Afficher le nom, le prénom et le salaire des employés habitant à Nice.',
-    hint: "Filtre avec WHERE Ville = 'Nice'.",
-    requiredTokens: ['SELECT', 'NOM', 'PRENOM', 'SALAIRE', 'FROM', 'EMPLOYER', 'WHERE', 'VILLE', 'NICE'],
-    solutions: ["SELECT Nom, Prenom, Salaire FROM Employer WHERE Ville = 'Nice';"],
-    explanation: 'La clause WHERE filtre les lignes selon une condition sur la colonne Ville.'
-  },
-  {
-    id: 'sql_3',
-    concept: 'ORDER BY',
-    diff: 'Débutant',
-    xp: 25,
-    startVerb: 'SELECT',
-    prompt: 'Afficher tous les employés triés par salaire décroissant.',
-    hint: 'Utilise ORDER BY Salaire DESC.',
-    requiredTokens: ['SELECT', 'FROM', 'EMPLOYER', 'ORDER BY', 'SALAIRE', 'DESC'],
-    solutions: ['SELECT * FROM Employer ORDER BY Salaire DESC;'],
-    explanation: 'ORDER BY Salaire DESC trie du plus grand salaire au plus petit.'
-  },
-  {
-    id: 'sql_4',
-    concept: 'Agrégation',
-    diff: 'Intermédiaire',
-    xp: 30,
-    startVerb: 'SELECT',
-    prompt: 'Calculer le salaire moyen de tous les employés.',
-    hint: 'Utilise la fonction d’agrégation AVG(Salaire).',
-    requiredTokens: ['SELECT', 'AVG', 'SALAIRE', 'FROM', 'EMPLOYER'],
-    solutions: ['SELECT AVG(Salaire) FROM Employer;'],
-    explanation: 'AVG() calcule la moyenne arithmétique d’une colonne numérique.'
-  },
-  {
-    id: 'sql_5',
-    concept: 'GROUP BY',
-    diff: 'Intermédiaire',
-    xp: 35,
-    startVerb: 'SELECT',
-    prompt: 'Afficher chaque client de la table Achat et le montant total de ses achats.',
-    hint: 'Utilise SUM(tarif) avec GROUP BY client.',
-    requiredTokens: ['SELECT', 'CLIENT', 'SUM', 'TARIF', 'FROM', 'ACHAT', 'GROUP BY', 'CLIENT'],
-    solutions: ['SELECT client, SUM(tarif) FROM Achat GROUP BY client;'],
-    explanation: 'GROUP BY regroupe les lignes par client avant d’appliquer SUM(tarif).'
-  },
-  {
-    id: 'sql_6',
-    concept: 'GROUP BY',
-    diff: 'Expert',
-    xp: 45,
-    startVerb: 'SELECT',
-    prompt: 'Afficher la ville et le salaire moyen des employés par ville, uniquement pour les villes où le salaire moyen dépasse 1500, triés par salaire moyen décroissant.',
-    hint: 'Combine GROUP BY Ville, HAVING AVG(Salaire) > 1500 et ORDER BY AVG(Salaire) DESC.',
-    requiredTokens: ['SELECT', 'VILLE', 'AVG', 'SALAIRE', 'FROM', 'EMPLOYER', 'GROUP BY', 'VILLE', 'HAVING', '1500', 'ORDER BY', 'DESC'],
-    solutions: ['SELECT Ville, AVG(Salaire) AS salaire_moyen FROM Employer GROUP BY Ville HAVING AVG(Salaire) > 1500 ORDER BY salaire_moyen DESC;'],
-    explanation: 'HAVING filtre les groupes créés par GROUP BY après calcul des agrégats.'
-  },
-  {
-    id: 'sql_7',
-    concept: 'JOIN',
-    diff: 'Intermédiaire',
-    xp: 35,
-    startVerb: 'SELECT',
-    prompt: 'Afficher le nom de chaque employé ainsi que la localité de son agence (jointure entre Employer et Agence).',
-    hint: 'Relie Employer.Ref et Agence.Ref avec INNER JOIN Agence ON Employer.Ref = Agence.Ref.',
-    requiredTokens: ['SELECT', 'NOM', 'LOCALITE', 'FROM', 'EMPLOYER', 'JOIN', 'AGENCE', 'ON', 'REF'],
-    solutions: ['SELECT Employer.Nom, Agence.Localite FROM Employer INNER JOIN Agence ON Employer.Ref = Agence.Ref;'],
-    explanation: 'INNER JOIN associe chaque employé à son agence via la clé étrangère Ref.'
-  },
-  {
-    id: 'sql_8',
-    concept: 'DML',
-    diff: 'Débutant',
-    xp: 30,
-    startVerb: 'UPDATE',
-    prompt: 'Augmenter de 100 le salaire de l’employé dont l’Id est 3.',
-    hint: 'Utilise UPDATE Employer SET Salaire = Salaire + 100 WHERE Id = 3;',
-    requiredTokens: ['UPDATE', 'EMPLOYER', 'SET', 'SALAIRE', 'WHERE', 'ID', '3'],
-    solutions: ['UPDATE Employer SET Salaire = Salaire + 100 WHERE Id = 3;'],
-    explanation: 'Toujours préciser WHERE dans un UPDATE pour ne modifier que la ligne ciblée.'
-  }
-];
-
-const DDL_EXERCISES = [
-  {
-    id: 'ddl_1',
-    cat: 'CREATE',
-    diff: 'Débutant',
-    xp: 30,
-    prompt: 'Créer une table Produit avec id (INT PRIMARY KEY), libelle (VARCHAR(100) NOT NULL) et prix (DECIMAL(10,2)).',
-    hint: 'CREATE TABLE Produit (id INT PRIMARY KEY, libelle VARCHAR(100) NOT NULL, prix DECIMAL(10,2));',
-    tableDesc: 'Nouvelle table Produit à créer dans la base.',
-    cols: ['Colonne', 'Type', 'Contrainte'],
-    beforeRows: [{ Colonne: '(aucune)', Type: '—', Contrainte: 'Table inexistante' }],
-    afterRows: [
-      { Colonne: 'id', Type: 'INT', Contrainte: 'PRIMARY KEY' },
-      { Colonne: 'libelle', Type: 'VARCHAR(100)', Contrainte: 'NOT NULL' },
-      { Colonne: 'prix', Type: 'DECIMAL(10,2)', Contrainte: 'NULL' }
-    ],
-    requiredTokens: ['CREATE TABLE', 'PRODUIT', 'ID', 'INT', 'PRIMARY KEY', 'LIBELLE', 'VARCHAR', 'PRIX'],
-    solution: 'CREATE TABLE Produit (\n  id INT PRIMARY KEY,\n  libelle VARCHAR(100) NOT NULL,\n  prix DECIMAL(10,2)\n);',
-    explanation: 'CREATE TABLE définit le schéma de la table, les types de colonnes et la clé primaire.'
-  },
-  {
-    id: 'ddl_2',
-    cat: 'ALTER',
-    diff: 'Intermédiaire',
-    xp: 35,
-    prompt: 'Ajouter une colonne email de type VARCHAR(120) à la table Employer.',
-    hint: 'Utilise ALTER TABLE Employer ADD COLUMN email VARCHAR(120);',
-    tableDesc: 'Modification structurelle de la table Employer.',
-    cols: ['Colonne', 'Type', 'Clé'],
-    beforeRows: [
-      { Colonne: 'Id', Type: 'INT', Clé: 'PRIMARY KEY' },
-      { Colonne: 'Nom', Type: 'VARCHAR', Clé: '' },
-      { Colonne: 'Salaire', Type: 'FLOAT', Clé: '' }
-    ],
-    afterRows: [
-      { Colonne: 'Id', Type: 'INT', Clé: 'PRIMARY KEY' },
-      { Colonne: 'Nom', Type: 'VARCHAR', Clé: '' },
-      { Colonne: 'Salaire', Type: 'FLOAT', Clé: '' },
-      { Colonne: 'email', Type: 'VARCHAR(120)', Clé: '' }
-    ],
-    requiredTokens: ['ALTER TABLE', 'EMPLOYER', 'ADD', 'EMAIL', 'VARCHAR'],
-    solution: 'ALTER TABLE Employer ADD COLUMN email VARCHAR(120);',
-    explanation: 'ALTER TABLE ... ADD COLUMN permet d’ajouter un attribut sans perdre les données existantes.'
-  },
-  {
-    id: 'ddl_3',
-    cat: 'UPDATE',
-    diff: 'Débutant',
-    xp: 25,
-    prompt: "Mettre à jour le Code_postal de l'employé Eric Dupont (Id = 2) avec la valeur '76600'.",
-    hint: "UPDATE Employer SET Code_postal = '76600' WHERE Id = 2;",
-    tableDesc: 'Table Employer — Ligne Id = 2',
-    cols: ['Id', 'Nom', 'Ville', 'Code_postal'],
-    beforeRows: [{ Id: 2, Nom: 'Dupont', Ville: 'Nice', Code_postal: 'NULL' }],
-    afterRows: [{ Id: 2, Nom: 'Dupont', Ville: 'Nice', Code_postal: "'76600'" }],
-    requiredTokens: ['UPDATE', 'EMPLOYER', 'SET', 'CODE_POSTAL', '76600', 'WHERE', 'ID', '2'],
-    solution: "UPDATE Employer SET Code_postal = '76600' WHERE Id = 2;",
-    explanation: 'La clause WHERE Id = 2 garantit que seul Eric Dupont est mis à jour.'
-  }
-];
-
-const MODEL_SCENARIOS = [
-  {
-    id: 'sc_biblio',
-    title: '📚 Bibliothèque (Auteur & Livre)',
-    theme: 'Bibliothèque',
-    brief: 'Un auteur peut écrire plusieurs livres (1,N). Chaque livre est écrit par un seul auteur (1,1).',
-    mcd: {
-      entities: [
-        { name: 'AUTEUR', attrs: ['id_auteur', 'nom_auteur', 'nationalite'] },
-        { name: 'LIVRE', attrs: ['id_livre', 'titre', 'annee_pub'] }
-      ],
-      relation: { name: 'ÉCRIRE', card1: '1,N', card2: '1,1' }
-    },
-    step1Questions: [
-      {
-        q: 'Dans quelle table doit migrer la clé étrangère (#id_auteur) ?',
-        options: ['Dans la table LIVRE (côté 1,1)', 'Dans la table AUTEUR (côté 1,N)', 'Dans une table de jointure'],
-        answer: 0
-      },
-      {
-        q: 'Quelle est la clé primaire de la table LIVRE ?',
-        options: ['titre', 'id_livre', 'id_auteur'],
-        answer: 1
-      }
-    ],
-    mldHint: 'AUTEUR(id_auteur, nom_auteur, nationalite) — LIVRE(id_livre, titre, annee_pub, #id_auteur)',
-    sqlStarter: 'CREATE TABLE Auteur (\n  id_auteur INT PRIMARY KEY,\n  nom_auteur VARCHAR(100) NOT NULL\n);\n\nCREATE TABLE Livre (\n  id_livre INT PRIMARY KEY,\n  titre VARCHAR(150) NOT NULL,\n  id_auteur INT,\n  FOREIGN KEY (id_auteur) REFERENCES Auteur(id_auteur)\n);'
-  },
-  {
-    id: 'sc_commerce',
-    title: '🛒 E-Commerce (Client & Commande)',
-    theme: 'E-Commerce',
-    brief: 'Un client passe zéro ou plusieurs commandes (0,N). Une commande appartient à un unique client (1,1).',
-    mcd: {
-      entities: [
-        { name: 'CLIENT', attrs: ['id_client', 'nom', 'email'] },
-        { name: 'COMMANDE', attrs: ['id_cmd', 'date_cmd', 'total'] }
-      ],
-      relation: { name: 'PASSER', card1: '0,N', card2: '1,1' }
-    },
-    step1Questions: [
-      {
-        q: 'Où se place la clé étrangère #id_client ?',
-        options: ['Dans COMMANDE', 'Dans CLIENT', 'Nulle part'],
-        answer: 0
-      },
-      {
-        q: 'La clé étrangère #id_client peut-elle être NULL si la cardinalité côté COMMANDE est (1,1) ?',
-        options: ['Non (NOT NULL)', 'Oui toujours'],
-        answer: 0
-      }
-    ],
-    mldHint: 'CLIENT(id_client, nom, email) — COMMANDE(id_cmd, date_cmd, total, #id_client)',
-    sqlStarter: 'CREATE TABLE Client (\n  id_client INT PRIMARY KEY,\n  nom VARCHAR(80),\n  email VARCHAR(120)\n);'
-  }
-];
-
-const BADGES = [
-  { id: 'mcd_pro', name: 'Analyste MCD', desc: 'Valider les cardinalités MCD' },
-  { id: 'mld_architect', name: 'Architecte MLD', desc: 'Construire un schéma MLD relationnel' },
-  { id: 'ddl_builder', name: 'Bâtisseur SQL', desc: 'Générer les tables CREATE TABLE' },
-  { id: 'polyglot_dev', name: 'Développeur Polyvalent', desc: 'Réussir un exercice de code' }
-];
-
-const COURSE_LESSONS = [
-  {
-    domain: 'SQL',
-    domainLabel: '⚡ SQL & BDD',
-    level: 'Débutant',
-    title: 'Les bases du SELECT, WHERE et ORDER BY',
-    summary: 'Interroger une table relationnelle, filtrer les enregistrements et trier les résultats.',
-    points: [
-      'SELECT choisit les colonnes à afficher (* pour toutes).',
-      'WHERE filtre les lignes avant affichage (=, >, <, LIKE, IN, IS NULL).',
-      'ORDER BY trie le résultat en ASC (croissant) ou DESC (décroissant).'
-    ],
-    codeExample: "SELECT Nom, Salaire\nFROM Employer\nWHERE Ville = 'Nice'\nORDER BY Salaire DESC;"
-  },
-  {
-    domain: 'SQL',
-    domainLabel: '⚡ SQL & BDD',
-    level: 'Intermédiaire',
-    title: 'Jointures (INNER JOIN) et Agrégations (GROUP BY)',
-    summary: 'Relier plusieurs tables par clé étrangère et calculer des statistiques par groupe.',
-    points: [
-      'INNER JOIN relie deux tables sur leur clé primaire / étrangère.',
-      'GROUP BY regroupe les lignes identiques pour appliquer COUNT, SUM, AVG.',
-      'HAVING filtre les groupes après le calcul d’agrégation.'
-    ],
-    codeExample: 'SELECT Ville, AVG(Salaire) AS moy\nFROM Employer\nGROUP BY Ville\nHAVING AVG(Salaire) > 1500;'
-  },
-  {
-    domain: 'CPP',
-    domainLabel: '⚙️ C++ POO',
-    level: 'Débutant',
-    title: 'Classes, Encapsulation et Constructeurs',
-    summary: 'Structurer ses objets C++ avec attributs privés et méthodes publiques.',
-    points: [
-      'private: protège les données membres contre les accès directs.',
-      'public: expose les constructeurs, getters et méthodes.',
-      'Le constructeur initialise les attributs dès l’instanciation.'
-    ],
-    codeExample: 'class Capteur {\nprivate:\n  double valeur;\npublic:\n  Capteur(double v) : valeur(v) {}\n  double lire() const { return valeur; }\n};'
-  },
-  {
-    domain: 'MICROPYTHON',
-    domainLabel: '🔌 MicroPython',
-    level: 'Débutant',
-    title: 'Piloter les broches GPIO et PWM sur ESP32',
-    summary: 'Contrôler une LED, un bouton ou un servomoteur avec le module machine.',
-    points: [
-      'Pin(num, Pin.OUT) configure une sortie numérique.',
-      'PWM(Pin(num), freq=1000) génère un signal modulé.',
-      'time.sleep_ms() gère les temporisations.'
-    ],
-    codeExample: 'from machine import Pin\nimport time\nled = Pin(2, Pin.OUT)\nled.value(1)\ntime.sleep_ms(500)\nled.value(0)'
-  },
-  {
-    domain: 'PYTHON',
-    domainLabel: '🐍 Python',
-    level: 'Débutant',
-    title: 'Listes, dictionnaires et fonctions propres',
-    summary: 'Manipuler les structures de données natives de Python de manière idiomatique.',
-    points: [
-      'Utilise def nom(params): avec annotations de type si utile.',
-      'Les compréhensions de listes condensent filtrage et transformation.',
-      'Les dictionnaires associent clés uniques et valeurs.'
-    ],
-    codeExample: 'def filtrer_positifs(notes: list[float]) -> list[float]:\n    return [n for n in notes if n >= 10]'
-  },
-  {
-    domain: 'WEB',
-    domainLabel: '🌐 HTML / CSS / JS',
-    level: 'Débutant',
-    title: 'DOM, événements et Flexbox/Grid',
-    summary: 'Rendre une page web interactive et responsive en JavaScript moderne.',
-    points: [
-      'document.querySelector() sélectionne un élément du DOM.',
-      'addEventListener("click", ...) réagit aux actions utilisateur.',
-      'Flexbox aligne sur un axe, Grid structure en 2 dimensions.'
-    ],
-    codeExample: 'const btn = document.querySelector("#themeBtn");\nbtn.addEventListener("click", () => {\n  btn.classList.toggle("dark");\n});'
-  },
-  {
-    domain: 'PHPAJAX',
-    domainLabel: '🐘 PHP / AJAX',
-    level: 'Intermédiaire',
-    title: 'Endpoint JSON en PHP et appel Fetch API',
-    summary: 'Échanger des données asynchrones entre le navigateur et un serveur PHP.',
-    points: [
-      'header("Content-Type: application/json") indique une réponse JSON.',
-      'json_encode() convertit un tableau associatif PHP en JSON.',
-      'fetch() côté JS récupère la réponse sans recharger la page.'
-    ],
-    codeExample: '<?php\nheader("Content-Type: application/json");\necho json_encode(["status" => "ok", "count" => 4]);'
-  },
-  {
-    domain: 'FLASK',
-    domainLabel: '🌶️ Flask / Jinja2',
-    level: 'Intermédiaire',
-    title: 'Routes Python Flask et templates Jinja2',
-    summary: 'Créer une application web ou API REST légère en Python.',
-    points: [
-      '@app.route("/...") associe une URL à une fonction Python.',
-      'render_template("page.html", items=...) injecte des variables dans Jinja2.',
-      'jsonify() renvoie une réponse JSON propre.'
-    ],
-    codeExample: '@app.route("/api/ping")\ndef ping():\n    return jsonify({"ok": True})'
-  }
-];
-
-const CODE_DOMAINS = {
-  CPP: { label: '⚙️ C++ POO', desc: 'Programmation Orientée Objet en C++ : classes, constructeurs, const-correctness et héritage.' },
-  MICROPYTHON: { label: '🔌 MicroPython', desc: 'Programmation embarquée sur ESP32 / Raspberry Pi Pico avec le module machine.' },
-  PYTHON: { label: '🐍 Python', desc: 'Algorithmique, structures de données, fonctions et compréhensions en Python 3.' },
-  WEB: { label: '🌐 HTML / CSS / JS', desc: 'Manipulation du DOM, événements, Flexbox/Grid et JavaScript ES6+.' },
-  PHPAJAX: { label: '🐘 PHP / AJAX', desc: 'Scripts serveur PHP, requêtes préparées PDO et échanges JSON asynchrones via fetch().' },
-  FLASK: { label: '🌶️ Flask / Jinja2', desc: 'Micro-framework Python Flask : routes, requêtes JSON et gabarits Jinja2.' }
-};
-
-const CODE_TEMPLATES = [
-  {
-    id: 'cpp_1',
-    domain: 'CPP',
-    diff: 'Débutant',
-    xp: 25,
-    prompt: 'Écrire une classe C++ nommée Rectangle avec deux attributs privés largeur et hauteur (double), un constructeur et une méthode aire() qui retourne largeur * hauteur.',
-    hint: 'Utilise class Rectangle { private: double largeur, hauteur; public: ... };',
-    requiredTokens: ['CLASS', 'RECTANGLE', 'PRIVATE', 'PUBLIC', 'AIRE', 'RETURN'],
-    solution: 'class Rectangle {\nprivate:\n  double largeur;\n  double hauteur;\npublic:\n  Rectangle(double l, double h) : largeur(l), hauteur(h) {}\n  double aire() const { return largeur * hauteur; }\n};',
-    memo: 'class Nom {\nprivate:\n  type attr;\npublic:\n  Nom(type a) : attr(a) {}\n};',
-    explanation: 'L’encapsulation protège les attributs en private et expose l’interface en public.'
-  },
-  {
-    id: 'mpy_1',
-    domain: 'MICROPYTHON',
-    diff: 'Débutant',
-    xp: 25,
-    prompt: 'En MicroPython, importer Pin depuis machine, configurer la broche 2 en sortie (Pin.OUT) et allumer la LED avec .value(1).',
-    hint: 'from machine import Pin puis led = Pin(2, Pin.OUT) et led.value(1).',
-    requiredTokens: ['FROM MACHINE IMPORT PIN', 'PIN(2', 'PIN.OUT', 'VALUE(1)'],
-    solution: 'from machine import Pin\n\nled = Pin(2, Pin.OUT)\nled.value(1)',
-    memo: 'from machine import Pin, PWM, ADC\np = Pin(2, Pin.OUT)',
-    explanation: 'Pin(2, Pin.OUT) initialise la broche GPIO2 en sortie numérique.'
-  },
-  {
-    id: 'py_1',
-    domain: 'PYTHON',
-    diff: 'Débutant',
-    xp: 25,
-    prompt: 'Écrire une fonction Python moyenne(liste) qui retourne la moyenne des nombres d’une liste (ou 0 si elle est vide).',
-    hint: 'Utilise def moyenne(liste): avec sum(liste) / len(liste).',
-    requiredTokens: ['DEF', 'MOYENNE', 'SUM', 'LEN', 'RETURN'],
-    solution: 'def moyenne(liste):\n    if not liste:\n        return 0\n    return sum(liste) / len(liste)',
-    memo: 'def ma_fonction(items):\n    return sum(items) / len(items)',
-    explanation: 'Tester if not liste évite une division par zéro (ZeroDivisionError).'
-  },
-  {
-    id: 'web_1',
-    domain: 'WEB',
-    diff: 'Débutant',
-    xp: 25,
-    prompt: 'En JavaScript, sélectionner le bouton #themeBtn avec document.querySelector et ajouter un écouteur click qui bascule la classe "dark" sur document.body.',
-    hint: 'Utilise addEventListener("click", () => document.body.classList.toggle("dark")).',
-    requiredTokens: ['QUERYSELECTOR', 'ADDEVENTLISTENER', 'CLICK', 'CLASSLIST.TOGGLE'],
-    solution: 'const btn = document.querySelector("#themeBtn");\nbtn.addEventListener("click", () => {\n  document.body.classList.toggle("dark");\n});',
-    memo: 'el.addEventListener("click", () => el.classList.toggle("active"));',
-    explanation: 'classList.toggle() ajoute la classe si absente et la retire si présente.'
-  },
-  {
-    id: 'php_1',
-    domain: 'PHPAJAX',
-    diff: 'Intermédiaire',
-    xp: 30,
-    prompt: 'Écrire un script PHP qui définit l’en-tête Content-Type: application/json et affiche avec echo json_encode un tableau contenant "ok" => true.',
-    hint: 'Utilise header("Content-Type: application/json"); et echo json_encode(["ok" => true]);',
-    requiredTokens: ['<?PHP', 'HEADER', 'APPLICATION/JSON', 'JSON_ENCODE'],
-    solution: '<?php\nheader("Content-Type: application/json");\necho json_encode(["ok" => true]);',
-    memo: 'header("Content-Type: application/json");\necho json_encode($data);',
-    explanation: 'L’en-tête Content-Type permet à fetch().json() d’interpréter correctement la réponse.'
-  },
-  {
-    id: 'flask_1',
-    domain: 'FLASK',
-    diff: 'Intermédiaire',
-    xp: 30,
-    prompt: 'Créer une route Flask @app.route("/api/status") qui retourne jsonify({"service": "ok"}).',
-    hint: 'Décore une fonction def status(): avec @app.route("/api/status") et return jsonify(...).',
-    requiredTokens: ['@APP.ROUTE', '/API/STATUS', 'DEF', 'RETURN', 'JSONIFY'],
-    solution: '@app.route("/api/status")\ndef status():\n    return jsonify({"service": "ok"})',
-    memo: 'from flask import Flask, jsonify\n@app.route("/api/test")\ndef test():\n    return jsonify({"ok": True})',
-    explanation: 'jsonify() sérialise le dictionnaire Python en réponse HTTP JSON.'
-  }
-];
 
 const SQL_KEYWORDS = [
   'SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN',
@@ -488,10 +30,10 @@ const DDL_KEYWORDS = [
 const CODE_KEYWORDS_BY_DOMAIN = {
   CPP: ['class', 'public:', 'private:', 'protected:', 'virtual', 'override', 'const', 'std::cout', 'std::vector', 'return 0;'],
   MICROPYTHON: ['from machine import Pin, PWM, ADC', 'import time', 'Pin(2, Pin.OUT)', '.value(1)', '.duty_u16()', 'while True:', 'time.sleep_ms(200)'],
-  PYTHON: ['def ', 'return ', 'for ', 'in ', 'if ', 'elif ', 'else:', 'len(', 'sum(', '[x for x in '],
-  WEB: ['document.querySelector(', 'addEventListener(', 'classList.toggle(', 'fetch(', 'async ', 'await ', 'display: flex;'],
-  PHPAJAX: ['<?php', 'header("Content-Type: application/json");', 'json_encode(', '$_GET', '$_POST', 'fetch("api.php")'],
-  FLASK: ['@app.route("/api/', 'methods=["GET", "POST"]', 'request.get_json()', 'jsonify(', 'render_template(']
+  PYTHON: ['def ', 'return ', 'for ', 'in ', 'if ', 'elif ', 'else:', 'len(', 'sum(', 'list comprehension', '[x for x in '],
+  WEB: ['document.querySelector(', 'addEventListener(', 'classList.toggle(', 'fetch(', 'async ', 'await ', 'display: flex;', 'grid-template-columns:'],
+  PHPAJAX: ['<?php', 'header("Content-Type: application/json");', 'json_encode(', '$_GET', '$_POST', 'fetch("api.php")', 'PDO', 'prepare('],
+  FLASK: ['@app.route("/api/', 'methods=["GET", "POST"]', 'request.get_json()', 'jsonify(', 'render_template(', '{{ item }}', '{% for x in items %}']
 };
 
 const FONT_STYLES = {
@@ -516,7 +58,7 @@ const FONT_STYLES = {
   serif: {
     label: 'Éditorial (Serif)',
     sans: 'Georgia, Cambria, "Times New Roman", Times, serif',
-    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     weight: '400',
     style: 'normal',
     letterSpacing: '0em',
@@ -525,7 +67,7 @@ const FONT_STYLES = {
   rounded: {
     label: 'Doux & Arrondi',
     sans: '"Nunito", "Quicksand", "Trebuchet MS", system-ui, sans-serif',
-    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     weight: '500',
     style: 'normal',
     letterSpacing: '0.01em',
@@ -534,7 +76,7 @@ const FONT_STYLES = {
   slab: {
     label: 'Atelier Slab',
     sans: '"Rockwell", "Roboto Slab", Georgia, serif',
-    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     weight: '500',
     style: 'normal',
     letterSpacing: '0em',
@@ -543,7 +85,7 @@ const FONT_STYLES = {
   display: {
     label: 'Impact & Titres',
     sans: '"Arial Black", "Impact", system-ui, sans-serif',
-    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
     weight: '700',
     style: 'normal',
     letterSpacing: '0.015em',
@@ -720,7 +262,6 @@ function defaultState() {
     solvedIds: [],
     solvedDdlIds: [],
     solvedCodeIds: [],
-    solvedModelSteps: [],
     badges: [],
     activeTab: 'sql',
     activeCodeDomain: 'CPP',
@@ -752,31 +293,18 @@ function defaultState() {
   };
 }
 
-function mergeWithDefaultState(parsed) {
-  const base = defaultState();
-  if (!parsed || typeof parsed !== 'object') return base;
-  return {
-    ...base,
-    ...parsed,
-    xp: Number.isFinite(Number(parsed.xp)) ? Math.max(0, Number(parsed.xp)) : 0,
-    scoreOk: Number.isFinite(Number(parsed.scoreOk)) ? Math.max(0, Number(parsed.scoreOk)) : 0,
-    scoreTotal: Number.isFinite(Number(parsed.scoreTotal)) ? Math.max(0, Number(parsed.scoreTotal)) : 0,
-    streak: Number.isFinite(Number(parsed.streak)) ? Math.max(0, Number(parsed.streak)) : 0,
-    solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
-    solvedDdlIds: Array.isArray(parsed.solvedDdlIds) ? parsed.solvedDdlIds : [],
-    solvedCodeIds: Array.isArray(parsed.solvedCodeIds) ? parsed.solvedCodeIds : [],
-    solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
-    badges: Array.isArray(parsed.badges) ? parsed.badges : [],
-    ui: { ...base.ui, ...(parsed.ui || {}) },
-    wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
-  };
-}
-
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    return mergeWithDefaultState(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const base = defaultState();
+    return {
+      ...base,
+      ...parsed,
+      ui: { ...base.ui, ...(parsed.ui || {}) },
+      wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
+    };
   } catch {
     return defaultState();
   }
@@ -789,120 +317,16 @@ let currentQ = null;
 let currentDdl = null;
 let currentCodeQ = null;
 let aiAvailable = null;
-let aiProviders = { gemini: false, cloudflare: false };
 let timerInterval = null;
 let timerLeft = 90;
-let sqlGenSeq = 0;
-let codeGenSeq = 0;
-
-let authToken = '';
-let authUsername = '';
-let cloudSyncTimer = null;
 
 const $ = (id) => document.getElementById(id);
 
-function loadAuthSession() {
-  try {
-    authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
-    authUsername = localStorage.getItem(AUTH_USER_KEY) || '';
-  } catch {
-    authToken = '';
-    authUsername = '';
-  }
-}
-
-function setAuthSession(token, username) {
-  authToken = token || '';
-  authUsername = username || '';
-  try {
-    if (authToken && authUsername) {
-      localStorage.setItem(AUTH_TOKEN_KEY, authToken);
-      localStorage.setItem(AUTH_USER_KEY, authUsername);
-    } else {
-      localStorage.removeItem(AUTH_TOKEN_KEY);
-      localStorage.removeItem(AUTH_USER_KEY);
-    }
-  } catch {
-    // Stockage indisponible
-  }
-  updateAuthUi();
-}
-
-async function syncProgressToCloudNow() {
-  if (!authToken) return;
-  try {
-    const resp = await fetch(`${WORKER_BASE_URL}/api/progress`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`
-      },
-      body: JSON.stringify({ progress: state }),
-      signal: AbortSignal.timeout(12_000)
-    });
-    if (resp.status === 401) {
-      setAuthSession('', '');
-      showAlert('Session expirée : reconnecte-toi pour synchroniser ta progression.');
-    }
-  } catch {
-    // Sauvegarde locale conservée si le réseau est temporairement indisponible
-  }
-}
-
-function scheduleCloudSync() {
-  if (!authToken) return;
-  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(() => {
-    cloudSyncTimer = null;
-    syncProgressToCloudNow();
-  }, 450);
-}
-
-function applyLoadedProgress(progressObj) {
-  state = mergeWithDefaultState(progressObj);
-  saveState(false);
-  applyUiSettings();
-  applySidebarState();
-  updateHeaderStats();
-  populateScenarioSelect();
-  if ($('diffSel')) $('diffSel').value = state.diff;
-  if ($('conceptSel')) $('conceptSel').value = state.concept;
-  if ($('ddlCatSel')) $('ddlCatSel').value = state.ddlCat;
-  if ($('codeDiffSel')) $('codeDiffSel').value = state.codeDiff;
-  if ($('codeDomQuickSel')) $('codeDomQuickSel').value = state.activeCodeDomain;
-  renderSchema();
-  setActiveTab(state.activeTab || 'sql');
-}
-
-async function fetchCloudProgressOnBoot() {
-  if (!authToken) return;
-  try {
-    const resp = await fetch(`${WORKER_BASE_URL}/api/progress`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${authToken}` },
-      signal: AbortSignal.timeout(10_000)
-    });
-    if (resp.status === 401) {
-      setAuthSession('', '');
-      return;
-    }
-    const data = await resp.json().catch(() => ({}));
-    if (resp.ok && data?.progress && typeof data.progress === 'object') {
-      applyLoadedProgress(data.progress);
-    }
-  } catch {
-    // Mode local en repli
-  }
-}
-
-function saveState(syncCloud = true) {
+function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Stockage indisponible
-  }
-  if (syncCloud) {
-    scheduleCloudSync();
   }
 }
 
@@ -931,186 +355,6 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
-
-// --- Interface Compte / Connexion / Inscription ---
-
-function updateAuthUi() {
-  const btn = $('authOpenBtn');
-  if (btn) {
-    btn.textContent = authUsername ? `👤 ${authUsername}` : '🔐 Compte';
-    btn.title = authUsername
-      ? `Connecté en tant que ${authUsername} — cliquer pour gérer le compte`
-      : 'Se connecter ou créer un compte pour sauvegarder en ligne';
-  }
-  const badge = $('authStatusBadge');
-  if (badge) {
-    badge.textContent = authUsername
-      ? `Connecté : ${authUsername} (Synchro D1 active)`
-      : 'Mode invité (sauvegarde locale uniquement)';
-    badge.style.color = authUsername ? 'var(--ok)' : 'var(--tx2)';
-  }
-  $('authLogoutBtn')?.classList.toggle('hidden', !authUsername);
-}
-
-function setAuthModalMode(mode) {
-  const isRegister = mode === 'register';
-  const modal = $('authModal');
-  if (modal) modal.dataset.mode = isRegister ? 'register' : 'login';
-  if ($('authModalTitle')) {
-    $('authModalTitle').textContent = isRegister ? '✨ Créer un compte IQ Lab' : '🔐 Connexion à ton compte';
-  }
-  if ($('authSubmitBtn')) {
-    $('authSubmitBtn').textContent = isRegister ? 'Créer le compte' : 'Se connecter';
-  }
-  $('authTabLogin')?.classList.toggle('active', !isRegister);
-  $('authTabRegister')?.classList.toggle('active', isRegister);
-  if ($('authFeedback')) {
-    $('authFeedback').textContent = '';
-    $('authFeedback').className = 'hidden';
-  }
-}
-
-function openAuthModal(defaultMode = 'login') {
-  ensureAuthUi();
-  updateAuthUi();
-  setAuthModalMode(defaultMode);
-  $('authModal')?.classList.remove('hidden');
-  setTimeout(() => $('authUsernameInput')?.focus(), 30);
-}
-
-function closeAuthModal() {
-  $('authModal')?.classList.add('hidden');
-}
-
-async function handleAuthSubmit(e) {
-  e.preventDefault();
-  const mode = $('authModal')?.dataset.mode === 'register' ? 'register' : 'login';
-  const username = ($('authUsernameInput')?.value || '').trim();
-  const password = $('authPasswordInput')?.value || '';
-  const fb = $('authFeedback');
-  const submitBtn = $('authSubmitBtn');
-
-  if (!username || !password) {
-    if (fb) {
-      fb.className = 'fb ko';
-      fb.classList.remove('hidden');
-      fb.textContent = 'Renseigne ton nom d’utilisateur et ton mot de passe.';
-    }
-    return;
-  }
-
-  const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
-  const payload = mode === 'register' ? { username, password, progress: state } : { username, password };
-
-  if (submitBtn) submitBtn.disabled = true;
-  try {
-    const resp = await fetch(`${WORKER_BASE_URL}${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15_000)
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data?.token) {
-      throw new Error(data?.error || `Erreur HTTP ${resp.status}`);
-    }
-
-    setAuthSession(data.token, data.username || username);
-    if (data.progress && typeof data.progress === 'object') {
-      applyLoadedProgress(data.progress);
-    } else {
-      await syncProgressToCloudNow();
-    }
-
-    if ($('authPasswordInput')) $('authPasswordInput').value = '';
-    closeAuthModal();
-    showAlert(`Connecté en tant que ${authUsername} — progression synchronisée avec la base D1.`);
-  } catch (err) {
-    if (fb) {
-      fb.className = 'fb ko';
-      fb.classList.remove('hidden');
-      fb.textContent = err?.message || 'Impossible de se connecter.';
-    }
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-  }
-}
-
-function ensureAuthUi() {
-  if (!$('authOpenBtn')) {
-    const anchor = $('settingsBtn') || $('apiBtn') || document.querySelector('header .row:last-child') || document.querySelector('header');
-    if (anchor) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'authOpenBtn';
-      btn.className = 'btn';
-      btn.textContent = '🔐 Compte';
-      btn.addEventListener('click', () => openAuthModal(authUsername ? 'login' : 'login'));
-      if (anchor.parentNode && anchor.tagName === 'BUTTON') {
-        anchor.parentNode.insertBefore(btn, anchor);
-      } else {
-        anchor.appendChild(btn);
-      }
-    }
-  }
-
-  if (!$('authModal')) {
-    const modal = document.createElement('div');
-    modal.id = 'authModal';
-    modal.className = 'modal-backdrop hidden';
-    modal.dataset.mode = 'login';
-    modal.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" style="max-width:420px;">
-        <div class="flex-bt" style="margin-bottom:10px;">
-          <strong id="authModalTitle" style="font-size:1rem;">🔐 Connexion à ton compte</strong>
-          <button type="button" id="closeAuthModalBtn" class="btn" aria-label="Fermer">✕</button>
-        </div>
-        <div id="authStatusBadge" style="font-size:.8rem;margin-bottom:10px;"></div>
-        <div class="row" style="margin-bottom:12px;gap:6px;">
-          <button type="button" id="authTabLogin" class="btn active" style="flex:1;">Connexion</button>
-          <button type="button" id="authTabRegister" class="btn" style="flex:1;">Inscription</button>
-        </div>
-        <form id="authForm" style="display:flex;flex-direction:column;gap:10px;">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;">
-            <span>Nom d’utilisateur (3 à 24 car. : lettres, chiffres, _ ou -)</span>
-            <input type="text" id="authUsernameInput" class="wamp-in" autocomplete="username" maxlength="24" required placeholder="ex: lucas_sql">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;">
-            <span>Mot de passe (6 caractères minimum)</span>
-            <input type="password" id="authPasswordInput" class="wamp-in" autocomplete="current-password" maxlength="128" required placeholder="••••••••">
-          </label>
-          <div id="authFeedback" class="hidden" style="font-size:.82rem;"></div>
-          <div class="flex-bt" style="margin-top:4px;gap:8px;">
-            <button type="button" id="authLogoutBtn" class="btn hidden" style="color:var(--warn);">Déconnexion</button>
-            <div class="row" style="margin-left:auto;gap:8px;">
-              <button type="button" id="cancelAuthModalBtn" class="btn">Annuler</button>
-              <button type="submit" id="authSubmitBtn" class="btn btn-primary">Se connecter</button>
-            </div>
-          </div>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(modal);
-
-    $('closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
-    $('cancelAuthModalBtn')?.addEventListener('click', closeAuthModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeAuthModal();
-    });
-    $('authTabLogin')?.addEventListener('click', () => setAuthModalMode('login'));
-    $('authTabRegister')?.addEventListener('click', () => setAuthModalMode('register'));
-    $('authForm')?.addEventListener('submit', handleAuthSubmit);
-    $('authLogoutBtn')?.addEventListener('click', () => {
-      setAuthSession('', '');
-      closeAuthModal();
-      showAlert('Déconnecté. Ta progression reste enregistrée localement.');
-    });
-  }
-
-  updateAuthUi();
-}
-
-// --- Fin interface Compte ---
 
 function highlightSqlTokens(sql) {
   const safe = escapeHtml(sql);
@@ -1357,18 +601,14 @@ function updateHeaderStats() {
   if ($('streakDisp')) $('streakDisp').textContent = `${state.streak} 🔥`;
 }
 
-function awardPoints(pts, isCorrect, countInScore = true) {
-  if (countInScore) {
-    state.scoreTotal += 1;
-    if (isCorrect) {
-      state.scoreOk += 1;
-      state.streak += 1;
-    } else {
-      state.streak = 0;
-    }
-  }
-  if (isCorrect && pts > 0) {
+function awardPoints(pts, isCorrect) {
+  state.scoreTotal += 1;
+  if (isCorrect) {
+    state.scoreOk += 1;
+    state.streak += 1;
     state.xp += pts;
+  } else {
+    state.streak = 0;
   }
   updateHeaderStats();
   saveState();
@@ -1461,7 +701,6 @@ function setActiveTab(tabName) {
   $('tabDdlBtn')?.classList.toggle('active', tabName === 'ddl');
   $('tabModelBtn')?.classList.toggle('active', tabName === 'model');
   $('tabCourseBtn')?.classList.toggle('active', tabName === 'course');
-  $('tabWampBtn')?.classList.toggle('active', tabName === 'wamp');
 
   document.querySelectorAll('#allDomainsNav .domain-btn[data-cdom]').forEach((btn) => {
     btn.classList.toggle('active', tabName === 'code' && btn.dataset.cdom === state.activeCodeDomain);
@@ -1549,8 +788,7 @@ function insertAtCursor(textarea, snippet) {
   const after = textarea.value.slice(end);
   const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
   const inserted = `${needsSpaceBefore ? ' ' : ''}${snippet} `;
-  const maxLen = Number(textarea.getAttribute('maxlength')) || MAX_CODE_LEN;
-  textarea.value = `${before}${inserted}${after}`.slice(0, maxLen);
+  textarea.value = `${before}${inserted}${after}`.slice(0, MAX_SQL_LEN);
   textarea.focus();
   const pos = Math.min(textarea.value.length, start + inserted.length);
   textarea.setSelectionRange(pos, pos);
@@ -1573,23 +811,21 @@ function getFilteredSqlTemplates() {
   });
 }
 
-function formatProviderBadge(provider) {
-  if (provider === 'gemini') return 'Gemini';
-  if (provider === 'cloudflare') return 'Workers AI';
-  return 'Local';
-}
+function pickSqlQuestion() {
+  const pool = getFilteredSqlTemplates();
+  const list = pool.length ? pool : SQL_TEMPLATES;
+  const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
+  currentQ = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
 
-function applySqlQuestionToUi(q, providerLabel = 'Local') {
-  currentQ = q;
-  if ($('bConcept')) $('bConcept').textContent = q.concept;
-  if ($('bDiff')) $('bDiff').textContent = q.diff;
-  if ($('bEngine')) $('bEngine').textContent = providerLabel;
-  if ($('promptBox')) $('promptBox').textContent = q.prompt;
+  if ($('bConcept')) $('bConcept').textContent = currentQ.concept;
+  if ($('bDiff')) $('bDiff').textContent = currentQ.diff;
+  if ($('bEngine')) $('bEngine').textContent = aiAvailable ? 'Hybride IA' : 'Local';
+  if ($('promptBox')) $('promptBox').textContent = currentQ.prompt;
   if ($('hintBox')) {
-    $('hintBox').textContent = q.hint;
+    $('hintBox').textContent = currentQ.hint;
     $('hintBox').classList.add('hidden');
   }
-  const solved = state.solvedIds.includes(q.id);
+  const solved = state.solvedIds.includes(currentQ.id);
   if ($('statusLbl')) {
     $('statusLbl').textContent = solved ? '✅ Déjà résolu' : 'À résoudre';
     $('statusLbl').style.color = solved ? 'var(--ok)' : 'var(--tx2)';
@@ -1600,77 +836,6 @@ function applySqlQuestionToUi(q, providerLabel = 'Local') {
   }
   if (state.ui.examMode && state.activeTab === 'sql') {
     startQuestionTimer();
-  }
-}
-
-function pickLocalSqlQuestion() {
-  const pool = getFilteredSqlTemplates();
-  const list = pool.length ? pool : SQL_TEMPLATES;
-  const candidates = list.filter((item) => !currentQ || item.id !== currentQ.id);
-  const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-  applySqlQuestionToUi(picked, 'Local');
-}
-
-async function fetchRemoteExercise(payload) {
-  const resp = await fetch(`${WORKER_BASE_URL}/api/generate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(20_000)
-  });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || !data?.exercise) {
-    throw new Error(data?.error || `HTTP ${resp.status}`);
-  }
-  return data;
-}
-
-function buildSqlTokensFromSolution(sql) {
-  const upper = String(sql || '').toUpperCase();
-  const tokens = [];
-  for (const kw of ['SELECT', 'FROM', 'WHERE', 'ORDER BY', 'GROUP BY', 'HAVING', 'JOIN', 'INSERT INTO', 'UPDATE', 'DELETE FROM']) {
-    if (upper.includes(kw)) tokens.push(kw);
-  }
-  return tokens.length ? tokens : ['SELECT', 'FROM'];
-}
-
-async function pickSqlQuestion() {
-  const seq = ++sqlGenSeq;
-  if (!currentQ) {
-    pickLocalSqlQuestion();
-  }
-
-  const regenIcon = $('regenIcon');
-  if (regenIcon) regenIcon.classList.add('spin');
-
-  try {
-    const data = await fetchRemoteExercise({
-      type: 'sql',
-      diff: state.diff,
-      concept: state.concept
-    });
-    if (seq !== sqlGenSeq) return;
-    const ex = data.exercise;
-    const firstWord = (String(ex.solution || '').trim().split(/\s+/)[0] || 'SELECT').toUpperCase();
-    const mapped = {
-      id: `ai_sql_${Date.now()}_${seq}`,
-      concept: ex.concept || (state.concept !== 'Toutes' ? state.concept : 'SELECT'),
-      diff: ex.diff || (state.diff !== 'Toutes' ? state.diff : 'Intermédiaire'),
-      xp: 35,
-      startVerb: firstWord,
-      prompt: ex.prompt,
-      hint: ex.hint,
-      requiredTokens: buildSqlTokensFromSolution(ex.solution),
-      solutions: [ex.solution],
-      explanation: `Exercice généré via ${formatProviderBadge(data.provider)}.`
-    };
-    aiAvailable = true;
-    applySqlQuestionToUi(mapped, formatProviderBadge(data.provider));
-  } catch {
-    if (seq !== sqlGenSeq) return;
-    pickLocalSqlQuestion();
-  } finally {
-    if (seq === sqlGenSeq && regenIcon) regenIcon.classList.remove('spin');
   }
 }
 
@@ -1710,7 +875,7 @@ function handleValidateSql() {
   const res = evaluateSqlAnswer(editor.value, currentQ);
   const firstTime = !state.solvedIds.includes(currentQ.id);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = res.ok && firstTime ? (currentQ.xp || 25) + bonus : 0;
+  const gained = res.ok ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
 
   if (res.ok && firstTime) {
     state.solvedIds.push(currentQ.id);
@@ -1719,17 +884,14 @@ function handleValidateSql() {
       $('statusLbl').style.color = 'var(--ok)';
     }
   }
-  awardPoints(gained, res.ok, !res.ok || firstTime);
+  awardPoints(gained, res.ok);
 
   fb.className = `fb ${res.ok ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
-  const xpBadge = res.ok
-    ? `<span class="pill ai">${firstTime ? `+${gained} XP` : 'XP déjà obtenue'}</span>`
-    : '';
   fb.innerHTML = `
     <div class="flex-bt">
       <strong>${res.ok ? '✅ Validé' : '❌ À revoir'} — ${escapeHtml(res.message)}</strong>
-      ${xpBadge}
+      ${res.ok ? `<span class="pill ai">+${gained} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
   `;
@@ -1812,27 +974,18 @@ function handleValidateDdl() {
   const norm = normalizeSql(raw);
   const ok = (currentDdl.requiredTokens || []).every((t) => norm.includes(t.toUpperCase()));
   const first = !state.solvedDdlIds.includes(currentDdl.id);
-  const pts = ok && first ? (currentDdl.xp || 30) : 0;
+  const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
 
-  if (ok && first) {
-    state.solvedDdlIds.push(currentDdl.id);
-    if ($('ddlStatusLbl')) {
-      $('ddlStatusLbl').textContent = '✅ Déjà validé';
-      $('ddlStatusLbl').style.color = 'var(--ok)';
-    }
-  }
-  awardPoints(pts, ok, !ok || first);
+  if (ok && first) state.solvedDdlIds.push(currentDdl.id);
+  awardPoints(pts, ok);
   renderDdlLiveTable(ok);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('ddlFbBox').classList.remove('hidden');
-  const xpBadge = ok
-    ? `<span class="pill ai">${first ? `+${pts} XP` : 'XP déjà obtenue'}</span>`
-    : '';
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Structure / donnée mise à jour !' : '❌ Instruction incomplète'}</strong>
-      ${xpBadge}
+      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
   `;
@@ -1944,14 +1097,11 @@ function renderModelView() {
           fb.classList.remove('hidden');
           fb.innerHTML = `<strong>❌ Vérifie les cardinalités et clés étrangères.</strong>`;
         }
-        awardPoints(0, false, true);
+        awardPoints(0, false);
         return;
       }
-      const stepKey = `${sc.id}_s1`;
-      const first = !state.solvedModelSteps.includes(stepKey);
-      if (first) state.solvedModelSteps.push(stepKey);
       if (!state.badges.includes('mcd_pro')) state.badges.push('mcd_pro');
-      awardPoints(first ? 25 : 0, true, first);
+      awardPoints(25, true);
       state.modelStep = 2;
       saveState();
       renderModelView();
@@ -1977,10 +1127,7 @@ function renderModelView() {
       const txt = ($('mldInput')?.value || '').trim();
       state.mStep2Text = txt;
       const ok = txt.length >= 12;
-      const stepKey = `${sc.id}_s2`;
-      const first = ok && !state.solvedModelSteps.includes(stepKey);
-      if (first) state.solvedModelSteps.push(stepKey);
-      awardPoints(first ? 25 : 0, ok, !ok || first);
+      awardPoints(ok ? 25 : 0, ok);
       if (ok) {
         if (!state.badges.includes('mld_architect')) state.badges.push('mld_architect');
         state.modelStep = 3;
@@ -2008,10 +1155,7 @@ function renderModelView() {
       const sqlTxt = ($('mSqlInput')?.value || '').trim();
       state.mStep3Text = sqlTxt;
       const ok = /CREATE\s+TABLE/i.test(sqlTxt);
-      const stepKey = `${sc.id}_s3`;
-      const first = ok && !state.solvedModelSteps.includes(stepKey);
-      if (first) state.solvedModelSteps.push(stepKey);
-      awardPoints(first ? 35 : 0, ok, !ok || first);
+      awardPoints(ok ? 35 : 0, ok);
       if (ok && !state.badges.includes('ddl_builder')) state.badges.push('ddl_builder');
       saveState();
       const fb = $('mFbBox');
@@ -2019,7 +1163,7 @@ function renderModelView() {
         fb.className = `fb ${ok ? 'ok' : 'ko'}`;
         fb.classList.remove('hidden');
         fb.innerHTML = ok
-          ? `<strong>🏆 Scénario complété !</strong> ${first ? ' (+35 XP)' : ' (XP déjà obtenue)'} Tu peux passer au scénario suivant dans la barre latérale.`
+          ? `<strong>🏆 Scénario complété !</strong> Tu peux passer au scénario suivant dans la barre latérale.`
           : `<strong>❌ Ajoute au moins une instruction CREATE TABLE valide.</strong>`;
       }
       renderBadges();
@@ -2075,19 +1219,24 @@ function getFilteredCodeTemplates() {
   });
 }
 
-function applyCodeQuestionToUi(q, providerLabel = 'Local') {
-  currentCodeQ = q;
+function pickCodeQuestion() {
+  const pool = getFilteredCodeTemplates();
+  const domainFallback = CODE_TEMPLATES.filter((t) => t.domain === state.activeCodeDomain);
+  const list = pool.length ? pool : (domainFallback.length ? domainFallback : CODE_TEMPLATES);
+  const candidates = list.filter((item) => !currentCodeQ || item.id !== currentCodeQ.id);
+  currentCodeQ = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
+
   const domMeta = CODE_DOMAINS[state.activeCodeDomain] || { label: state.activeCodeDomain };
   if ($('cDomPill')) $('cDomPill').textContent = domMeta.label;
-  if ($('cDiffPill')) $('cDiffPill').textContent = q.diff;
-  if ($('cEnginePill')) $('cEnginePill').textContent = providerLabel;
-  if ($('codePromptBox')) $('codePromptBox').textContent = q.prompt;
+  if ($('cDiffPill')) $('cDiffPill').textContent = currentCodeQ.diff;
+  if ($('cEnginePill')) $('cEnginePill').textContent = aiAvailable ? 'Hybride IA' : 'Local';
+  if ($('codePromptBox')) $('codePromptBox').textContent = currentCodeQ.prompt;
   if ($('codeHintBox')) {
-    $('codeHintBox').textContent = q.hint;
+    $('codeHintBox').textContent = currentCodeQ.hint;
     $('codeHintBox').classList.add('hidden');
   }
   if ($('codeStatusLbl')) {
-    const done = state.solvedCodeIds.includes(q.id);
+    const done = state.solvedCodeIds.includes(currentCodeQ.id);
     $('codeStatusLbl').textContent = done ? '✅ Déjà validé' : 'À résoudre';
     $('codeStatusLbl').style.color = done ? 'var(--ok)' : 'var(--tx2)';
   }
@@ -2098,54 +1247,6 @@ function applyCodeQuestionToUi(q, providerLabel = 'Local') {
 
   renderKeywordBar('codeKwBar', CODE_KEYWORDS_BY_DOMAIN[state.activeCodeDomain] || ['function', 'return'], 'codeEditor');
   renderCodeReference();
-}
-
-function pickLocalCodeQuestion() {
-  const pool = getFilteredCodeTemplates();
-  const domainFallback = CODE_TEMPLATES.filter((t) => t.domain === state.activeCodeDomain);
-  const list = pool.length ? pool : (domainFallback.length ? domainFallback : CODE_TEMPLATES);
-  const candidates = list.filter((item) => !currentCodeQ || item.id !== currentCodeQ.id);
-  const picked = (candidates.length ? candidates : list)[Math.floor(Math.random() * (candidates.length ? candidates.length : list.length))];
-  applyCodeQuestionToUi(picked, 'Local');
-}
-
-async function pickCodeQuestion() {
-  const seq = ++codeGenSeq;
-  if (!currentCodeQ || currentCodeQ.domain !== state.activeCodeDomain) {
-    pickLocalCodeQuestion();
-  }
-
-  const regenIcon = $('regenCodeIcon');
-  if (regenIcon) regenIcon.classList.add('spin');
-
-  try {
-    const data = await fetchRemoteExercise({
-      type: 'code',
-      diff: state.codeDiff,
-      domain: state.activeCodeDomain
-    });
-    if (seq !== codeGenSeq) return;
-    const ex = data.exercise;
-    const mapped = {
-      id: `ai_code_${Date.now()}_${seq}`,
-      domain: state.activeCodeDomain,
-      diff: ex.diff || (state.codeDiff !== 'Toutes' ? state.codeDiff : 'Intermédiaire'),
-      xp: 35,
-      prompt: ex.prompt,
-      hint: ex.hint,
-      requiredTokens: Array.isArray(ex.keywords) && ex.keywords.length ? ex.keywords : ['return'],
-      solution: ex.solution,
-      memo: (CODE_KEYWORDS_BY_DOMAIN[state.activeCodeDomain] || []).join('\n'),
-      explanation: `Exercice généré via ${formatProviderBadge(data.provider)}.`
-    };
-    aiAvailable = true;
-    applyCodeQuestionToUi(mapped, formatProviderBadge(data.provider));
-  } catch {
-    if (seq !== codeGenSeq) return;
-    pickLocalCodeQuestion();
-  } finally {
-    if (seq === codeGenSeq && regenIcon) regenIcon.classList.remove('spin');
-  }
 }
 
 function renderCodeReference() {
@@ -2173,27 +1274,17 @@ function handleValidateCode() {
   const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
   const ok = missing.length === 0;
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
-  const pts = ok && first ? (currentCodeQ.xp || 25) : 0;
+  const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
 
-  if (ok && first) {
-    state.solvedCodeIds.push(currentCodeQ.id);
-    if (!state.badges.includes('polyglot_dev')) state.badges.push('polyglot_dev');
-    if ($('codeStatusLbl')) {
-      $('codeStatusLbl').textContent = '✅ Déjà validé';
-      $('codeStatusLbl').style.color = 'var(--ok)';
-    }
-  }
-  awardPoints(pts, ok, !ok || first);
+  if (ok && first) state.solvedCodeIds.push(currentCodeQ.id);
+  awardPoints(pts, ok);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('codeFbBox').classList.remove('hidden');
-  const xpBadge = ok
-    ? `<span class="pill ai">${first ? `+${pts} XP` : 'XP déjà obtenue'}</span>`
-    : '';
   $('codeFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Code validé !' : '❌ Éléments manquants'}</strong>
-      ${xpBadge}
+      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Vérifie la présence de : ${escapeHtml(missing.join(', '))}`}</p>
   `;
@@ -2393,9 +1484,8 @@ function renderPmaPanel(db) {
       renderWampView();
     });
   } else {
-    const defTbl = curTbl ? Object.keys(db.tables).find((k) => db.tables[k] === curTbl) || 'Employer' : 'Employer';
     panel.innerHTML = `
-      <textarea id="pmaSqlArea" style="min-height:120px;" placeholder="SELECT * FROM Employer;">SELECT * FROM ${escapeHtml(defTbl)};</textarea>
+      <textarea id="pmaSqlArea" style="min-height:120px;" placeholder="SELECT * FROM Employer;">SELECT * FROM ${escapeHtml(curTbl ? Object.keys(db.tables).find((k) => db.tables[k] === curTbl) || 'Employer' : 'Employer')};</textarea>
       <div class="row" style="margin-top:8px;">
         <button type="button" id="pmaRunSqlBtn" class="btn btn-primary">Exécuter</button>
       </div>
@@ -2440,42 +1530,21 @@ async function checkAiConnection() {
   const statusEl = $('apiStatus');
   if (statusEl) statusEl.textContent = 'Vérification du service IA hybride en cours...';
   try {
-    const resp = await fetch(`${WORKER_BASE_URL}/api/health`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(10_000)
-    });
-    const data = await resp.json().catch(() => ({}));
-    aiProviders = data.providers || { gemini: false, cloudflare: false };
-    aiAvailable = resp.ok && Boolean(aiProviders.gemini || aiProviders.cloudflare);
-
-    if ($('bEngine') && currentQ) {
-      $('bEngine').textContent = aiProviders.gemini ? 'Gemini' : aiProviders.cloudflare ? 'Workers AI' : 'Local';
-    }
-    if ($('cEnginePill') && currentCodeQ) {
-      $('cEnginePill').textContent = aiProviders.gemini ? 'Gemini' : aiProviders.cloudflare ? 'Workers AI' : 'Local';
-    }
-
+    const resp = await fetch('https://iqlab.arpus.workers.dev/health', { method: 'GET' });
+    aiAvailable = resp.ok;
     if (statusEl) {
-      if (aiAvailable) {
-        const activeList = [
-          aiProviders.gemini ? 'Gemini' : null,
-          aiProviders.cloudflare ? 'Cloudflare Workers AI' : null
-        ].filter(Boolean).join(' + ');
-        statusEl.textContent = `✅ Service IA hybride actif (${activeList}) + repli local.`;
-      } else {
-        statusEl.textContent = `⚠️ Worker joignable mais aucun fournisseur IA configuré (status=${resp.status}) — mode local actif.`;
-      }
+      statusEl.textContent = resp.ok
+        ? '✅ Service IA hybride disponible (Gemini / Workers AI + repli local).'
+        : '⚠️ Service distant indisponible — mode local actif.';
     }
-  } catch (err) {
+  } catch {
     aiAvailable = false;
     if (statusEl) {
-      statusEl.textContent = `⚠️ Service distant indisponible (${err?.message || 'erreur réseau / CORS'}) — mode local actif.`;
+      statusEl.textContent = 'ℹ️ Mode local actif (les exercices et la correction SQL fonctionnent hors ligne).';
     }
   }
   if ($('modePill')) {
-    $('modePill').textContent = aiAvailable
-      ? (aiProviders.gemini ? '✨ Gemini + Local' : '✨ Workers AI + Local')
-      : '⚡ Mode Local (35 gabarits)';
+    $('modePill').textContent = aiAvailable ? '✨ IA hybride disponible' : '⚡ Mode Local (35 gabarits)';
   }
 }
 
@@ -2490,7 +1559,6 @@ function bindEvents() {
   $('tabDdlBtn')?.addEventListener('click', () => setActiveTab('ddl'));
   $('tabModelBtn')?.addEventListener('click', () => setActiveTab('model'));
   $('tabCourseBtn')?.addEventListener('click', () => setActiveTab('course'));
-  $('tabWampBtn')?.addEventListener('click', () => setActiveTab('wamp'));
 
   $('miniCourseBtn')?.addEventListener('click', () => setActiveTab('course'));
   $('miniSqlBtn')?.addEventListener('click', () => setActiveTab('sql'));
@@ -2754,9 +1822,6 @@ function bindEvents() {
 }
 
 function init() {
-  loadAuthSession();
-  ensureAuthUi();
-  bindEvents();
   applyUiSettings();
   applySidebarState();
   updateHeaderStats();
@@ -2771,11 +1836,11 @@ function init() {
   renderKeywordBar('kwBar', SQL_KEYWORDS, 'editor');
   renderKeywordBar('ddlKwBar', DDL_KEYWORDS, 'ddlEditor');
 
+  pickSqlQuestion();
   renderSchema();
   setActiveTab(state.activeTab || 'sql');
-  pickSqlQuestion();
+  bindEvents();
   checkAiConnection();
-  fetchCloudProgressOnBoot();
 }
 
 init();

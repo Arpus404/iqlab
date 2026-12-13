@@ -1,5 +1,7 @@
 const WORKER_BASE_URL = 'https://iqlab.arpus.workers.dev';
 const STORAGE_KEY = 'iqlab_v1_state';
+const AUTH_TOKEN_KEY = 'iqlab_v1_auth_token';
+const AUTH_USER_KEY = 'iqlab_v1_auth_user';
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
 
@@ -750,23 +752,31 @@ function defaultState() {
   };
 }
 
+function mergeWithDefaultState(parsed) {
+  const base = defaultState();
+  if (!parsed || typeof parsed !== 'object') return base;
+  return {
+    ...base,
+    ...parsed,
+    xp: Number.isFinite(Number(parsed.xp)) ? Math.max(0, Number(parsed.xp)) : 0,
+    scoreOk: Number.isFinite(Number(parsed.scoreOk)) ? Math.max(0, Number(parsed.scoreOk)) : 0,
+    scoreTotal: Number.isFinite(Number(parsed.scoreTotal)) ? Math.max(0, Number(parsed.scoreTotal)) : 0,
+    streak: Number.isFinite(Number(parsed.streak)) ? Math.max(0, Number(parsed.streak)) : 0,
+    solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
+    solvedDdlIds: Array.isArray(parsed.solvedDdlIds) ? parsed.solvedDdlIds : [],
+    solvedCodeIds: Array.isArray(parsed.solvedCodeIds) ? parsed.solvedCodeIds : [],
+    solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
+    badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+    ui: { ...base.ui, ...(parsed.ui || {}) },
+    wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    const base = defaultState();
-    return {
-      ...base,
-      ...parsed,
-      solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
-      solvedDdlIds: Array.isArray(parsed.solvedDdlIds) ? parsed.solvedDdlIds : [],
-      solvedCodeIds: Array.isArray(parsed.solvedCodeIds) ? parsed.solvedCodeIds : [],
-      solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
-      badges: Array.isArray(parsed.badges) ? parsed.badges : [],
-      ui: { ...base.ui, ...(parsed.ui || {}) },
-      wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
-    };
+    return mergeWithDefaultState(JSON.parse(raw));
   } catch {
     return defaultState();
   }
@@ -785,13 +795,114 @@ let timerLeft = 90;
 let sqlGenSeq = 0;
 let codeGenSeq = 0;
 
+let authToken = '';
+let authUsername = '';
+let cloudSyncTimer = null;
+
 const $ = (id) => document.getElementById(id);
 
-function saveState() {
+function loadAuthSession() {
+  try {
+    authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
+    authUsername = localStorage.getItem(AUTH_USER_KEY) || '';
+  } catch {
+    authToken = '';
+    authUsername = '';
+  }
+}
+
+function setAuthSession(token, username) {
+  authToken = token || '';
+  authUsername = username || '';
+  try {
+    if (authToken && authUsername) {
+      localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+      localStorage.setItem(AUTH_USER_KEY, authUsername);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      localStorage.removeItem(AUTH_USER_KEY);
+    }
+  } catch {
+    // Stockage indisponible
+  }
+  updateAuthUi();
+}
+
+async function syncProgressToCloudNow() {
+  if (!authToken) return;
+  try {
+    const resp = await fetch(`${WORKER_BASE_URL}/api/progress`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`
+      },
+      body: JSON.stringify({ progress: state }),
+      signal: AbortSignal.timeout(12_000)
+    });
+    if (resp.status === 401) {
+      setAuthSession('', '');
+      showAlert('Session expirée : reconnecte-toi pour synchroniser ta progression.');
+    }
+  } catch {
+    // Sauvegarde locale conservée si le réseau est temporairement indisponible
+  }
+}
+
+function scheduleCloudSync() {
+  if (!authToken) return;
+  if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    cloudSyncTimer = null;
+    syncProgressToCloudNow();
+  }, 450);
+}
+
+function applyLoadedProgress(progressObj) {
+  state = mergeWithDefaultState(progressObj);
+  saveState(false);
+  applyUiSettings();
+  applySidebarState();
+  updateHeaderStats();
+  populateScenarioSelect();
+  if ($('diffSel')) $('diffSel').value = state.diff;
+  if ($('conceptSel')) $('conceptSel').value = state.concept;
+  if ($('ddlCatSel')) $('ddlCatSel').value = state.ddlCat;
+  if ($('codeDiffSel')) $('codeDiffSel').value = state.codeDiff;
+  if ($('codeDomQuickSel')) $('codeDomQuickSel').value = state.activeCodeDomain;
+  renderSchema();
+  setActiveTab(state.activeTab || 'sql');
+}
+
+async function fetchCloudProgressOnBoot() {
+  if (!authToken) return;
+  try {
+    const resp = await fetch(`${WORKER_BASE_URL}/api/progress`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${authToken}` },
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (resp.status === 401) {
+      setAuthSession('', '');
+      return;
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data?.progress && typeof data.progress === 'object') {
+      applyLoadedProgress(data.progress);
+    }
+  } catch {
+    // Mode local en repli
+  }
+}
+
+function saveState(syncCloud = true) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Stockage indisponible
+  }
+  if (syncCloud) {
+    scheduleCloudSync();
   }
 }
 
@@ -820,6 +931,186 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
+
+// --- Interface Compte / Connexion / Inscription ---
+
+function updateAuthUi() {
+  const btn = $('authOpenBtn');
+  if (btn) {
+    btn.textContent = authUsername ? `👤 ${authUsername}` : '🔐 Compte';
+    btn.title = authUsername
+      ? `Connecté en tant que ${authUsername} — cliquer pour gérer le compte`
+      : 'Se connecter ou créer un compte pour sauvegarder en ligne';
+  }
+  const badge = $('authStatusBadge');
+  if (badge) {
+    badge.textContent = authUsername
+      ? `Connecté : ${authUsername} (Synchro D1 active)`
+      : 'Mode invité (sauvegarde locale uniquement)';
+    badge.style.color = authUsername ? 'var(--ok)' : 'var(--tx2)';
+  }
+  $('authLogoutBtn')?.classList.toggle('hidden', !authUsername);
+}
+
+function setAuthModalMode(mode) {
+  const isRegister = mode === 'register';
+  const modal = $('authModal');
+  if (modal) modal.dataset.mode = isRegister ? 'register' : 'login';
+  if ($('authModalTitle')) {
+    $('authModalTitle').textContent = isRegister ? '✨ Créer un compte IQ Lab' : '🔐 Connexion à ton compte';
+  }
+  if ($('authSubmitBtn')) {
+    $('authSubmitBtn').textContent = isRegister ? 'Créer le compte' : 'Se connecter';
+  }
+  $('authTabLogin')?.classList.toggle('active', !isRegister);
+  $('authTabRegister')?.classList.toggle('active', isRegister);
+  if ($('authFeedback')) {
+    $('authFeedback').textContent = '';
+    $('authFeedback').className = 'hidden';
+  }
+}
+
+function openAuthModal(defaultMode = 'login') {
+  ensureAuthUi();
+  updateAuthUi();
+  setAuthModalMode(defaultMode);
+  $('authModal')?.classList.remove('hidden');
+  setTimeout(() => $('authUsernameInput')?.focus(), 30);
+}
+
+function closeAuthModal() {
+  $('authModal')?.classList.add('hidden');
+}
+
+async function handleAuthSubmit(e) {
+  e.preventDefault();
+  const mode = $('authModal')?.dataset.mode === 'register' ? 'register' : 'login';
+  const username = ($('authUsernameInput')?.value || '').trim();
+  const password = $('authPasswordInput')?.value || '';
+  const fb = $('authFeedback');
+  const submitBtn = $('authSubmitBtn');
+
+  if (!username || !password) {
+    if (fb) {
+      fb.className = 'fb ko';
+      fb.classList.remove('hidden');
+      fb.textContent = 'Renseigne ton nom d’utilisateur et ton mot de passe.';
+    }
+    return;
+  }
+
+  const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
+  const payload = mode === 'register' ? { username, password, progress: state } : { username, password };
+
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const resp = await fetch(`${WORKER_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data?.token) {
+      throw new Error(data?.error || `Erreur HTTP ${resp.status}`);
+    }
+
+    setAuthSession(data.token, data.username || username);
+    if (data.progress && typeof data.progress === 'object') {
+      applyLoadedProgress(data.progress);
+    } else {
+      await syncProgressToCloudNow();
+    }
+
+    if ($('authPasswordInput')) $('authPasswordInput').value = '';
+    closeAuthModal();
+    showAlert(`Connecté en tant que ${authUsername} — progression synchronisée avec la base D1.`);
+  } catch (err) {
+    if (fb) {
+      fb.className = 'fb ko';
+      fb.classList.remove('hidden');
+      fb.textContent = err?.message || 'Impossible de se connecter.';
+    }
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+function ensureAuthUi() {
+  if (!$('authOpenBtn')) {
+    const anchor = $('settingsBtn') || $('apiBtn') || document.querySelector('header .row:last-child') || document.querySelector('header');
+    if (anchor) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'authOpenBtn';
+      btn.className = 'btn';
+      btn.textContent = '🔐 Compte';
+      btn.addEventListener('click', () => openAuthModal(authUsername ? 'login' : 'login'));
+      if (anchor.parentNode && anchor.tagName === 'BUTTON') {
+        anchor.parentNode.insertBefore(btn, anchor);
+      } else {
+        anchor.appendChild(btn);
+      }
+    }
+  }
+
+  if (!$('authModal')) {
+    const modal = document.createElement('div');
+    modal.id = 'authModal';
+    modal.className = 'modal-backdrop hidden';
+    modal.dataset.mode = 'login';
+    modal.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" style="max-width:420px;">
+        <div class="flex-bt" style="margin-bottom:10px;">
+          <strong id="authModalTitle" style="font-size:1rem;">🔐 Connexion à ton compte</strong>
+          <button type="button" id="closeAuthModalBtn" class="btn" aria-label="Fermer">✕</button>
+        </div>
+        <div id="authStatusBadge" style="font-size:.8rem;margin-bottom:10px;"></div>
+        <div class="row" style="margin-bottom:12px;gap:6px;">
+          <button type="button" id="authTabLogin" class="btn active" style="flex:1;">Connexion</button>
+          <button type="button" id="authTabRegister" class="btn" style="flex:1;">Inscription</button>
+        </div>
+        <form id="authForm" style="display:flex;flex-direction:column;gap:10px;">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;">
+            <span>Nom d’utilisateur (3 à 24 car. : lettres, chiffres, _ ou -)</span>
+            <input type="text" id="authUsernameInput" class="wamp-in" autocomplete="username" maxlength="24" required placeholder="ex: lucas_sql">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;">
+            <span>Mot de passe (6 caractères minimum)</span>
+            <input type="password" id="authPasswordInput" class="wamp-in" autocomplete="current-password" maxlength="128" required placeholder="••••••••">
+          </label>
+          <div id="authFeedback" class="hidden" style="font-size:.82rem;"></div>
+          <div class="flex-bt" style="margin-top:4px;gap:8px;">
+            <button type="button" id="authLogoutBtn" class="btn hidden" style="color:var(--warn);">Déconnexion</button>
+            <div class="row" style="margin-left:auto;gap:8px;">
+              <button type="button" id="cancelAuthModalBtn" class="btn">Annuler</button>
+              <button type="submit" id="authSubmitBtn" class="btn btn-primary">Se connecter</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    $('closeAuthModalBtn')?.addEventListener('click', closeAuthModal);
+    $('cancelAuthModalBtn')?.addEventListener('click', closeAuthModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeAuthModal();
+    });
+    $('authTabLogin')?.addEventListener('click', () => setAuthModalMode('login'));
+    $('authTabRegister')?.addEventListener('click', () => setAuthModalMode('register'));
+    $('authForm')?.addEventListener('submit', handleAuthSubmit);
+    $('authLogoutBtn')?.addEventListener('click', () => {
+      setAuthSession('', '');
+      closeAuthModal();
+      showAlert('Déconnecté. Ta progression reste enregistrée localement.');
+    });
+  }
+
+  updateAuthUi();
+}
+
+// --- Fin interface Compte ---
 
 function highlightSqlTokens(sql) {
   const safe = escapeHtml(sql);
@@ -2463,6 +2754,8 @@ function bindEvents() {
 }
 
 function init() {
+  loadAuthSession();
+  ensureAuthUi();
   bindEvents();
   applyUiSettings();
   applySidebarState();
@@ -2482,6 +2775,7 @@ function init() {
   setActiveTab(state.activeTab || 'sql');
   pickSqlQuestion();
   checkAiConnection();
+  fetchCloudProgressOnBoot();
 }
 
 init();

@@ -433,8 +433,1060 @@ const EXTRA_KIT_SQL_TEMPLATES = [
   }
 ];
 
+const MASSIVE_SQL_TEMPLATES = [
+  // --- Kit Entreprise & RH (employer, agence, departement, projet, affectation) ---
+  {
+    id: 'sql-27',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom, le Prenom et le Salaire de tous les employés de la table employer.',
+    hint: 'Utilisez SELECT Nom, Prenom, Salaire FROM employer;',
+    solution: 'SELECT Nom, Prenom, Salaire FROM employer;',
+    explanation: 'Projette les informations salariales de base des employés.',
+    xp: 20
+  },
+  {
+    id: 'sql-28',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Listez les employés dont le Salaire est supérieur à 3000 dans la table employer.',
+    hint: 'Filtrez avec WHERE Salaire > 3000.',
+    solution: 'SELECT * FROM employer WHERE Salaire > 3000;',
+    explanation: 'Filtre les employés selon un seuil de salaire.',
+    xp: 20
+  },
+  {
+    id: 'sql-29',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom et la Ville des employés dont l’Age est inférieur ou égal à 35.',
+    hint: 'Utilisez WHERE Age <= 35.',
+    solution: 'SELECT Nom, Ville FROM employer WHERE Age <= 35;',
+    explanation: 'Filtre les employés sur une borne supérieure d’âge.',
+    xp: 20
+  },
+  {
+    id: 'sql-30',
+    concept: 'NULL',
+    diff: 'Débutant',
+    prompt: 'Listez les employés dont le Code_postal est NULL dans la table employer.',
+    hint: 'Utilisez WHERE Code_postal IS NULL.',
+    solution: 'SELECT * FROM employer WHERE Code_postal IS NULL;',
+    explanation: 'Repère les enregistrements où Code_postal n’est pas renseigné.',
+    xp: 20
+  },
+  {
+    id: 'sql-31',
+    concept: 'ORDER BY',
+    diff: 'Débutant',
+    prompt: 'Affichez le Nom et l’Age des employés triés par Age croissant.',
+    hint: 'Utilisez ORDER BY Age ASC.',
+    solution: 'SELECT Nom, Age FROM employer ORDER BY Age ASC;',
+    explanation: 'Trie les employés du plus jeune au plus âgé.',
+    xp: 20
+  },
+  {
+    id: 'sql-32',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez la Localite et le Chiffre_affaires de toutes les agences dans la table agence.',
+    hint: 'Utilisez SELECT Localite, Chiffre_affaires FROM agence;',
+    solution: 'SELECT Localite, Chiffre_affaires FROM agence;',
+    explanation: 'Sélectionne la localisation et le chiffre d’affaires de chaque agence.',
+    xp: 20
+  },
+  {
+    id: 'sql-33',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les agences dont le Chiffre_affaires est supérieur ou égal à 500000.',
+    hint: 'Utilisez WHERE Chiffre_affaires >= 500000.',
+    solution: 'SELECT * FROM agence WHERE Chiffre_affaires >= 500000;',
+    explanation: 'Filtre les agences à fort chiffre d’affaires.',
+    xp: 25
+  },
+  {
+    id: 'sql-34',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez la Localite et le Chiffre_affaires des agences triés par Chiffre_affaires décroissant.',
+    hint: 'Utilisez ORDER BY Chiffre_affaires DESC.',
+    solution: 'SELECT Localite, Chiffre_affaires FROM agence ORDER BY Chiffre_affaires DESC;',
+    explanation: 'Classe les agences du chiffre d’affaires le plus élevé au plus faible.',
+    xp: 25
+  },
+  {
+    id: 'sql-35',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom, le Prenom et la Ville des employés habitant à Paris ou Lyon.',
+    hint: "Utilisez WHERE Ville IN ('Paris', 'Lyon').",
+    solution: "SELECT Nom, Prenom, Ville FROM employer WHERE Ville IN ('Paris', 'Lyon');",
+    explanation: 'IN permet de tester l’appartenance à une liste de valeurs.',
+    xp: 25
+  },
+  {
+    id: 'sql-36',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom et le Salaire des employés dont le Salaire est compris entre 2500 et 4000.',
+    hint: 'Utilisez WHERE Salaire BETWEEN 2500 AND 4000.',
+    solution: 'SELECT Nom, Salaire FROM employer WHERE Salaire BETWEEN 2500 AND 4000;',
+    explanation: 'BETWEEN filtre les valeurs incluses dans un intervalle.',
+    xp: 25
+  },
+  {
+    id: 'sql-37',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le salaire moyen (AVG(Salaire)) par Ville dans la table employer.',
+    hint: 'Utilisez AVG(Salaire) avec GROUP BY Ville.',
+    solution: 'SELECT Ville, AVG(Salaire) FROM employer GROUP BY Ville;',
+    explanation: 'Calcule la moyenne des salaires regroupés par ville.',
+    xp: 30
+  },
+  {
+    id: 'sql-38',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre d’employés (COUNT(*)) par Ville dans la table employer.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY Ville.',
+    solution: 'SELECT Ville, COUNT(*) FROM employer GROUP BY Ville;',
+    explanation: 'Dénombre les employés présents dans chaque ville.',
+    xp: 30
+  },
+  {
+    id: 'sql-39',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez pour chaque agence (Ref) le cumul des salaires (SUM(Salaire)) des employés.',
+    hint: 'Utilisez SUM(Salaire) avec GROUP BY Ref.',
+    solution: 'SELECT Ref, SUM(Salaire) FROM employer GROUP BY Ref;',
+    explanation: 'Agrège la masse salariale par référence d’agence.',
+    xp: 30
+  },
+  {
+    id: 'sql-40',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez le titre et le statut de tous les projets dans la table projet.',
+    hint: 'Utilisez SELECT titre, statut FROM projet;',
+    solution: 'SELECT titre, statut FROM projet;',
+    explanation: 'Projette le titre et l’état d’avancement de chaque projet.',
+    xp: 20
+  },
+  {
+    id: 'sql-41',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: "Listez les projets dont le statut est 'En cours' dans la table projet.",
+    hint: "Utilisez WHERE statut = 'En cours'.",
+    solution: "SELECT * FROM projet WHERE statut = 'En cours';",
+    explanation: 'Filtre uniquement les projets actuellement actifs.',
+    xp: 25
+  },
+  {
+    id: 'sql-42',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le titre et le budget_proj des projets triés par budget_proj décroissant.',
+    hint: 'Utilisez ORDER BY budget_proj DESC.',
+    solution: 'SELECT titre, budget_proj FROM projet ORDER BY budget_proj DESC;',
+    explanation: 'Trie les projets du plus gros budget au plus petit.',
+    xp: 25
+  },
+  {
+    id: 'sql-43',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le budget total des projets (SUM(budget_proj)) par statut.',
+    hint: 'Utilisez SUM(budget_proj) avec GROUP BY statut.',
+    solution: 'SELECT statut, SUM(budget_proj) FROM projet GROUP BY statut;',
+    explanation: 'Cumule les budgets de projets selon leur statut.',
+    xp: 30
+  },
+  {
+    id: 'sql-44',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le Nom, le Prenom et la Localite de l’agence pour chaque employé.',
+    hint: 'Joignez employer et agence sur Ref.',
+    solution: 'SELECT employer.Nom, employer.Prenom, agence.Localite FROM employer JOIN agence ON employer.Ref = agence.Ref;',
+    explanation: 'Associe chaque employé à la localité de son agence.',
+    xp: 35
+  },
+  {
+    id: 'sql-45',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le titre du projet et le responsable du département associé.',
+    hint: 'Joignez projet et departement sur id_dept.',
+    solution: 'SELECT projet.titre, departement.responsable FROM projet JOIN departement ON projet.id_dept = departement.id_dept;',
+    explanation: 'Relie chaque projet au responsable de son département.',
+    xp: 35
+  },
+  {
+    id: 'sql-46',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le Nom de l’employé, le titre du projet et le nombre d’heures affectées.',
+    hint: 'Joignez affectation avec employer (Id_employe = Id) et avec projet (id_projet).',
+    solution: 'SELECT employer.Nom, projet.titre, affectation.heures FROM affectation JOIN employer ON affectation.Id_employe = employer.Id JOIN projet ON affectation.id_projet = projet.id_projet;',
+    explanation: 'Croise les affectations avec l’employé et le projet concerné.',
+    xp: 40
+  },
+  {
+    id: 'sql-47',
+    concept: 'GROUP BY',
+    diff: 'Avancé',
+    prompt: 'Calculez le total des heures (SUM(heures)) par employé (Id_employe) dans affectation.',
+    hint: 'Utilisez SUM(heures) avec GROUP BY Id_employe.',
+    solution: 'SELECT Id_employe, SUM(heures) FROM affectation GROUP BY Id_employe;',
+    explanation: 'Additionne les heures travaillées par identifiant d’employé.',
+    xp: 35
+  },
+  {
+    id: 'sql-48',
+    concept: 'GROUP BY',
+    diff: 'Expert',
+    prompt: 'Calculez le total des heures (SUM(heures)) par projet pour les affectations d’au moins 90 heures.',
+    hint: 'Filtrez heures >= 90 avec WHERE, regroupez par id_projet et utilisez SUM(heures).',
+    solution: 'SELECT id_projet, SUM(heures) FROM affectation WHERE heures >= 90 GROUP BY id_projet;',
+    explanation: 'Combine filtre ligne, agrégation par projet et somme des heures.',
+    xp: 45
+  },
+  {
+    id: 'sql-49',
+    concept: 'ORDER BY',
+    diff: 'Expert',
+    prompt: 'Affichez le nom_dept et le budget des départements triés par budget décroissant.',
+    hint: 'Utilisez ORDER BY budget DESC.',
+    solution: 'SELECT nom_dept, budget FROM departement ORDER BY budget DESC;',
+    explanation: 'Classe les départements selon leur dotation budgétaire.',
+    xp: 25
+  },
+  {
+    id: 'sql-50',
+    concept: 'WHERE',
+    diff: 'Expert',
+    prompt: 'Affichez les projets dont le budget_proj est supérieur à 20000 et dont le statut est En cours.',
+    hint: "Combinez budget_proj > 20000 AND statut = 'En cours'.",
+    solution: "SELECT * FROM projet WHERE budget_proj > 20000 AND statut = 'En cours';",
+    explanation: 'Filtre simultanément sur le budget et le statut d’exécution.',
+    xp: 35
+  },
+
+  // --- Kit E-commerce (utilisateur, achat, produit, commande, ligne_commande) ---
+  {
+    id: 'sql-51',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table achat.',
+    hint: 'Utilisez SELECT * FROM achat;',
+    solution: 'SELECT * FROM achat;',
+    explanation: 'Récupère l’ensemble des colonnes et lignes de la table achat.',
+    xp: 20
+  },
+  {
+    id: 'sql-52',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: "Affichez les achats réalisés par le client 'Pierre' dans la table achat.",
+    hint: "Filtrez avec WHERE client = 'Pierre'.",
+    solution: "SELECT * FROM achat WHERE client = 'Pierre';",
+    explanation: 'Sélectionne l’historique d’achats d’un client donné.',
+    xp: 20
+  },
+  {
+    id: 'sql-53',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez les achats dont le tarif est supérieur à 50 dans la table achat.',
+    hint: 'Utilisez WHERE tarif > 50.',
+    solution: 'SELECT * FROM achat WHERE tarif > 50;',
+    explanation: 'Filtre les transactions dépassant 50.',
+    xp: 20
+  },
+  {
+    id: 'sql-54',
+    concept: 'ORDER BY',
+    diff: 'Débutant',
+    prompt: 'Affichez le client, le tarif et la date des achats triés par tarif décroissant.',
+    hint: 'Utilisez ORDER BY tarif DESC.',
+    solution: 'SELECT client, tarif, date FROM achat ORDER BY tarif DESC;',
+    explanation: 'Trie les achats du montant le plus élevé au plus bas.',
+    xp: 20
+  },
+  {
+    id: 'sql-55',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les achats triés par date croissante.',
+    hint: 'Utilisez ORDER BY date ASC.',
+    solution: 'SELECT * FROM achat ORDER BY date ASC;',
+    explanation: 'Ordonne chronologiquement les achats du plus ancien au plus récent.',
+    xp: 25
+  },
+  {
+    id: 'sql-56',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre d’achats (COUNT(*)) par client dans la table achat.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY client.',
+    solution: 'SELECT client, COUNT(*) FROM achat GROUP BY client;',
+    explanation: 'Compte la fréquence d’achat par client.',
+    xp: 30
+  },
+  {
+    id: 'sql-57',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le tarif moyen (AVG(tarif)) par client dans la table achat.',
+    hint: 'Utilisez AVG(tarif) avec GROUP BY client.',
+    solution: 'SELECT client, AVG(tarif) FROM achat GROUP BY client;',
+    explanation: 'Calcule le panier moyen par client sur la table achat.',
+    xp: 30
+  },
+  {
+    id: 'sql-58',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_prod, la categorie et le stock de tous les produits.',
+    hint: 'Utilisez SELECT nom_prod, categorie, stock FROM produit;',
+    solution: 'SELECT nom_prod, categorie, stock FROM produit;',
+    explanation: 'Projette les attributs essentiels du catalogue produit.',
+    xp: 20
+  },
+  {
+    id: 'sql-59',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez les produits dont le prix est inférieur à 80 dans la table produit.',
+    hint: 'Utilisez WHERE prix < 80.',
+    solution: 'SELECT * FROM produit WHERE prix < 80;',
+    explanation: 'Filtre les produits abordables sous le seuil de 80.',
+    xp: 20
+  },
+  {
+    id: 'sql-60',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: "Affichez le nom_prod et le stock des produits de catégorie 'Accessoires' avec stock > 0.",
+    hint: "Combinez categorie = 'Accessoires' AND stock > 0.",
+    solution: "SELECT nom_prod, stock FROM produit WHERE categorie = 'Accessoires' AND stock > 0;",
+    explanation: 'Filtre les accessoires disponibles en stock.',
+    xp: 25
+  },
+  {
+    id: 'sql-61',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le nom_prod et le stock des produits triés par stock décroissant.',
+    hint: 'Utilisez ORDER BY stock DESC.',
+    solution: 'SELECT nom_prod, stock FROM produit ORDER BY stock DESC;',
+    explanation: 'Classe les produits du stock le plus important au plus faible.',
+    xp: 25
+  },
+  {
+    id: 'sql-62',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez le stock total (SUM(stock)) par categorie dans la table produit.',
+    hint: 'Utilisez SUM(stock) avec GROUP BY categorie.',
+    solution: 'SELECT categorie, SUM(stock) FROM produit GROUP BY categorie;',
+    explanation: 'Additionne les unités en stock par catégorie de produit.',
+    xp: 30
+  },
+  {
+    id: 'sql-63',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le prix moyen (AVG(prix)) par categorie dans la table produit.',
+    hint: 'Utilisez AVG(prix) avec GROUP BY categorie.',
+    solution: 'SELECT categorie, AVG(prix) FROM produit GROUP BY categorie;',
+    explanation: 'Calcule le prix moyen pratiqué dans chaque catégorie.',
+    xp: 30
+  },
+  {
+    id: 'sql-64',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez l’id_cmd, le client, le statut_cmd et le total_cmd de toutes les commandes.',
+    hint: 'Utilisez SELECT id_cmd, client, statut_cmd, total_cmd FROM commande;',
+    solution: 'SELECT id_cmd, client, statut_cmd, total_cmd FROM commande;',
+    explanation: 'Projette les informations clés de chaque commande.',
+    xp: 20
+  },
+  {
+    id: 'sql-65',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: "Listez les commandes dont le statut_cmd est 'Livré' dans la table commande.",
+    hint: "Utilisez WHERE statut_cmd = 'Livré'.",
+    solution: "SELECT * FROM commande WHERE statut_cmd = 'Livré';",
+    explanation: 'Filtre les commandes déjà livrées.',
+    xp: 25
+  },
+  {
+    id: 'sql-66',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre de commandes (COUNT(*)) par client dans la table commande.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY client.',
+    solution: 'SELECT client, COUNT(*) FROM commande GROUP BY client;',
+    explanation: 'Compte combien de commandes a passé chaque client.',
+    xp: 30
+  },
+  {
+    id: 'sql-67',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez l’id_cmd, le client et le nom_prod pour chaque ligne de commande.',
+    hint: 'Joignez ligne_commande avec commande (id_cmd) et produit (id_prod).',
+    solution: 'SELECT ligne_commande.id_cmd, commande.client, produit.nom_prod FROM ligne_commande JOIN commande ON ligne_commande.id_cmd = commande.id_cmd JOIN produit ON ligne_commande.id_prod = produit.id_prod;',
+    explanation: 'Relie chaque ligne de commande au client et au produit acheté.',
+    xp: 40
+  },
+  {
+    id: 'sql-68',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le nom_prod, la quantite et le prix_unit pour chaque ligne de commande.',
+    hint: 'Joignez ligne_commande et produit sur id_prod.',
+    solution: 'SELECT produit.nom_prod, ligne_commande.quantite, ligne_commande.prix_unit FROM ligne_commande JOIN produit ON ligne_commande.id_prod = produit.id_prod;',
+    explanation: 'Associe chaque ligne de commande au nom du produit correspondant.',
+    xp: 35
+  },
+  {
+    id: 'sql-69',
+    concept: 'GROUP BY',
+    diff: 'Avancé',
+    prompt: 'Calculez la quantité totale vendue (SUM(quantite)) par id_prod dans ligne_commande.',
+    hint: 'Utilisez SUM(quantite) avec GROUP BY id_prod.',
+    solution: 'SELECT id_prod, SUM(quantite) FROM ligne_commande GROUP BY id_prod;',
+    explanation: 'Agrège les quantités commandées pour chaque produit.',
+    xp: 35
+  },
+  {
+    id: 'sql-70',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table utilisateur.',
+    hint: 'Utilisez SELECT * FROM utilisateur;',
+    solution: 'SELECT * FROM utilisateur;',
+    explanation: 'Affiche l’intégralité des enregistrements de la table utilisateur.',
+    xp: 20
+  },
+  {
+    id: 'sql-71',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom, le Prenom et l’Age des utilisateurs dont l’Age est inférieur à 30.',
+    hint: 'Utilisez WHERE Age < 30.',
+    solution: 'SELECT Nom, Prenom, Age FROM utilisateur WHERE Age < 30;',
+    explanation: 'Filtre les utilisateurs de moins de 30 ans.',
+    xp: 25
+  },
+  {
+    id: 'sql-72',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre d’utilisateurs (COUNT(*)) par Ville dans la table utilisateur.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY Ville.',
+    solution: 'SELECT Ville, COUNT(*) FROM utilisateur GROUP BY Ville;',
+    explanation: 'Répartit les utilisateurs par ville.',
+    xp: 30
+  },
+  {
+    id: 'sql-73',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le Nom, le Prenom et l’Age des utilisateurs triés par Age décroissant.',
+    hint: 'Utilisez ORDER BY Age DESC.',
+    solution: 'SELECT Nom, Prenom, Age FROM utilisateur ORDER BY Age DESC;',
+    explanation: 'Trie les utilisateurs du plus âgé au plus jeune.',
+    xp: 25
+  },
+  {
+    id: 'sql-74',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le client, le statut_cmd, le nom_prod et le prix_unit des commandes.',
+    hint: 'Joignez ligne_commande avec commande et produit.',
+    solution: 'SELECT commande.client, commande.statut_cmd, produit.nom_prod, ligne_commande.prix_unit FROM ligne_commande JOIN commande ON ligne_commande.id_cmd = commande.id_cmd JOIN produit ON ligne_commande.id_prod = produit.id_prod;',
+    explanation: 'Affiche une vue détaillée des commandes, de leur statut et des produits.',
+    xp: 45
+  },
+
+  // --- Kit Bibliothèque (auteur, livre, emprunt) ---
+  {
+    id: 'sql-75',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le titre, l’annee et le genre de tous les livres de la table livre.',
+    hint: 'Utilisez SELECT titre, annee, genre FROM livre;',
+    solution: 'SELECT titre, annee, genre FROM livre;',
+    explanation: 'Projette les informations descriptives principales des livres.',
+    xp: 20
+  },
+  {
+    id: 'sql-76',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: "Affichez les livres dont le genre est 'Roman' dans la table livre.",
+    hint: "Filtrez avec WHERE genre = 'Roman'.",
+    solution: "SELECT * FROM livre WHERE genre = 'Roman';",
+    explanation: 'Filtre les ouvrages appartenant au genre Roman.',
+    xp: 20
+  },
+  {
+    id: 'sql-77',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez le titre et l’annee des livres publiés avant 1900.',
+    hint: 'Utilisez WHERE annee < 1900.',
+    solution: 'SELECT titre, annee FROM livre WHERE annee < 1900;',
+    explanation: 'Filtre les livres antérieurs à l’année 1900.',
+    xp: 20
+  },
+  {
+    id: 'sql-78',
+    concept: 'ORDER BY',
+    diff: 'Débutant',
+    prompt: 'Affichez le titre et l’annee des livres triés par annee croissante.',
+    hint: 'Utilisez ORDER BY annee ASC.',
+    solution: 'SELECT titre, annee FROM livre ORDER BY annee ASC;',
+    explanation: 'Classe les livres par ordre chronologique de parution.',
+    xp: 20
+  },
+  {
+    id: 'sql-79',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le titre et l’annee des livres triés par annee décroissante.',
+    hint: 'Utilisez ORDER BY annee DESC.',
+    solution: 'SELECT titre, annee FROM livre ORDER BY annee DESC;',
+    explanation: 'Trie les livres du plus récent au plus ancien.',
+    xp: 25
+  },
+  {
+    id: 'sql-80',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre de livres (COUNT(*)) par genre dans la table livre.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY genre.',
+    solution: 'SELECT genre, COUNT(*) FROM livre GROUP BY genre;',
+    explanation: 'Compte le nombre d’ouvrages disponibles par genre littéraire.',
+    xp: 30
+  },
+  {
+    id: 'sql-81',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre de livres (COUNT(*)) par auteur (id_auteur) dans la table livre.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY id_auteur.',
+    solution: 'SELECT id_auteur, COUNT(*) FROM livre GROUP BY id_auteur;',
+    explanation: 'Dénombre les livres enregistrés pour chaque identifiant d’auteur.',
+    xp: 30
+  },
+  {
+    id: 'sql-82',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les colonnes de la table auteur.',
+    hint: 'Utilisez SELECT * FROM auteur;',
+    solution: 'SELECT * FROM auteur;',
+    explanation: 'Affiche la liste complète des auteurs.',
+    xp: 20
+  },
+  {
+    id: 'sql-83',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: "Affichez le nom_auteur et le prenom_auteur des auteurs de nationalité 'France'.",
+    hint: "Filtrez avec WHERE pays_auteur = 'France'.",
+    solution: "SELECT nom_auteur, prenom_auteur FROM auteur WHERE pays_auteur = 'France';",
+    explanation: 'Filtre les auteurs selon leur pays.',
+    xp: 20
+  },
+  {
+    id: 'sql-84',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le lecteur, la date_emprunt et rendu de tous les emprunts.',
+    hint: 'Utilisez SELECT lecteur, date_emprunt, rendu FROM emprunt;',
+    solution: 'SELECT lecteur, date_emprunt, rendu FROM emprunt;',
+    explanation: 'Projette les informations essentielles des emprunts.',
+    xp: 20
+  },
+  {
+    id: 'sql-85',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Listez les emprunts non encore rendus (rendu = 0) dans la table emprunt.',
+    hint: 'Filtrez avec WHERE rendu = 0.',
+    solution: 'SELECT * FROM emprunt WHERE rendu = 0;',
+    explanation: 'Identifie les emprunts toujours en cours.',
+    xp: 25
+  },
+  {
+    id: 'sql-86',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Listez les emprunts déjà rendus (rendu = 1) dans la table emprunt.',
+    hint: 'Filtrez avec WHERE rendu = 1.',
+    solution: 'SELECT * FROM emprunt WHERE rendu = 1;',
+    explanation: 'Filtre les emprunts restitués.',
+    xp: 25
+  },
+  {
+    id: 'sql-87',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre d’emprunts (COUNT(*)) par lecteur dans la table emprunt.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY lecteur.',
+    solution: 'SELECT lecteur, COUNT(*) FROM emprunt GROUP BY lecteur;',
+    explanation: 'Calcule le nombre d’emprunts effectués par chaque lecteur.',
+    xp: 30
+  },
+  {
+    id: 'sql-88',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le titre du livre, son genre, le nom_auteur et le prenom_auteur.',
+    hint: 'Joignez livre et auteur sur livre.id_auteur = auteur.id_auteur.',
+    solution: 'SELECT livre.titre, livre.genre, auteur.nom_auteur, auteur.prenom_auteur FROM livre JOIN auteur ON livre.id_auteur = auteur.id_auteur;',
+    explanation: 'Associe chaque livre au nom et prénom complets de son auteur.',
+    xp: 35
+  },
+  {
+    id: 'sql-89',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le lecteur, le titre du livre et la date_emprunt pour les emprunts non rendus (rendu = 0).',
+    hint: 'Joignez emprunt et livre sur id_livre puis filtrez emprunt.rendu = 0.',
+    solution: 'SELECT emprunt.lecteur, livre.titre, emprunt.date_emprunt FROM emprunt JOIN livre ON emprunt.id_livre = livre.id_livre WHERE emprunt.rendu = 0;',
+    explanation: 'Combine jointure emprunt/livre et filtre sur les livres non rendus.',
+    xp: 40
+  },
+  {
+    id: 'sql-90',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le titre du livre, le nom_auteur et le lecteur pour chaque emprunt.',
+    hint: 'Joignez emprunt avec livre (id_livre) et livre avec auteur (id_auteur).',
+    solution: 'SELECT livre.titre, auteur.nom_auteur, emprunt.lecteur FROM emprunt JOIN livre ON emprunt.id_livre = livre.id_livre JOIN auteur ON livre.id_auteur = auteur.id_auteur;',
+    explanation: 'Jointure triple reliant l’emprunt, le livre et son auteur.',
+    xp: 45
+  },
+  {
+    id: 'sql-91',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le lecteur et la date_emprunt triés par date_emprunt décroissante.',
+    hint: 'Utilisez ORDER BY date_emprunt DESC.',
+    solution: 'SELECT lecteur, date_emprunt FROM emprunt ORDER BY date_emprunt DESC;',
+    explanation: 'Affiche les emprunts du plus récent au plus ancien.',
+    xp: 25
+  },
+  {
+    id: 'sql-92',
+    concept: 'WHERE',
+    diff: 'Expert',
+    prompt: "Affichez le titre et l’annee des livres écrits par l'auteur d'id_auteur = 1 après 1830.",
+    hint: 'Combinez id_auteur = 1 AND annee > 1830.',
+    solution: 'SELECT titre, annee FROM livre WHERE id_auteur = 1 AND annee > 1830;',
+    explanation: 'Filtre sur l’auteur et la date de publication.',
+    xp: 35
+  },
+
+  // --- Kit Scolarité (etudiant, cours, inscription) ---
+  {
+    id: 'sql-93',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_etud, le prenom_etud, la promo et la moyenne de tous les étudiants.',
+    hint: 'Utilisez SELECT nom_etud, prenom_etud, promo, moyenne FROM etudiant;',
+    solution: 'SELECT nom_etud, prenom_etud, promo, moyenne FROM etudiant;',
+    explanation: 'Projette les informations principales des étudiants.',
+    xp: 20
+  },
+  {
+    id: 'sql-94',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: 'Affichez les étudiants dont la moyenne est supérieure ou égale à 14.',
+    hint: 'Utilisez WHERE moyenne >= 14.',
+    solution: 'SELECT * FROM etudiant WHERE moyenne >= 14;',
+    explanation: 'Filtre les étudiants ayant au moins 14 de moyenne.',
+    xp: 20
+  },
+  {
+    id: 'sql-95',
+    concept: 'WHERE',
+    diff: 'Débutant',
+    prompt: "Affichez le nom_etud, le prenom_etud et la moyenne des étudiants de la promo 'BTS SIO 2'.",
+    hint: "Filtrez avec WHERE promo = 'BTS SIO 2'.",
+    solution: "SELECT nom_etud, prenom_etud, moyenne FROM etudiant WHERE promo = 'BTS SIO 2';",
+    explanation: 'Filtre les étudiants d’une promotion donnée.',
+    xp: 20
+  },
+  {
+    id: 'sql-96',
+    concept: 'ORDER BY',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_etud et la moyenne des étudiants triés par moyenne croissante.',
+    hint: 'Utilisez ORDER BY moyenne ASC.',
+    solution: 'SELECT nom_etud, moyenne FROM etudiant ORDER BY moyenne ASC;',
+    explanation: 'Trie les étudiants de la moyenne la plus faible à la plus élevée.',
+    xp: 20
+  },
+  {
+    id: 'sql-97',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez la moyenne générale (AVG(moyenne)) par promo dans la table etudiant.',
+    hint: 'Utilisez AVG(moyenne) avec GROUP BY promo.',
+    solution: 'SELECT promo, AVG(moyenne) FROM etudiant GROUP BY promo;',
+    explanation: 'Calcule la moyenne des moyennes par promotion.',
+    xp: 30
+  },
+  {
+    id: 'sql-98',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Comptez le nombre d’étudiants (COUNT(*)) par promo dans la table etudiant.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY promo.',
+    solution: 'SELECT promo, COUNT(*) FROM etudiant GROUP BY promo;',
+    explanation: 'Compte l’effectif étudiant par promotion.',
+    xp: 30
+  },
+  {
+    id: 'sql-99',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez l’intitule, les credits et le volume_h de tous les cours.',
+    hint: 'Utilisez SELECT intitule, credits, volume_h FROM cours;',
+    solution: 'SELECT intitule, credits, volume_h FROM cours;',
+    explanation: 'Projette les caractéristiques de chaque cours.',
+    xp: 20
+  },
+  {
+    id: 'sql-100',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les cours dont le volume_h est supérieur ou égal à 48.',
+    hint: 'Utilisez WHERE volume_h >= 48.',
+    solution: 'SELECT * FROM cours WHERE volume_h >= 48;',
+    explanation: 'Filtre les cours ayant un volume horaire d’au moins 48h.',
+    xp: 25
+  },
+  {
+    id: 'sql-101',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez l’intitule et le volume_h des cours triés par volume_h décroissant.',
+    hint: 'Utilisez ORDER BY volume_h DESC.',
+    solution: 'SELECT intitule, volume_h FROM cours ORDER BY volume_h DESC;',
+    explanation: 'Trie les cours du plus gros volume horaire au plus petit.',
+    xp: 25
+  },
+  {
+    id: 'sql-102',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez la note maximale (MAX(note)) par id_cours dans la table inscription.',
+    hint: 'Utilisez MAX(note) avec GROUP BY id_cours.',
+    solution: 'SELECT id_cours, MAX(note) FROM inscription GROUP BY id_cours;',
+    explanation: 'Récupère la meilleure note obtenue pour chaque cours.',
+    xp: 30
+  },
+  {
+    id: 'sql-103',
+    concept: 'GROUP BY',
+    diff: 'Intermédiaire',
+    prompt: 'Calculez la note minimale (MIN(note)) par id_cours dans la table inscription.',
+    hint: 'Utilisez MIN(note) avec GROUP BY id_cours.',
+    solution: 'SELECT id_cours, MIN(note) FROM inscription GROUP BY id_cours;',
+    explanation: 'Récupère la note la plus basse enregistrée pour chaque cours.',
+    xp: 30
+  },
+  {
+    id: 'sql-104',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez le nom_etud, le prenom_etud et la note de chaque inscription (jointure inscription et etudiant).',
+    hint: 'Joignez inscription et etudiant sur id_etud.',
+    solution: 'SELECT etudiant.nom_etud, etudiant.prenom_etud, inscription.note FROM inscription JOIN etudiant ON inscription.id_etud = etudiant.id_etud;',
+    explanation: 'Associe chaque note d’inscription à l’identité de l’étudiant.',
+    xp: 35
+  },
+  {
+    id: 'sql-105',
+    concept: 'JOIN',
+    diff: 'Avancé',
+    prompt: 'Affichez l’intitule du cours et la note pour chaque inscription (jointure inscription et cours).',
+    hint: 'Joignez inscription et cours sur id_cours.',
+    solution: 'SELECT cours.intitule, inscription.note FROM inscription JOIN cours ON inscription.id_cours = cours.id_cours;',
+    explanation: 'Associe chaque note au cours correspondant.',
+    xp: 35
+  },
+  {
+    id: 'sql-106',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les inscriptions dont la note est supérieure ou égale à 15.',
+    hint: 'Utilisez WHERE note >= 15.',
+    solution: 'SELECT * FROM inscription WHERE note >= 15;',
+    explanation: 'Filtre les notes égales ou supérieures à 15.',
+    xp: 25
+  },
+  {
+    id: 'sql-107',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le nom_etud, la promo, l’intitule du cours et la note pour les notes >= 14.',
+    hint: 'Joignez inscription, etudiant et cours puis filtrez inscription.note >= 14.',
+    solution: 'SELECT etudiant.nom_etud, etudiant.promo, cours.intitule, inscription.note FROM inscription JOIN etudiant ON inscription.id_etud = etudiant.id_etud JOIN cours ON inscription.id_cours = cours.id_cours WHERE inscription.note >= 14;',
+    explanation: 'Combine jointure triple et filtre sur la note.',
+    xp: 45
+  },
+  {
+    id: 'sql-108',
+    concept: 'GROUP BY',
+    diff: 'Avancé',
+    prompt: 'Comptez le nombre d’inscriptions (COUNT(*)) par id_etud dans la table inscription.',
+    hint: 'Utilisez COUNT(*) avec GROUP BY id_etud.',
+    solution: 'SELECT id_etud, COUNT(*) FROM inscription GROUP BY id_etud;',
+    explanation: 'Compte le nombre de cours suivis par chaque étudiant.',
+    xp: 35
+  },
+
+  // --- Compléments multi-concepts & variantes supplémentaires (sql-109 à sql-130) ---
+  {
+    id: 'sql-109',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les colonnes de la table agence.',
+    hint: 'Utilisez SELECT * FROM agence;',
+    solution: 'SELECT * FROM agence;',
+    explanation: 'Liste toutes les colonnes et lignes de la table agence.',
+    xp: 20
+  },
+  {
+    id: 'sql-110',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez le nom_dept et le responsable de tous les départements.',
+    hint: 'Utilisez SELECT nom_dept, responsable FROM departement;',
+    solution: 'SELECT nom_dept, responsable FROM departement;',
+    explanation: 'Projette le nom et le responsable de chaque département.',
+    xp: 20
+  },
+  {
+    id: 'sql-111',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les départements dont le budget est supérieur ou égal à 90000.',
+    hint: 'Utilisez WHERE budget >= 90000.',
+    solution: 'SELECT * FROM departement WHERE budget >= 90000;',
+    explanation: 'Filtre les départements ayant un budget d’au moins 90000.',
+    xp: 25
+  },
+  {
+    id: 'sql-112',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table affectation.',
+    hint: 'Utilisez SELECT * FROM affectation;',
+    solution: 'SELECT * FROM affectation;',
+    explanation: 'Affiche l’ensemble des affectations d’heures sur projets.',
+    xp: 20
+  },
+  {
+    id: 'sql-113',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les affectations dont le nombre d’heures est supérieur à 100.',
+    hint: 'Utilisez WHERE heures > 100.',
+    solution: 'SELECT * FROM affectation WHERE heures > 100;',
+    explanation: 'Filtre les affectations dépassant 100 heures.',
+    xp: 25
+  },
+  {
+    id: 'sql-114',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les affectations triées par heures décroissantes.',
+    hint: 'Utilisez ORDER BY heures DESC.',
+    solution: 'SELECT * FROM affectation ORDER BY heures DESC;',
+    explanation: 'Classe les affectations de la plus lourde à la plus légère.',
+    xp: 25
+  },
+  {
+    id: 'sql-115',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table produit.',
+    hint: 'Utilisez SELECT * FROM produit;',
+    solution: 'SELECT * FROM produit;',
+    explanation: 'Affiche l’ensemble des produits du catalogue.',
+    xp: 20
+  },
+  {
+    id: 'sql-116',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table commande.',
+    hint: 'Utilisez SELECT * FROM commande;',
+    solution: 'SELECT * FROM commande;',
+    explanation: 'Affiche l’ensemble des commandes enregistrées.',
+    xp: 20
+  },
+  {
+    id: 'sql-117',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table ligne_commande.',
+    hint: 'Utilisez SELECT * FROM ligne_commande;',
+    solution: 'SELECT * FROM ligne_commande;',
+    explanation: 'Affiche toutes les lignes détaillées des commandes.',
+    xp: 20
+  },
+  {
+    id: 'sql-118',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les lignes de commande dont le prix_unit est supérieur à 70.',
+    hint: 'Utilisez WHERE prix_unit > 70.',
+    solution: 'SELECT * FROM ligne_commande WHERE prix_unit > 70;',
+    explanation: 'Filtre les lignes de commande au prix unitaire supérieur à 70.',
+    xp: 25
+  },
+  {
+    id: 'sql-119',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table livre.',
+    hint: 'Utilisez SELECT * FROM livre;',
+    solution: 'SELECT * FROM livre;',
+    explanation: 'Affiche tous les livres présents dans la base.',
+    xp: 20
+  },
+  {
+    id: 'sql-120',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table emprunt.',
+    hint: 'Utilisez SELECT * FROM emprunt;',
+    solution: 'SELECT * FROM emprunt;',
+    explanation: 'Affiche l’historique complet des emprunts.',
+    xp: 20
+  },
+  {
+    id: 'sql-121',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table etudiant.',
+    hint: 'Utilisez SELECT * FROM etudiant;',
+    solution: 'SELECT * FROM etudiant;',
+    explanation: 'Affiche la liste complète des étudiants.',
+    xp: 20
+  },
+  {
+    id: 'sql-122',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table cours.',
+    hint: 'Utilisez SELECT * FROM cours;',
+    solution: 'SELECT * FROM cours;',
+    explanation: 'Affiche tous les cours disponibles.',
+    xp: 20
+  },
+  {
+    id: 'sql-123',
+    concept: 'SELECT',
+    diff: 'Débutant',
+    prompt: 'Affichez toutes les lignes de la table inscription.',
+    hint: 'Utilisez SELECT * FROM inscription;',
+    solution: 'SELECT * FROM inscription;',
+    explanation: 'Affiche toutes les inscriptions et notes associées.',
+    xp: 20
+  },
+  {
+    id: 'sql-124',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les achats effectués à partir de la date 2012-06-01 dans la table achat.',
+    hint: "Utilisez WHERE date >= '2012-06-01'.",
+    solution: "SELECT * FROM achat WHERE date >= '2012-06-01';",
+    explanation: 'Filtre les achats postérieurs ou égaux à la date indiquée.',
+    xp: 25
+  },
+  {
+    id: 'sql-125',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les commandes dont le total_cmd est supérieur à 120.',
+    hint: 'Utilisez WHERE total_cmd > 120.',
+    solution: 'SELECT * FROM commande WHERE total_cmd > 120;',
+    explanation: 'Filtre les commandes d’un montant total supérieur à 120.',
+    xp: 25
+  },
+  {
+    id: 'sql-126',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez le client, la date_cmd et le total_cmd des commandes triés par total_cmd décroissant.',
+    hint: 'Utilisez ORDER BY total_cmd DESC.',
+    solution: 'SELECT client, date_cmd, total_cmd FROM commande ORDER BY total_cmd DESC;',
+    explanation: 'Trie les commandes du montant total le plus élevé au plus faible.',
+    xp: 25
+  },
+  {
+    id: 'sql-127',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez les étudiants dont la moyenne est inférieure à 13.',
+    hint: 'Utilisez WHERE moyenne < 13.',
+    solution: 'SELECT * FROM etudiant WHERE moyenne < 13;',
+    explanation: 'Repère les étudiants ayant une moyenne inférieure à 13.',
+    xp: 25
+  },
+  {
+    id: 'sql-128',
+    concept: 'ORDER BY',
+    diff: 'Intermédiaire',
+    prompt: 'Affichez l’intitule et les credits des cours triés par credits décroissants.',
+    hint: 'Utilisez ORDER BY credits DESC.',
+    solution: 'SELECT intitule, credits FROM cours ORDER BY credits DESC;',
+    explanation: 'Trie les cours selon le nombre de crédits.',
+    xp: 25
+  },
+  {
+    id: 'sql-129',
+    concept: 'WHERE',
+    diff: 'Intermédiaire',
+    prompt: "Affichez le nom_auteur et le pays_auteur des auteurs dont le pays_auteur n'est pas 'France'.",
+    hint: "Utilisez WHERE pays_auteur <> 'France'.",
+    solution: "SELECT nom_auteur, pays_auteur FROM auteur WHERE pays_auteur <> 'France';",
+    explanation: 'Filtre les auteurs étrangers à la France.',
+    xp: 25
+  },
+  {
+    id: 'sql-130',
+    concept: 'JOIN',
+    diff: 'Expert',
+    prompt: 'Affichez le titre du projet, le budget_proj et le nom_dept du département.',
+    hint: 'Joignez projet et departement sur projet.id_dept = departement.id_dept.',
+    solution: 'SELECT projet.titre, projet.budget_proj, departement.nom_dept FROM projet JOIN departement ON projet.id_dept = departement.id_dept;',
+    explanation: 'Croise les projets, leurs budgets et le nom de leur département.',
+    xp: 40
+  }
+];
+
 function getAllSqlTemplates() {
-  return [...SQL_TEMPLATES, ...EXTRA_KIT_SQL_TEMPLATES];
+  return [...SQL_TEMPLATES, ...EXTRA_KIT_SQL_TEMPLATES, ...MASSIVE_SQL_TEMPLATES];
 }
 
 function extractReferencedTables(sql) {

@@ -160,7 +160,7 @@ body.ui-italic-text th {
   flex-wrap: wrap;
 }
 
-/* ---------- BARRE SUPÉRIEURE (.topbar) ---------- */
+/* ---------- BARRE SUPÉRIEURE (.topbar) — UNE SEULE LIGNE ÉPURÉE ---------- */
 .topbar {
   position: sticky;
   top: 0;
@@ -168,52 +168,76 @@ body.ui-italic-text th {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 7px 14px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(10px);
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 46px;
+  padding: 6px 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 96%, var(--elev)),
+    color-mix(in srgb, var(--surface) 90%, transparent)
+  );
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--bd);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
 }
 
-.top-left,
+.top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .top-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+  .top-right {
+    flex-wrap: wrap;
+  }
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-weight: 800;
-  font-size: 1rem;
-  letter-spacing: -0.01em;
+  font-size: 0.96rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 
 .brand-logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   background: linear-gradient(135deg, var(--sky), var(--ind));
   color: #061018;
   font-weight: 900;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--sky) 35%, transparent);
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   background: var(--elev);
   color: var(--tx2);
@@ -225,6 +249,39 @@ body.ui-italic-text th {
   color: var(--sky);
   border-color: color-mix(in srgb, var(--sky) 45%, var(--bd));
   background: color-mix(in srgb, var(--sky) 12%, var(--elev));
+}
+
+/* Puces de progression compactes & unifiées dans la topbar */
+.top-right .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--elev) 88%, var(--bg));
+  border: 1px solid var(--bd);
+  font-size: 0.72rem;
+  color: var(--tx2);
+  white-space: nowrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--elev);
+  border: 1px solid var(--bd);
+  font-size: 0.74rem;
+  color: var(--tx2);
+  white-space: nowrap;
+}
+
+.chip strong {
+  color: var(--tx);
+  font-weight: 700;
 }
 
 .status-badge {
@@ -247,23 +304,6 @@ body.ui-italic-text th {
   background: color-mix(in srgb, var(--ok) 12%, var(--elev));
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: var(--radius-sm);
-  background: var(--elev);
-  border: 1px solid var(--bd);
-  font-size: 0.76rem;
-  color: var(--tx2);
-  white-space: nowrap;
-}
-
-.chip strong {
-  color: var(--tx);
-}
-
 .timer-pill {
   font-family: var(--font-mono);
   font-weight: 700;
@@ -276,7 +316,7 @@ body.ui-italic-text th {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   padding: 6px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--bd);
@@ -291,8 +331,10 @@ body.ui-italic-text th {
 }
 
 .top-right .btn {
-  padding: 5px 9px;
-  font-size: 0.75rem;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 0.72rem;
 }
 
 .btn:hover:not(:disabled) {
@@ -383,12 +425,12 @@ textarea {
 /* ---------- LAYOUT PRINCIPAL & SIDEBAR GAUCHE ---------- */
 .app-shell {
   display: flex;
-  min-height: calc(100vh - 47px);
+  min-height: calc(100vh - 46px);
   align-items: stretch;
 }
 
 .sidebar-left {
-  width: 242px;
+  width: 248px;
   flex-shrink: 0;
   background: var(--surface);
   border-right: 1px solid var(--bd);
@@ -396,9 +438,9 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-height: calc(100vh - 47px);
+  max-height: calc(100vh - 46px);
   position: sticky;
-  top: 47px;
+  top: 46px;
   overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
 }
@@ -600,19 +642,19 @@ textarea {
 .kw-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 10px;
 }
 
 .kw {
-  padding: 3px 7px;
+  padding: 2px 6px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   font-weight: 700;
   color: var(--sky);
   background: var(--elev);
   border: 1px solid var(--bd);
-  border-radius: 6px;
+  border-radius: 5px;
   cursor: pointer;
 }
 

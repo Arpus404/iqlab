@@ -13,12 +13,6 @@ const SESSION_KEY = 'iqlab_v1_session';
 const MAX_SQL_LEN = 600;
 const MAX_CODE_LEN = 1400;
 
-const GENERATION_MODES = Object.freeze({
-  hybrid: { label: 'Hybride IA', badge: '✨ IA Hybride' },
-  gemini: { label: 'Gemini seul', badge: '✨ Gemini' },
-  local: { label: 'Local seul', badge: 'Local' }
-});
-
 const SQL_KEYWORDS = [
   'SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN',
   'IN', 'LIKE', 'IS NOT NULL', 'IS NULL', 'ORDER BY', 'ASC', 'DESC', 'LIMIT',
@@ -237,7 +231,7 @@ const COURSE_LESSONS = [
       'SELECT choisit les colonnes ou * pour toutes les colonnes.',
       'WHERE filtre les lignes avant l’affichage ; attention aux valeurs NULL (IS NULL / IS NOT NULL).'
     ],
-    codeExample: "SELECT Nom, Ville FROM employer WHERE Age >= 40;"
+    codeExample: 'SELECT Nom, Ville FROM employer WHERE Age >= 40;'
   },
   {
     domain: 'SQL',
@@ -282,8 +276,8 @@ const COURSE_LESSONS = [
     title: 'Fonctions, listes et compréhensions',
     summary: 'Écrire des fonctions claires et transformer des collections.',
     points: [
-      'Définissez des fonctions courtes et typées/documentées.',
-      'Les compréhensions de listes filtrent et transformes en une expression.'
+      'Définissez des fonctions courtes et structurées.',
+      'Les compréhensions de listes filtrent et transforment en une expression.'
     ],
     codeExample: 'def pairs(nums):\n    return [n for n in nums if n % 2 == 0]'
   },
@@ -474,7 +468,7 @@ const FONT_COLOR_PATTERNS = [
     apply: (root) => {
       root.classList.remove('font-pattern-prism');
       ['--tx', '--tx2', '--sky', '--ind', '--ok', '--warn', '--tok-kw', '--tok-str', '--tok-num']
-        .forEach(v => root.style.removeProperty(v));
+        .forEach((v) => root.style.removeProperty(v));
     }
   },
   {
@@ -595,10 +589,7 @@ function rowsToSchema(dbRows) {
     const first = rows[0] || {};
     const cols = Object.keys(first);
     const types = Object.fromEntries(
-      cols.map((c) => {
-        const v = first[c];
-        return [c, typeof v === 'number' ? 'NUMBER' : 'TEXT'];
-      })
+      cols.map((c) => [c, typeof first[c] === 'number' ? 'NUMBER' : 'TEXT'])
     );
     const m = meta[tName] || { pk: cols[0] || '', fk: {} };
     tables[tName] = { cols, types, pk: m.pk, fk: m.fk, rows };
@@ -885,7 +876,7 @@ function updateModePill() {
   if (mode === 'gemini') {
     pill.textContent = aiProviders.gemini
       ? '✨ Mode Gemini (Direct)'
-      : '⚠️ Mode Gemini (Non configuré / Repli)';
+      : '⚠️ Mode Gemini (Repli)';
     return;
   }
   pill.textContent = aiAvailable
@@ -932,10 +923,10 @@ function ensureGenModeSelectors() {
       saveState();
       syncGenModeControls();
       if (state.activeTab === 'code') {
-        if (state.genMode === 'local') pickCodeQuestion();
+        if (state.genMode === 'local') pickCodeQuestion('Local');
         else generateCodeQuestionWithAI();
       } else {
-        if (state.genMode === 'local') pickSqlQuestion();
+        if (state.genMode === 'local') pickSqlQuestion('Local');
         else generateSqlQuestionWithAI();
       }
     });
@@ -1525,7 +1516,7 @@ function setActiveTab(tabName) {
   $('miniWampBtn')?.classList.toggle('active', tabName === 'wamp');
 
   if (tabName === 'sql') {
-    if (!currentQ) pickSqlQuestion();
+    if (!currentQ) pickSqlQuestion('Local');
     renderSchema();
   } else if (tabName === 'ddl') {
     if (!currentDdl) pickDdlQuestion();
@@ -1535,7 +1526,7 @@ function setActiveTab(tabName) {
   } else if (tabName === 'course') {
     renderCourseView();
   } else if (tabName === 'code') {
-    if (!currentCodeQ) pickCodeQuestion();
+    if (!currentCodeQ) pickCodeQuestion('Local');
     renderCodeReference();
   } else if (tabName === 'wamp') {
     renderWampView();
@@ -2777,6 +2768,8 @@ function bindEvents() {
   $('themeSel')?.addEventListener('change', (e) => {
     state.ui.theme = e.target.value;
     state.ui.fontPattern = 'auto';
+    state.ui.fontColor = '';
+    state.ui.fontHue = null;
     applyUiSettings();
     saveState();
   });

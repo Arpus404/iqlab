@@ -711,6 +711,17 @@ function saveAccounts(accs) {
   }
 }
 
+function listLocalAccounts() {
+  const accs = loadAccounts();
+  return Object.values(accs).map((a) => ({
+    username: a.username,
+    xp: a.progress?.xp ?? 0,
+    scoreOk: a.progress?.scoreOk ?? 0,
+    scoreTotal: a.progress?.scoreTotal ?? 0,
+    updatedAt: a.updatedAt || null
+  }));
+}
+
 function loadSession() {
   try {
     const raw = localStorage.getItem(SESSION_KEY);

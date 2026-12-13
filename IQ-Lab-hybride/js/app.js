@@ -628,6 +628,7 @@ function defaultState() {
     solvedIds: [],
     solvedDdlIds: [],
     solvedCodeIds: [],
+    solvedModelSteps: [],
     badges: [],
     activeTab: 'sql',
     activeCodeDomain: 'CPP',
@@ -669,6 +670,7 @@ function loadState() {
     return {
       ...base,
       ...parsed,
+      solvedModelSteps: Array.isArray(parsed.solvedModelSteps) ? parsed.solvedModelSteps : [],
       collapsedTables: parsed.collapsedTables || {},
       ui: { ...base.ui, ...(parsed.ui || {}) },
       wamp: parsed.wamp && parsed.wamp.databases ? parsed.wamp : createInitialWampState()
@@ -740,6 +742,7 @@ function snapshotProgress() {
     solvedIds: [...(state.solvedIds || [])],
     solvedDdlIds: [...(state.solvedDdlIds || [])],
     solvedCodeIds: [...(state.solvedCodeIds || [])],
+    solvedModelSteps: [...(state.solvedModelSteps || [])],
     badges: [...(state.badges || [])]
   };
 }
@@ -753,6 +756,7 @@ function applyProgressSnapshot(prog) {
   state.solvedIds = Array.isArray(prog.solvedIds) ? [...prog.solvedIds] : [];
   state.solvedDdlIds = Array.isArray(prog.solvedDdlIds) ? [...prog.solvedDdlIds] : [];
   state.solvedCodeIds = Array.isArray(prog.solvedCodeIds) ? [...prog.solvedCodeIds] : [];
+  state.solvedModelSteps = Array.isArray(prog.solvedModelSteps) ? [...prog.solvedModelSteps] : [];
   state.badges = Array.isArray(prog.badges) ? [...prog.badges] : [];
   updateHeaderStats();
   renderBadges();
@@ -1298,12 +1302,20 @@ function updateHeaderStats() {
   if ($('streakDisp')) $('streakDisp').textContent = `${state.streak} 🔥`;
 }
 
-function awardPoints(pts, isCorrect) {
+function awardPoints(pts, isCorrect, countInScore = true) {
+  if (!countInScore) {
+    updateHeaderStats();
+    saveState();
+    return;
+  }
+
   state.scoreTotal += 1;
   if (isCorrect) {
     state.scoreOk += 1;
     state.streak += 1;
-    state.xp += pts;
+    if (pts > 0) {
+      state.xp += pts;
+    }
   } else {
     state.streak = 0;
   }
@@ -1653,20 +1665,20 @@ function handleValidateSql() {
   const isMatch = sameSelectResult(userSql, currentQ.solution, dbRows);
   const firstTime = !state.solvedIds.includes(currentQ.id);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = isMatch ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
+  const gained = isMatch && firstTime ? (currentQ.xp || 25) + bonus : 0;
 
   if (isMatch && firstTime) {
     state.solvedIds.push(currentQ.id);
     setStatusBadge($('statusLbl'), true, 'À résoudre', '✅ Déjà résolu');
   }
-  awardPoints(gained, isMatch);
+  awardPoints(gained, isMatch, !isMatch || firstTime);
 
   fb.className = `fb ${isMatch ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
   fb.innerHTML = `
     <div class="flex-bt">
       <strong>${isMatch ? '✅ Requête validée !' : '❌ Résultat différent de l’attendu'}</strong>
-      ${isMatch ? `<span class="pill ai">+${gained} XP</span>` : ''}
+      ${isMatch && gained > 0 ? `<span class="pill ai">+${gained} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
     ${execRes ? renderSelectResultHtml(execRes) : `<p class="res-note">Vérifie la syntaxe SQL de ta requête.</p>`}
@@ -1753,13 +1765,13 @@ function handleValidateDdl() {
   }
 
   const first = !state.solvedDdlIds.includes(currentDdl.id);
-  const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
+  const pts = ok && first ? (currentDdl.xp || 30) : 0;
 
   if (ok && first) {
     state.solvedDdlIds.push(currentDdl.id);
     setStatusBadge($('ddlStatusLbl'), true, 'À exécuter', '✅ Déjà validé');
   }
-  awardPoints(pts, ok);
+  awardPoints(pts, ok, !ok || first);
   renderDdlLiveTable(dmlRes);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
@@ -1767,7 +1779,7 @@ function handleValidateDdl() {
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Instruction validée !' : '❌ Résultat ou syntaxe non conforme'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${ok && pts > 0 ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
   `;
@@ -1872,6 +1884,8 @@ function renderModelView() {
 
     $('checkStep1Btn')?.addEventListener('click', () => {
       const allGood = sc.step1Questions.every((q, i) => state.mStep1Answers[i] === q.answer);
+      const stepKey = `${sc.id}-s1`;
+      const first = !state.solvedModelSteps.includes(stepKey);
       const fb = $('mFbBox');
       if (!allGood) {
         if (fb) {
@@ -1879,11 +1893,12 @@ function renderModelView() {
           fb.classList.remove('hidden');
           fb.innerHTML = `<strong>❌ Vérifie les cardinalités et clés étrangères.</strong>`;
         }
-        awardPoints(0, false);
+        awardPoints(0, false, true);
         return;
       }
+      if (first) state.solvedModelSteps.push(stepKey);
       if (!state.badges.includes('mcd_pro')) state.badges.push('mcd_pro');
-      awardPoints(25, true);
+      awardPoints(first ? 25 : 0, true, first);
       state.modelStep = 2;
       saveState();
       renderModelView();
@@ -1909,7 +1924,10 @@ function renderModelView() {
       const txt = ($('mldInput')?.value || '').trim();
       state.mStep2Text = txt;
       const ok = txt.length >= 12;
-      awardPoints(ok ? 25 : 0, ok);
+      const stepKey = `${sc.id}-s2`;
+      const first = !state.solvedModelSteps.includes(stepKey);
+      if (ok && first) state.solvedModelSteps.push(stepKey);
+      awardPoints(ok && first ? 25 : 0, ok, !ok || first);
       if (ok) {
         if (!state.badges.includes('mld_architect')) state.badges.push('mld_architect');
         state.modelStep = 3;
@@ -1937,7 +1955,10 @@ function renderModelView() {
       const sqlTxt = ($('mSqlInput')?.value || '').trim();
       state.mStep3Text = sqlTxt;
       const ok = /CREATE\s+TABLE/i.test(sqlTxt);
-      awardPoints(ok ? 35 : 0, ok);
+      const stepKey = `${sc.id}-s3`;
+      const first = !state.solvedModelSteps.includes(stepKey);
+      if (ok && first) state.solvedModelSteps.push(stepKey);
+      awardPoints(ok && first ? 35 : 0, ok, !ok || first);
       if (ok && !state.badges.includes('ddl_builder')) state.badges.push('ddl_builder');
       saveState();
       const fb = $('mFbBox');
@@ -2118,20 +2139,20 @@ function handleValidateCode() {
   const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
   const ok = missing.length === 0 && code.length >= 10;
   const first = !state.solvedCodeIds.includes(currentCodeQ.id);
-  const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
+  const pts = ok && first ? (currentCodeQ.xp || 25) : 0;
 
   if (ok && first) {
     state.solvedCodeIds.push(currentCodeQ.id);
     setStatusBadge($('codeStatusLbl'), true, 'À résoudre', '✅ Déjà validé');
   }
-  awardPoints(pts, ok);
+  awardPoints(pts, ok, !ok || first);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('codeFbBox').classList.remove('hidden');
   $('codeFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Code validé !' : '❌ Éléments manquants'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${ok && pts > 0 ? `<span class="pill ai">+${pts} XP</span>` : ''}
     </div>
     <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Vérifie la présence de : ${escapeHtml(missing.join(', '))}`}</p>
   `;
@@ -2730,69 +2751,4 @@ function init() {
   checkAiConnection();
 }
 
-/* ---------- TOPBAR SUR UNE SEULE LIGNE (ANCRAGE GAUCHE / DROITE) ---------- */
-(function forceSingleLineTopbar() {
-  function fitTopbar() {
-    const topbar = document.querySelector(".topbar");
-    const left = document.querySelector(".top-left");
-    const right = document.querySelector(".top-right");
-    if (!topbar || !left || !right) return;
-
-    topbar.style.display = "flex";
-    topbar.style.flexDirection = "row";
-    topbar.style.flexWrap = "nowrap";
-    topbar.style.alignItems = "center";
-    topbar.style.justifyContent = "space-between";
-    topbar.style.gap = "8px";
-
-    left.style.display = "flex";
-    left.style.flexDirection = "row";
-    left.style.flexWrap = "nowrap";
-    left.style.alignItems = "center";
-    left.style.flexShrink = "0";
-
-    right.style.display = "flex";
-    right.style.flexDirection = "row";
-    right.style.flexWrap = "nowrap";
-    right.style.alignItems = "center";
-    right.style.justifyContent = "flex-end";
-    right.style.marginLeft = "auto";
-    right.style.flexShrink = "0";
-
-    const modePill = topbar.querySelector("#modePill");
-    const chips = Array.from(right.querySelectorAll(".chip"));
-
-    // Réinitialise avant mesure
-    if (modePill) modePill.style.display = "";
-    chips.forEach((c) => {
-      c.style.display = "";
-    });
-
-    const isOverflowing = () =>
-      left.getBoundingClientRect().width + right.getBoundingClientRect().width + 24 >
-      topbar.getBoundingClientRect().width;
-
-    if (!isOverflowing()) return;
-
-    // 1. Masque le badge "IA hybride disponible" si besoin
-    if (modePill && isOverflowing()) {
-      modePill.style.display = "none";
-    }
-
-    // 2. Masque d'abord les puces secondaires (Score / Série) si ça dépasse encore
-    for (let i = chips.length - 1; i >= 1 && isOverflowing(); i--) {
-      chips[i].style.display = "none";
-    }
-
-    // 3. En dernier recours sur fenêtre très étroite, masque aussi la première puce
-    if (chips[0] && isOverflowing()) {
-      chips[0].style.display = "none";
-    }
-  }
-
-  window.addEventListener("DOMContentLoaded", fitTopbar);
-  window.addEventListener("load", fitTopbar);
-  window.addEventListener("resize", fitTopbar);
-  setTimeout(fitTopbar, 100);
-})();
 init();

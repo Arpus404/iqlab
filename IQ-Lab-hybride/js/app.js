@@ -1166,6 +1166,82 @@ function openAccountModal() {
   $('accountModal')?.classList.remove('hidden');
 }
 
+/* ---------- BOÎTE À IDÉES (WEBHOOK DISCORD VIA WORKER) ---------- */
+function initFeedbackModal() {
+  const modal = $('ideaModal');
+  const openBtn = $('ideaBtn');
+  const closeBtn = $('closeIdeaBtn');
+  const cancelBtn = $('cancelIdeaBtn');
+  const sendBtn = $('sendIdeaBtn');
+  const catSel = $('ideaCategorySel');
+  const authorInp = $('ideaAuthorInput');
+  const msgInp = $('ideaMessageInput');
+  const statusEl = $('ideaStatus');
+
+  if (!modal || !openBtn || !sendBtn || !msgInp) return;
+
+  const setStatus = (text, color = 'var(--tx2)') => {
+    if (!statusEl) return;
+    statusEl.textContent = text;
+    statusEl.style.color = color;
+  };
+
+  const openModal = () => {
+    setStatus('');
+    if (authorInp && !authorInp.value.trim() && currentUser?.username) {
+      authorInp.value = currentUser.username;
+    }
+    modal.classList.remove('hidden');
+    msgInp.focus();
+  };
+
+  const closeModal = () => {
+    modal.classList.add('hidden');
+  };
+
+  openBtn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+
+  sendBtn.addEventListener('click', async () => {
+    const message = msgInp.value.trim();
+    const category = catSel?.value || 'Idée / Suggestion';
+    const author = (authorInp?.value || '').trim() || currentUser?.username || 'Anonyme';
+
+    if (message.length < 5) {
+      setStatus('Écris au moins 5 caractères avant d’envoyer.', 'var(--err, #f87171)');
+      msgInp.focus();
+      return;
+    }
+
+    sendBtn.disabled = true;
+    setStatus('Envoi en cours vers Discord...');
+
+    try {
+      const res = await fetch(`${AI_API_BASE}/api/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, author, message })
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || `Erreur HTTP ${res.status}`);
+      }
+
+      msgInp.value = '';
+      setStatus('Merci ! Ton message a bien été publié sur Discord.', 'var(--ok, #4ade80)');
+    } catch (err) {
+      setStatus(err?.message || 'Impossible d’envoyer le message.', 'var(--err, #f87171)');
+    } finally {
+      sendBtn.disabled = false;
+    }
+  });
+}
+
 /* ---------- PERSONNALISATION TYPO & COULEURS ---------- */
 function hexToRgb(hex) {
   const clean = String(hex || '').replace('#', '').trim();
@@ -2833,6 +2909,7 @@ function init() {
   }
 
   ensureAccountUi();
+  initFeedbackModal();
   ensureGenModeSelectors();
   applyUiSettings();
   applySidebarState();

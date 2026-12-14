@@ -278,6 +278,7 @@ function defaultState() {
     concept: 'Toutes',
     genMode: 'hybrid',
     ddlCat: 'Toutes',
+    ddlDiff: 'Toutes',
     codeDiff: 'Toutes',
     scenarioId: MODEL_SCENARIOS[0].id,
     modelStep: 1,
@@ -309,6 +310,7 @@ function loadState() {
       ...base,
       ...parsed,
       genMode: normalizeGenMode(parsed.genMode),
+      ddlDiff: parsed.ddlDiff || 'Toutes',
       schemaKit: SCHEMA_KITS[parsed.schemaKit] ? parsed.schemaKit : 'complet',
       collapsedTables: parsed.collapsedTables || {},
       ui: { ...base.ui, ...(parsed.ui || {}) },
@@ -477,10 +479,6 @@ function highlightSqlTokens(sql) {
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
 }
 
-/**
- * Valide une réponse sans jamais cumuler l'XP ou les compteurs
- * si l'utilisateur clique plusieurs fois sur la même question déjà résolue.
- */
 function submitQuestionOnce({ listKey, itemId, isCorrect, baseXp = 25, bonusXp = 0 }) {
   const solvedList = Array.isArray(state[listKey]) ? state[listKey] : (state[listKey] = []);
   const attemptedList = Array.isArray(state.attemptedIds) ? state.attemptedIds : (state.attemptedIds = []);
@@ -587,6 +585,9 @@ function syncGenModeControls() {
   document.querySelectorAll('[data-genmode-select]').forEach((sel) => {
     if (sel.value !== mode) sel.value = mode;
   });
+  if ($('ddlDiffSel') && $('ddlDiffSel').value !== (state.ddlDiff || 'Toutes')) {
+    $('ddlDiffSel').value = state.ddlDiff || 'Toutes';
+  }
   updateModePill();
 }
 
@@ -617,7 +618,7 @@ function getDefaultEngineLabel() {
 }
 
 function ensureGenModeSelectors() {
-  const buildSelectHtml = (id) => `
+  const buildModeSelectHtml = (id) => `
     <div style="margin-top:8px;">
       <label class="lbl" for="${id}">MODE DE GÉNÉRATION</label>
       <select id="${id}" data-genmode-select="1">
@@ -630,13 +631,43 @@ function ensureGenModeSelectors() {
 
   if ($('sqlFiltersBox') && !$('sqlGenModeSel')) {
     const wrap = document.createElement('div');
-    wrap.innerHTML = buildSelectHtml('sqlGenModeSel');
+    wrap.innerHTML = buildModeSelectHtml('sqlGenModeSel');
     $('sqlFiltersBox').appendChild(wrap.firstElementChild);
+  }
+
+  if ($('ddlFiltersBox')) {
+    if (!$('ddlDiffSel')) {
+      const diffWrap = document.createElement('div');
+      diffWrap.style.marginTop = '8px';
+      diffWrap.innerHTML = `
+        <label class="lbl" for="ddlDiffSel">DIFFICULTÉ</label>
+        <select id="ddlDiffSel">
+          <option value="Toutes">Toutes</option>
+          <option value="Débutant">Débutant</option>
+          <option value="Intermédiaire">Intermédiaire</option>
+          <option value="Avancé">Avancé</option>
+          <option value="Expert">Expert</option>
+        </select>
+      `;
+      $('ddlFiltersBox').appendChild(diffWrap);
+      $('ddlDiffSel')?.addEventListener('change', (e) => {
+        state.ddlDiff = e.target.value;
+        saveState();
+        if (normalizeGenMode(state.genMode) === 'local') pickDdlQuestion('Local');
+        else generateDdlQuestionWithAI();
+      });
+    }
+
+    if (!$('ddlGenModeSel')) {
+      const modeWrap = document.createElement('div');
+      modeWrap.innerHTML = buildModeSelectHtml('ddlGenModeSel');
+      $('ddlFiltersBox').appendChild(modeWrap.firstElementChild);
+    }
   }
 
   if ($('codeFiltersBox') && !$('codeGenModeSel')) {
     const wrap = document.createElement('div');
-    wrap.innerHTML = buildSelectHtml('codeGenModeSel');
+    wrap.innerHTML = buildModeSelectHtml('codeGenModeSel');
     $('codeFiltersBox').appendChild(wrap.firstElementChild);
   }
 
@@ -650,6 +681,9 @@ function ensureGenModeSelectors() {
       if (state.activeTab === 'code') {
         if (state.genMode === 'local') pickCodeQuestion('Local');
         else generateCodeQuestionWithAI();
+      } else if (state.activeTab === 'ddl') {
+        if (state.genMode === 'local') pickDdlQuestion('Local');
+        else generateDdlQuestionWithAI();
       } else {
         if (state.genMode === 'local') pickSqlQuestion('Local');
         else generateSqlQuestionWithAI();
@@ -1376,7 +1410,7 @@ function setActiveTab(tabName) {
     }
     renderSchema();
   } else if (tabName === 'ddl') {
-    if (!currentDdl) pickDdlQuestion();
+    if (!currentDdl) pickDdlQuestion('Local');
     renderDdlLiveTable();
   } else if (tabName === 'model') {
     renderModelView();
@@ -1723,31 +1757,101 @@ function isDdlCompatibleWithActiveKit(ex) {
 function getFilteredDdlExercises() {
   const kitPool = DDL_EXERCISES.filter(isDdlCompatibleWithActiveKit);
   const basePool = kitPool.length ? kitPool : DDL_EXERCISES;
-  if (state.ddlCat === 'Toutes') return basePool;
-  const byCat = basePool.filter((ex) => ex.cat === state.ddlCat);
+  const diffFilter = state.ddlDiff || 'Toutes';
+
+  const exact = basePool.filter((ex) => {
+    const catOk = state.ddlCat === 'Toutes' || ex.cat === state.ddlCat;
+    const diffOk = diffFilter === 'Toutes' || ex.diff === diffFilter;
+    return catOk && diffOk;
+  });
+  if (exact.length) return exact;
+
+  const byCat = basePool.filter((ex) => state.ddlCat === 'Toutes' || ex.cat === state.ddlCat);
   return byCat.length ? byCat : basePool;
 }
 
-function pickDdlQuestion() {
-  const pool = getFilteredDdlExercises();
-  const candidates = pool.filter((ex) => !currentDdl || ex.id !== currentDdl.id);
-  const list = candidates.length ? candidates : pool;
-  currentDdl = list[Math.floor(Math.random() * list.length)];
-
-  if ($('ddlCatPill')) $('ddlCatPill').textContent = currentDdl.cat;
-  if ($('ddlDiffPill')) $('ddlDiffPill').textContent = currentDdl.diff;
-  if ($('ddlPrompt')) $('ddlPrompt').textContent = currentDdl.prompt;
+function displayDdlQuestion(exObj) {
+  currentDdl = exObj;
+  if ($('ddlCatPill')) $('ddlCatPill').textContent = exObj.cat || 'DDL / DML';
+  if ($('ddlDiffPill')) $('ddlDiffPill').textContent = exObj.diff || 'Débutant';
+  if ($('ddlPrompt')) $('ddlPrompt').textContent = exObj.prompt;
   if ($('ddlHintBox')) {
-    $('ddlHintBox').textContent = currentDdl.hint;
+    $('ddlHintBox').textContent = exObj.hint || 'Vérifie la syntaxe DDL/DML et les colonnes.';
     $('ddlHintBox').classList.add('hidden');
   }
-  const done = state.solvedDdlIds.includes(currentDdl.id);
+  const done = state.solvedDdlIds.includes(exObj.id);
   setStatusBadge($('ddlStatusLbl'), done, 'À exécuter', '✅ Déjà validé');
   if ($('ddlFbBox')) {
     $('ddlFbBox').className = 'hidden';
     $('ddlFbBox').innerHTML = '';
   }
   renderDdlLiveTable(null);
+}
+
+function pickDdlQuestion() {
+  const pool = getFilteredDdlExercises();
+  const candidates = pool.filter((ex) => !currentDdl || ex.id !== currentDdl.id);
+  const list = candidates.length ? candidates : pool;
+  displayDdlQuestion(list[Math.floor(Math.random() * list.length)]);
+}
+
+async function generateDdlQuestionWithAI() {
+  if (isGeneratingAi) return;
+  const mode = normalizeGenMode(state.genMode);
+  if (mode === 'local' || !aiAvailable) {
+    pickDdlQuestion();
+    return;
+  }
+
+  const regenBtn = $('regenDdlBtn');
+  isGeneratingAi = true;
+  if (regenBtn) {
+    regenBtn.disabled = true;
+    regenBtn.innerHTML = '<span class="spin" style="display:inline-block;">↻</span> Génération IA...';
+  }
+
+  try {
+    const resp = await fetch(`${AI_API_BASE}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'ddl',
+        cat: state.ddlCat,
+        diff: state.ddlDiff || 'Toutes',
+        schemaKit: state.schemaKit,
+        tables: Object.keys(dbRows || {}),
+        mode
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    const item = data.exercise || data.question || data;
+    if (!item || !item.prompt || !item.solution) {
+      throw new Error('Réponse DDL incomplète');
+    }
+
+    displayDdlQuestion({
+      id: item.id || `ai-ddl-${Date.now()}`,
+      cat: item.cat || (state.ddlCat !== 'Toutes' ? state.ddlCat : 'CREATE TABLE'),
+      diff: item.diff || (state.ddlDiff && state.ddlDiff !== 'Toutes' ? state.ddlDiff : 'Intermédiaire'),
+      prompt: item.prompt,
+      hint: item.hint || 'Vérifie le nom de la table, des colonnes et des contraintes.',
+      solution: item.solution,
+      explanation: item.explanation || 'Exercice DDL/DML généré par IA.',
+      xp: Number(item.xp || 30)
+    });
+  } catch (err) {
+    pickDdlQuestion();
+    showAlert(`IA DDL indisponible (${err?.message || 'erreur'}) — repli sur le catalogue local.`);
+  } finally {
+    isGeneratingAi = false;
+    if (regenBtn) {
+      regenBtn.disabled = false;
+      regenBtn.innerHTML = '🔄 Régénérer une question';
+    }
+  }
 }
 
 function renderDdlLiveTable(dmlRes = null) {
@@ -2614,9 +2718,10 @@ function bindEvents() {
   $('ddlCatSel')?.addEventListener('change', (e) => {
     state.ddlCat = e.target.value;
     saveState();
-    pickDdlQuestion();
+    if (normalizeGenMode(state.genMode) === 'local') pickDdlQuestion();
+    else generateDdlQuestionWithAI();
   });
-  $('regenDdlBtn')?.addEventListener('click', pickDdlQuestion);
+  $('regenDdlBtn')?.addEventListener('click', generateDdlQuestionWithAI);
   $('ddlHintBtn')?.addEventListener('click', () => $('ddlHintBox')?.classList.toggle('hidden'));
   $('clearDdlBtn')?.addEventListener('click', () => {
     if ($('ddlEditor')) $('ddlEditor').value = '';
@@ -2842,6 +2947,7 @@ function init() {
   if ($('diffSel')) $('diffSel').value = state.diff;
   if ($('conceptSel')) $('conceptSel').value = state.concept;
   if ($('ddlCatSel')) $('ddlCatSel').value = state.ddlCat;
+  if ($('ddlDiffSel')) $('ddlDiffSel').value = state.ddlDiff || 'Toutes';
   if ($('codeDiffSel')) $('codeDiffSel').value = state.codeDiff;
   if ($('codeDomQuickSel')) $('codeDomQuickSel').value = state.activeCodeDomain;
 

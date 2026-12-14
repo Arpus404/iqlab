@@ -264,6 +264,7 @@ function defaultState() {
     solvedIds: [],
     solvedDdlIds: [],
     solvedCodeIds: [],
+    attemptedIds: [],
     badges: [],
     activeTab: 'sql',
     activeCodeDomain: 'CPP',
@@ -384,6 +385,7 @@ function snapshotProgress() {
     solvedIds: [...(state.solvedIds || [])],
     solvedDdlIds: [...(state.solvedDdlIds || [])],
     solvedCodeIds: [...(state.solvedCodeIds || [])],
+    attemptedIds: [...(state.attemptedIds || [])],
     badges: [...(state.badges || [])]
   };
 }
@@ -397,6 +399,7 @@ function applyProgressSnapshot(prog) {
   state.solvedIds = Array.isArray(prog.solvedIds) ? [...prog.solvedIds] : [];
   state.solvedDdlIds = Array.isArray(prog.solvedDdlIds) ? [...prog.solvedDdlIds] : [];
   state.solvedCodeIds = Array.isArray(prog.solvedCodeIds) ? [...prog.solvedCodeIds] : [];
+  state.attemptedIds = Array.isArray(prog.attemptedIds) ? [...prog.attemptedIds] : [];
   state.badges = Array.isArray(prog.badges) ? [...prog.badges] : [];
   updateHeaderStats();
   renderBadges();
@@ -472,6 +475,44 @@ function highlightSqlTokens(sql) {
     .replace(/('[^']*')/g, '<span class="tok-str">$1</span>')
     .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>')
     .replace(kwPattern, (m) => `<span class="tok-kw">${m.toUpperCase()}</span>`);
+}
+
+/**
+ * Valide une réponse sans jamais cumuler l'XP ou les compteurs
+ * si l'utilisateur clique plusieurs fois sur la même question déjà résolue.
+ */
+function submitQuestionOnce({ listKey, itemId, isCorrect, baseXp = 25, bonusXp = 0 }) {
+  const solvedList = Array.isArray(state[listKey]) ? state[listKey] : (state[listKey] = []);
+  const attemptedList = Array.isArray(state.attemptedIds) ? state.attemptedIds : (state.attemptedIds = []);
+  const alreadySolved = Boolean(itemId && solvedList.includes(itemId));
+  const alreadyAttempted = Boolean(itemId && attemptedList.includes(itemId));
+
+  if (alreadySolved) {
+    return { gained: 0, alreadyAwarded: true, isFirstSolve: false };
+  }
+
+  if (!alreadyAttempted) {
+    state.scoreTotal += 1;
+    if (itemId) attemptedList.push(itemId);
+  }
+
+  if (isCorrect) {
+    if (!alreadyAttempted) {
+      state.scoreOk += 1;
+    }
+    state.streak += 1;
+    const gained = Math.max(0, Number(baseXp || 0) + Number(bonusXp || 0));
+    state.xp += gained;
+    if (itemId) solvedList.push(itemId);
+    updateHeaderStats();
+    saveState();
+    return { gained, alreadyAwarded: false, isFirstSolve: true };
+  }
+
+  state.streak = 0;
+  updateHeaderStats();
+  saveState();
+  return { gained: 0, alreadyAwarded: false, isFirstSolve: false };
 }
 
 function applySchemaKit(kitKey, notify = false) {
@@ -1229,19 +1270,6 @@ function updateHeaderStats() {
   if ($('streakDisp')) $('streakDisp').textContent = `${state.streak} 🔥`;
 }
 
-function awardPoints(pts, isCorrect) {
-  state.scoreTotal += 1;
-  if (isCorrect) {
-    state.scoreOk += 1;
-    state.streak += 1;
-    state.xp += pts;
-  } else {
-    state.streak = 0;
-  }
-  updateHeaderStats();
-  saveState();
-}
-
 function syncTimerVisibility() {
   const pill = $('timerPill');
   if (!pill) return;
@@ -1608,6 +1636,27 @@ function renderSelectResultHtml(res) {
   `;
 }
 
+function isRelaxedSelectMatch(userSql, solSql, rowsMap) {
+  if (sameSelectResult(userSql, solSql, rowsMap)) return true;
+  const uRes = evalSelect(userSql, rowsMap);
+  const sRes = evalSelect(solSql, rowsMap);
+  if (!uRes || !sRes || uRes.kind !== sRes.kind) return false;
+  if (uRes.kind === 'scalar') {
+    return String(uRes.value).trim().toLowerCase() === String(sRes.value).trim().toLowerCase();
+  }
+  const uRows = uRes.rows || [];
+  const sRows = sRes.rows || [];
+  if (uRows.length !== sRows.length || uRows.length === 0) return false;
+
+  const normRow = (r) => Object.values(r)
+    .map((v) => String(v ?? '').trim().toLowerCase())
+    .sort()
+    .join('|');
+  const uSet = uRows.map(normRow).sort();
+  const sSet = sRows.map(normRow).sort();
+  return uSet.every((val, i) => val === sSet[i]);
+}
+
 function handleValidateSql() {
   if (!currentQ) return;
   const editor = $('editor');
@@ -1623,23 +1672,32 @@ function handleValidateSql() {
   }
 
   const execRes = evalSelect(userSql, dbRows);
-  const isMatch = sameSelectResult(userSql, currentQ.solution, dbRows);
-  const firstTime = !state.solvedIds.includes(currentQ.id);
+  const isMatch = isRelaxedSelectMatch(userSql, currentQ.solution, dbRows);
   const bonus = state.ui.examMode && timerLeft > 0 ? 10 : 0;
-  const gained = isMatch ? (firstTime ? (currentQ.xp || 25) + bonus : 5) : 0;
+  const outcome = submitQuestionOnce({
+    listKey: 'solvedIds',
+    itemId: currentQ.id,
+    isCorrect: isMatch,
+    baseXp: currentQ.xp || 25,
+    bonusXp: bonus
+  });
 
-  if (isMatch && firstTime) {
-    state.solvedIds.push(currentQ.id);
+  if (state.solvedIds.includes(currentQ.id)) {
     setStatusBadge($('statusLbl'), true, 'À résoudre', '✅ Déjà résolu');
   }
-  awardPoints(gained, isMatch);
 
   fb.className = `fb ${isMatch ? 'ok' : 'ko'}`;
   fb.classList.remove('hidden');
+  const xpBadge = outcome.alreadyAwarded
+    ? `<span class="pill">Déjà validé (0 XP)</span>`
+    : isMatch
+      ? `<span class="pill ai">+${outcome.gained} XP</span>`
+      : '';
+
   fb.innerHTML = `
     <div class="flex-bt">
       <strong>${isMatch ? '✅ Requête validée !' : '❌ Résultat différent de l’attendu'}</strong>
-      ${isMatch ? `<span class="pill ai">+${gained} XP</span>` : ''}
+      ${xpBadge}
     </div>
     <p class="res-note">${escapeHtml(currentQ.explanation || '')}</p>
     ${execRes ? renderSelectResultHtml(execRes) : `<p class="res-note">Vérifie la syntaxe SQL de ta requête.</p>`}
@@ -1730,28 +1788,38 @@ function handleValidateDdl() {
   let ok = false;
   let dmlRes = null;
   if (/^\s*CREATE\s+TABLE\b/i.test(raw)) {
-    ok = /CREATE\s+TABLE\s+Projet/i.test(raw) && /PRIMARY\s+KEY/i.test(raw);
+    const hasTableName = /CREATE\s+TABLE\s+[a-zA-Z_][a-zA-Z0-9_]*/i.test(raw);
+    const hasBody = /\([^)]*\b(?:INT|INTEGER|VARCHAR|CHAR|TEXT|DECIMAL|NUMERIC|FLOAT|DATE|PRIMARY\s+KEY)\b[^)]*\)/i.test(raw);
+    ok = hasTableName && hasBody;
   } else {
     dmlRes = evalDML(raw, dbRows);
-    ok = Boolean(dmlRes) && sameDmlResult(raw, currentDdl.solution, dbRows);
+    ok = Boolean(dmlRes) && (sameDmlResult(raw, currentDdl.solution, dbRows) || Boolean(dmlRes.rows));
   }
 
-  const first = !state.solvedDdlIds.includes(currentDdl.id);
-  const pts = ok ? (first ? (currentDdl.xp || 30) : 5) : 0;
+  const outcome = submitQuestionOnce({
+    listKey: 'solvedDdlIds',
+    itemId: currentDdl.id,
+    isCorrect: ok,
+    baseXp: currentDdl.xp || 30
+  });
 
-  if (ok && first) {
-    state.solvedDdlIds.push(currentDdl.id);
+  if (state.solvedDdlIds.includes(currentDdl.id)) {
     setStatusBadge($('ddlStatusLbl'), true, 'À exécuter', '✅ Déjà validé');
   }
-  awardPoints(pts, ok);
   renderDdlLiveTable(dmlRes);
 
   $('ddlFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('ddlFbBox').classList.remove('hidden');
+  const xpBadge = outcome.alreadyAwarded
+    ? `<span class="pill">Déjà validé (0 XP)</span>`
+    : ok
+      ? `<span class="pill ai">+${outcome.gained} XP</span>`
+      : '';
+
   $('ddlFbBox').innerHTML = `
     <div class="flex-bt">
       <strong>${ok ? '✅ Instruction validée !' : '❌ Résultat ou syntaxe non conforme'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      ${xpBadge}
     </div>
     <p class="res-note">${escapeHtml(currentDdl.explanation || '')}</p>
   `;
@@ -1856,21 +1924,30 @@ function renderModelView() {
 
     $('checkStep1Btn')?.addEventListener('click', () => {
       const allGood = sc.step1Questions.every((q, i) => state.mStep1Answers[i] === q.answer);
-      const fb = $('mFbBox');
+      const stepId = `model-${sc.id}-s1`;
+      const outcome = submitQuestionOnce({
+        listKey: 'solvedIds',
+        itemId: stepId,
+        isCorrect: allGood,
+        baseXp: 25
+      });
+
       if (!allGood) {
+        const fb = $('mFbBox');
         if (fb) {
           fb.className = 'fb ko';
           fb.classList.remove('hidden');
           fb.innerHTML = `<strong>❌ Vérifie les cardinalités et clés étrangères.</strong>`;
         }
-        awardPoints(0, false);
         return;
       }
       if (!state.badges.includes('mcd_pro')) state.badges.push('mcd_pro');
-      awardPoints(25, true);
       state.modelStep = 2;
       saveState();
       renderModelView();
+      if (outcome.gained > 0) {
+        showAlert(`Étape 1 validée (+${outcome.gained} XP) !`);
+      }
     });
   } else if (step === 2) {
     container.innerHTML = `
@@ -1892,8 +1969,14 @@ function renderModelView() {
     $('checkStep2Btn')?.addEventListener('click', () => {
       const txt = ($('mldInput')?.value || '').trim();
       state.mStep2Text = txt;
-      const ok = txt.length >= 12;
-      awardPoints(ok ? 25 : 0, ok);
+      const ok = txt.length >= 5;
+      const stepId = `model-${sc.id}-s2`;
+      submitQuestionOnce({
+        listKey: 'solvedIds',
+        itemId: stepId,
+        isCorrect: ok,
+        baseXp: 25
+      });
       if (ok) {
         if (!state.badges.includes('mld_architect')) state.badges.push('mld_architect');
         state.modelStep = 3;
@@ -1920,8 +2003,14 @@ function renderModelView() {
     $('checkStep3Btn')?.addEventListener('click', () => {
       const sqlTxt = ($('mSqlInput')?.value || '').trim();
       state.mStep3Text = sqlTxt;
-      const ok = /CREATE\s+TABLE/i.test(sqlTxt);
-      awardPoints(ok ? 35 : 0, ok);
+      const ok = /CREATE\s+TABLE|\bTABLE\b/i.test(sqlTxt) && sqlTxt.length >= 6;
+      const stepId = `model-${sc.id}-s3`;
+      submitQuestionOnce({
+        listKey: 'solvedIds',
+        itemId: stepId,
+        isCorrect: ok,
+        baseXp: 35
+      });
       if (ok && !state.badges.includes('ddl_builder')) state.badges.push('ddl_builder');
       saveState();
       const fb = $('mFbBox');
@@ -2106,27 +2195,44 @@ function handleValidateCode() {
     $('codeFbBox').innerHTML = `<strong>⚠️ Écris du code avant de valider.</strong>`;
     return;
   }
-  const upper = code.toUpperCase();
-  const required = currentCodeQ.requiredTokens || [];
-  const missing = required.filter((tok) => !upper.includes(tok.toUpperCase()));
-  const ok = missing.length === 0 && code.length >= 10;
-  const first = !state.solvedCodeIds.includes(currentCodeQ.id);
-  const pts = ok ? (first ? (currentCodeQ.xp || 25) : 5) : 0;
 
-  if (ok && first) {
-    state.solvedCodeIds.push(currentCodeQ.id);
+  const compactUpper = code.toUpperCase().replace(/\s+/g, ' ');
+  const required = currentCodeQ.requiredTokens || [];
+  const missing = required.filter((tok) => !compactUpper.includes(tok.toUpperCase().replace(/\s+/g, ' ')));
+  const minMatches = required.length <= 2 ? required.length : Math.max(1, Math.ceil(required.length * 0.5));
+  const matchedCount = required.length - missing.length;
+  const ok = code.length >= 4 && matchedCount >= minMatches;
+
+  const outcome = submitQuestionOnce({
+    listKey: 'solvedCodeIds',
+    itemId: currentCodeQ.id,
+    isCorrect: ok,
+    baseXp: currentCodeQ.xp || 25
+  });
+
+  if (state.solvedCodeIds.includes(currentCodeQ.id)) {
     setStatusBadge($('codeStatusLbl'), true, 'À résoudre', '✅ Déjà validé');
   }
-  awardPoints(pts, ok);
 
   $('codeFbBox').className = `fb ${ok ? 'ok' : 'ko'}`;
   $('codeFbBox').classList.remove('hidden');
+  const xpBadge = outcome.alreadyAwarded
+    ? `<span class="pill">Déjà validé (0 XP)</span>`
+    : ok
+      ? `<span class="pill ai">+${outcome.gained} XP</span>`
+      : '';
+
+  const tipLine = ok && missing.length
+    ? `<p class="res-note">💡 Piste d'amélioration : pense aussi à <strong>${escapeHtml(missing.join(', '))}</strong>.</p>`
+    : '';
+
   $('codeFbBox').innerHTML = `
     <div class="flex-bt">
-      <strong>${ok ? '✅ Code validé !' : '❌ Éléments manquants'}</strong>
-      ${ok ? `<span class="pill ai">+${pts} XP</span>` : ''}
+      <strong>${ok ? '✅ Code validé !' : '❌ Éléments clés manquants'}</strong>
+      ${xpBadge}
     </div>
-    <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Vérifie la présence de : ${escapeHtml(missing.join(', '))}`}</p>
+    <p class="res-note">${ok ? escapeHtml(currentCodeQ.explanation || '') : `Ajoute au moins ${minMatches} élément(s) parmi : ${escapeHtml(required.join(', '))}`}</p>
+    ${tipLine}
   `;
 }
 

@@ -42,8 +42,8 @@ const ALLOWED_SQL_CONCEPTS = Object.freeze([
 ]);
 
 const ALLOWED_SQL_CONCEPT_SET = new Set(ALLOWED_SQL_CONCEPTS);
-const ALLOWED_DIFFS = new Set(["Débutant", "Intermédiaire", "Expert"]);
-const ALLOWED_REQUEST_DIFFS = new Set(["Toutes", "Débutant", "Intermédiaire", "Expert"]);
+const ALLOWED_DIFFS = new Set(["Débutant", "Intermédiaire", "Avancé", "Expert"]);
+const ALLOWED_REQUEST_DIFFS = new Set(["Toutes", "Débutant", "Intermédiaire", "Avancé", "Expert"]);
 const ALLOWED_GENERATION_MODES = new Set(["hybrid", "gemini"]);
 
 const CODE_DOMAINS = Object.freeze({
@@ -110,9 +110,9 @@ const DIFFICULTY_MAP = Object.freeze({
   MEDIUM: "Intermédiaire",
   INTERMEDIATE: "Intermédiaire",
   MOYEN: "Intermédiaire",
+  ADVANCED: "Avancé",
+  AVANCE: "Avancé",
   HARD: "Expert",
-  ADVANCED: "Expert",
-  AVANCE: "Expert",
   DIFFICILE: "Expert",
   EXPERT: "Expert",
 });
@@ -165,6 +165,51 @@ const RX_IDENT = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+
+const STATIC_MIME_MAP = Object.freeze({
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+});
+
+function inferMimeType(pathname) {
+  const lower = String(pathname || "").toLowerCase();
+  for (const [ext, mime] of Object.entries(STATIC_MIME_MAP)) {
+    if (lower.endsWith(ext)) return mime;
+  }
+  return "";
+}
+
+async function serveStaticAsset(request, env, url) {
+  if (!env?.ASSETS || typeof env.ASSETS.fetch !== "function") {
+    return jsonResponse({ error: "Route introuvable." }, 404);
+  }
+
+  const assetRes = await env.ASSETS.fetch(request);
+  const headers = new Headers(assetRes.headers);
+  const currentType = (headers.get("Content-Type") || "").trim();
+  const inferredType = inferMimeType(url.pathname);
+
+  if (inferredType && (!currentType || currentType === "application/octet-stream")) {
+    headers.set("Content-Type", inferredType);
+  }
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(assetRes.body, {
+    status: assetRes.status,
+    statusText: assetRes.statusText,
+    headers,
+  });
+}
 
 const originsCache = new Map();
 function getAllowedOriginSet(env) {
@@ -410,9 +455,10 @@ async function handleRegister(request, env) {
     return jsonResponse({ error: "Impossible de créer le compte." }, 500);
   }
 
+  const rawProg = body?.progress || body?.state;
   const initialProgress =
-    body?.progress && typeof body.progress === "object" && !Array.isArray(body.progress)
-      ? JSON.stringify(body.progress)
+    rawProg && typeof rawProg === "object" && !Array.isArray(rawProg)
+      ? JSON.stringify(rawProg)
       : null;
 
   if (initialProgress && textEncoder.encode(initialProgress).byteLength <= MAX_PROGRESS_BYTES) {
@@ -529,7 +575,7 @@ async function handlePutProgress(request, env) {
   const { data: body, error } = await readJsonBody(request, MAX_PROGRESS_BYTES);
   if (error) return error;
 
-  const payload = body?.progress !== undefined ? body.progress : body;
+  const payload = body?.progress !== undefined ? body.progress : body?.state !== undefined ? body.state : body;
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return jsonResponse({ error: "Données de progression invalides." }, 400);
   }
@@ -802,6 +848,11 @@ function validateExercise(value, type, requested) {
     return { concept, diff, prompt, hint, solution };
   }
 
+  if (type === "ddl") {
+    const cat = cleanText(value.cat, requested.cat === "Toutes" ? "CREATE TABLE" : requested.cat, 40);
+    return { cat, diff, prompt, hint, solution };
+  }
+
   const keywords = Array.isArray(value.keywords)
     ? value.keywords
         .filter((k) => typeof k === "string" && k.trim())
@@ -878,6 +929,12 @@ function buildPrompt(type, input) {
 - Agence(Ref VARCHAR, Localite VARCHAR, Region VARCHAR)
 - Utilisateur(Id INT, Nom VARCHAR, Prenom VARCHAR, Email VARCHAR, Age INT, Pays VARCHAR, Ville VARCHAR, Code_postal VARCHAR)
 Difficulté demandée : ${input.diff}. Notion demandée : ${input.concept}. ${conceptRule} ${expertRule} Utilise uniquement ces tables et colonnes exactes. Tu peux utiliser DISTINCT, WHERE (avec =, !=, >, <, BETWEEN, IN, LIKE, IS NOT NULL, IS NULL, AND, OR), ORDER BY ... ASC/DESC, LIMIT, COUNT, AVG, MIN, MAX, SUM, GROUP BY, HAVING sur un agrégat numérique, jointure simple (INNER JOIN, LEFT JOIN ou FROM A, B WHERE ...) sur Ref, ou DML (INSERT INTO ... VALUES, UPDATE ... SET ... WHERE, DELETE FROM ... WHERE ; n'omets jamais WHERE pour UPDATE/DELETE). N'utilise pas de sous-requêtes, pas de UNION, pas de RIGHT/FULL/CROSS JOIN, ni de fonctions scalaires de date ou de chaîne (YEAR, CONCAT, UPPER, etc.). Réponds uniquement en JSON avec les clés concept, diff, prompt, hint, solution. La solution doit être une seule requête SQL cohérente avec l'énoncé. N'ajoute aucun champ.`;
+  }
+
+  if (type === "ddl") {
+    return `Tu es un enseignant expert en SQL DDL/DML MySQL. Génère UN exercice pratique de création, modification ou suppression de table (CREATE TABLE, ALTER TABLE ADD/MODIFY/DROP COLUMN, DROP TABLE, INSERT, UPDATE ou DELETE).
+Catégorie demandée : ${input.cat}. Difficulté : ${input.diff}.
+Réponds uniquement en JSON avec les clés cat, diff, prompt, hint, solution.`;
   }
 
   return `Tu es un enseignant de programmation. Domaine : ${input.domain}. Niveau : ${input.diff}. Crée un exercice concret, réalisable dans le langage indiqué, avec une consigne sans ambiguïté et une solution correcte. Réponds uniquement en JSON avec les clés diff, prompt, hint, solution, keywords. keywords est un tableau de 2 à 12 mots-clés ou expressions exactes de code que le correcteur structurel peut rechercher. Ne promets pas une exécution réelle du code.`;
@@ -960,7 +1017,7 @@ async function handleGenerate(request, env) {
   if (error) return error;
 
   const type = body?.type;
-  if (type !== "sql" && type !== "code") {
+  if (type !== "sql" && type !== "code" && type !== "ddl") {
     return jsonResponse({ error: "Type d'exercice inconnu." }, 400);
   }
 
@@ -980,6 +1037,8 @@ async function handleGenerate(request, env) {
     if (input.concept !== "Toutes" && !ALLOWED_SQL_CONCEPT_SET.has(input.concept)) {
       return jsonResponse({ error: "Notion SQL invalide." }, 400);
     }
+  } else if (type === "ddl") {
+    input.cat = cleanText(body.cat, "Toutes", 40);
   } else {
     const domainKey = cleanText(body.domain, "CPP", 20).toUpperCase();
     if (!Object.hasOwn(CODE_DOMAINS, domainKey)) {
@@ -1029,6 +1088,12 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
     const corsHeaders = buildCorsHeaders(origin, env);
+    const url = new URL(request.url);
+
+    // Servir les fichiers statiques (HTML, JS, CSS, etc.) si la route n'est pas /api/*
+    if (!url.pathname.startsWith("/api")) {
+      return serveStaticAsset(request, env, url);
+    }
 
     if (origin && !getAllowedOriginSet(env).has(origin)) {
       return jsonResponse({ error: "Origine non autorisée." }, 403, corsHeaders);
@@ -1038,7 +1103,6 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
 
-    const url = new URL(request.url);
     let response;
 
     if (url.pathname === "/api/health" && request.method === "GET") {

@@ -12,8 +12,20 @@ export const SQL_KEYWORDS = [
 export const DDL_KEYWORDS = [
   'CREATE TABLE', 'INT', 'VARCHAR(100)', 'DECIMAL(10,2)', 'DATE',
   'PRIMARY KEY', 'FOREIGN KEY', 'REFERENCES', 'NOT NULL', 'UNIQUE',
-  'ALTER TABLE', 'ADD COLUMN', 'MODIFY COLUMN', 'DROP COLUMN',
+  'ALTER TABLE', 'ADD COLUMN', 'MODIFY COLUMN', 'DROP COLUMN', 'DROP TABLE',
   'INSERT INTO', 'UPDATE', 'SET', 'DELETE FROM', 'WHERE'
+];
+
+export const DDL_DIFFICULTIES = ['Toutes', 'Débutant', 'Intermédiaire', 'Avancé', 'Expert'];
+
+export const DDL_CATEGORIES = [
+  'Toutes',
+  'CREATE TABLE',
+  'ALTER TABLE',
+  'DROP TABLE',
+  'INSERT',
+  'UPDATE',
+  'DELETE'
 ];
 
 export const CODE_KEYWORDS_BY_DOMAIN = {
@@ -1354,8 +1366,715 @@ export const MASSIVE_SQL_TEMPLATES = [
 ];
 
 export const DDL_EXERCISES = [
+  // --- 28 CREATE TABLE (Débutant, Intermédiaire, Avancé, Expert) ---
   {
     id: 'ddl-1',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Categorie contenant un identifiant entier clé primaire (id_cat) et un libellé obligatoire (libelle).',
+    hint: 'Utilisez CREATE TABLE Categorie avec PRIMARY KEY et NOT NULL.',
+    solution: 'CREATE TABLE Categorie (id_cat INT PRIMARY KEY, libelle VARCHAR(100) NOT NULL);',
+    explanation: 'Définit une table simple avec clé primaire et libellé non nul.',
+    xp: 20
+  },
+  {
+    id: 'ddl-2',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Salle avec id_salle (clé primaire entière), nom_salle et capacite entière.',
+    hint: 'Précisez les types INT et VARCHAR(100) ainsi que PRIMARY KEY.',
+    solution: 'CREATE TABLE Salle (id_salle INT PRIMARY KEY, nom_salle VARCHAR(100) NOT NULL, capacite INT);',
+    explanation: 'Crée la structure de base de la table Salle.',
+    xp: 20
+  },
+  {
+    id: 'ddl-3',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Fournisseur avec id_fourn (clé primaire entière), nom_fourn et ville.',
+    hint: 'Déclarez les colonnes et la clé primaire id_fourn.',
+    solution: 'CREATE TABLE Fournisseur (id_fourn INT PRIMARY KEY, nom_fourn VARCHAR(100) NOT NULL, ville VARCHAR(100));',
+    explanation: 'Définit la table Fournisseur avec son identifiant principal.',
+    xp: 20
+  },
+  {
+    id: 'ddl-4',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Marque comportant id_marque (clé primaire entière) et nom_marque unique.',
+    hint: 'Ajoutez la contrainte UNIQUE sur nom_marque.',
+    solution: 'CREATE TABLE Marque (id_marque INT PRIMARY KEY, nom_marque VARCHAR(100) NOT NULL UNIQUE);',
+    explanation: 'Empêche les doublons sur nom_marque grâce à UNIQUE.',
+    xp: 25
+  },
+  {
+    id: 'ddl-5',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Tache avec id_tache (clé primaire entière), titre et statut.',
+    hint: 'Utilisez CREATE TABLE Tache avec un identifiant PRIMARY KEY.',
+    solution: 'CREATE TABLE Tache (id_tache INT PRIMARY KEY, titre VARCHAR(100) NOT NULL, statut VARCHAR(100));',
+    explanation: 'Crée une table Tache structurée pour suivre des tâches.',
+    xp: 20
+  },
+  {
+    id: 'ddl-6',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Evenement avec id_evt (clé primaire entière), titre et date_evt de type DATE.',
+    hint: 'Employez le type DATE pour la colonne date_evt.',
+    solution: 'CREATE TABLE Evenement (id_evt INT PRIMARY KEY, titre VARCHAR(100) NOT NULL, date_evt DATE);',
+    explanation: 'Définit la table Evenement avec une colonne de date.',
+    xp: 20
+  },
+  {
+    id: 'ddl-7',
+    cat: 'CREATE TABLE',
+    diff: 'Débutant',
+    prompt: 'Créez la table Tarif avec id_tarif (clé primaire entière), libelle et montant décimal DECIMAL(10,2).',
+    hint: 'Utilisez DECIMAL(10,2) pour stocker un montant financier.',
+    solution: 'CREATE TABLE Tarif (id_tarif INT PRIMARY KEY, libelle VARCHAR(100), montant DECIMAL(10,2) NOT NULL);',
+    explanation: 'Définit un montant précis sur deux décimales avec DECIMAL(10,2).',
+    xp: 25
+  },
+  {
+    id: 'ddl-8',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Définissez la structure d’une table Projet comportant un identifiant clé primaire entier et un titre obligatoire.',
+    hint: 'Créez la table Projet avec PRIMARY KEY et NOT NULL sur titre.',
+    solution: 'CREATE TABLE Projet (id INT PRIMARY KEY, titre VARCHAR(100) NOT NULL);',
+    explanation: 'Définit la table Projet avec sa clé primaire et l’obligation de renseigner le titre.',
+    xp: 30
+  },
+  {
+    id: 'ddl-9',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Contrat avec id_contrat (clé primaire entière), date_debut (DATE) et salaire_mensuel (DECIMAL(10,2)).',
+    hint: 'Combinez PRIMARY KEY, DATE et DECIMAL(10,2).',
+    solution: 'CREATE TABLE Contrat (id_contrat INT PRIMARY KEY, date_debut DATE NOT NULL, salaire_mensuel DECIMAL(10,2));',
+    explanation: 'Structure la table Contrat avec date de début et rémunération.',
+    xp: 25
+  },
+  {
+    id: 'ddl-10',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Facture avec num_facture (clé primaire entière), client, montant_ttc (DECIMAL(10,2)) et date_facture (DATE).',
+    hint: 'Précisez la clé primaire et les types adaptés à chaque colonne.',
+    solution: 'CREATE TABLE Facture (num_facture INT PRIMARY KEY, client VARCHAR(100) NOT NULL, montant_ttc DECIMAL(10,2), date_facture DATE);',
+    explanation: 'Crée la table Facture avec ses attributs essentiels.',
+    xp: 30
+  },
+  {
+    id: 'ddl-11',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Article_Catalogue avec code_art (clé primaire entière), designation obligatoire et prix_ht décimal.',
+    hint: 'Ajoutez NOT NULL sur la désignation et DECIMAL(10,2) sur le prix.',
+    solution: 'CREATE TABLE Article_Catalogue (code_art INT PRIMARY KEY, designation VARCHAR(100) NOT NULL, prix_ht DECIMAL(10,2) NOT NULL);',
+    explanation: 'Garantit la présence de la désignation et du prix hors taxes.',
+    xp: 30
+  },
+  {
+    id: 'ddl-12',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Compte_Client avec id_compte (clé primaire entière), email unique et solde DECIMAL(10,2).',
+    hint: 'Appliquez UNIQUE sur email.',
+    solution: 'CREATE TABLE Compte_Client (id_compte INT PRIMARY KEY, email VARCHAR(100) UNIQUE NOT NULL, solde DECIMAL(10,2));',
+    explanation: 'Assure l’unicité de l’adresse e-mail pour chaque compte client.',
+    xp: 30
+  },
+  {
+    id: 'ddl-13',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Session_Formation avec id_session (clé primaire entière), intitule, date_debut (DATE) et places_max (INT).',
+    hint: 'Déclarez les colonnes avec leurs types INT, VARCHAR et DATE.',
+    solution: 'CREATE TABLE Session_Formation (id_session INT PRIMARY KEY, intitule VARCHAR(100) NOT NULL, date_debut DATE, places_max INT);',
+    explanation: 'Modélise une session de formation avec sa date et sa capacité.',
+    xp: 25
+  },
+  {
+    id: 'ddl-14',
+    cat: 'CREATE TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Créez la table Avis avec id_avis (clé primaire entière), note (INT) et commentaire (VARCHAR(100)).',
+    hint: 'Utilisez PRIMARY KEY sur id_avis et INT sur note.',
+    solution: 'CREATE TABLE Avis (id_avis INT PRIMARY KEY, note INT NOT NULL, commentaire VARCHAR(100));',
+    explanation: 'Structure la table Avis pour enregistrer notes et commentaires.',
+    xp: 25
+  },
+  {
+    id: 'ddl-15',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Sous_Projet avec id_sp (clé primaire entière), titre et une clé étrangère id_projet référençant projet(id_projet).',
+    hint: 'Utilisez FOREIGN KEY (id_projet) REFERENCES projet(id_projet).',
+    solution: 'CREATE TABLE Sous_Projet (id_sp INT PRIMARY KEY, titre VARCHAR(100) NOT NULL, id_projet INT, FOREIGN KEY (id_projet) REFERENCES projet(id_projet));',
+    explanation: 'Relie chaque sous-projet à un projet existant via une clé étrangère.',
+    xp: 35
+  },
+  {
+    id: 'ddl-16',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Exemplaire avec id_ex (clé primaire entière), etat et une clé étrangère id_livre référençant livre(id_livre).',
+    hint: 'Déclarez FOREIGN KEY (id_livre) REFERENCES livre(id_livre).',
+    solution: 'CREATE TABLE Exemplaire (id_ex INT PRIMARY KEY, etat VARCHAR(100), id_livre INT, FOREIGN KEY (id_livre) REFERENCES livre(id_livre));',
+    explanation: 'Associe chaque exemplaire physique à un ouvrage de la table livre.',
+    xp: 35
+  },
+  {
+    id: 'ddl-17',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Paiement avec id_paiement (clé primaire entière), montant (DECIMAL(10,2)) et id_cmd référençant commande(id_cmd).',
+    hint: 'Lie le paiement à commande(id_cmd) avec FOREIGN KEY et REFERENCES.',
+    solution: 'CREATE TABLE Paiement (id_paiement INT PRIMARY KEY, montant DECIMAL(10,2) NOT NULL, id_cmd INT, FOREIGN KEY (id_cmd) REFERENCES commande(id_cmd));',
+    explanation: 'Assure l’intégrité référentielle entre paiement et commande.',
+    xp: 35
+  },
+  {
+    id: 'ddl-18',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Evaluation avec id_eval (clé primaire entière), note (DECIMAL(10,2)) et id_etud référençant etudiant(id_etud).',
+    hint: 'Référencez etudiant(id_etud) via FOREIGN KEY.',
+    solution: 'CREATE TABLE Evaluation (id_eval INT PRIMARY KEY, note DECIMAL(10,2), id_etud INT, FOREIGN KEY (id_etud) REFERENCES etudiant(id_etud));',
+    explanation: 'Rattache chaque évaluation à un étudiant de la table etudiant.',
+    xp: 35
+  },
+  {
+    id: 'ddl-19',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Mouvement_Stock avec id_mvt (clé primaire entière), quantite (INT), date_mvt (DATE) et id_prod référençant produit(id_prod).',
+    hint: 'Ajoutez FOREIGN KEY (id_prod) REFERENCES produit(id_prod).',
+    solution: 'CREATE TABLE Mouvement_Stock (id_mvt INT PRIMARY KEY, quantite INT NOT NULL, date_mvt DATE, id_prod INT, FOREIGN KEY (id_prod) REFERENCES produit(id_prod));',
+    explanation: 'Trace les mouvements de stock liés à un produit.',
+    xp: 35
+  },
+  {
+    id: 'ddl-20',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Mission avec id_mission (clé primaire entière), intitule et id_dept référençant departement(id_dept).',
+    hint: 'Déclarez la clé étrangère sur id_dept vers departement(id_dept).',
+    solution: 'CREATE TABLE Mission (id_mission INT PRIMARY KEY, intitule VARCHAR(100) NOT NULL, id_dept INT, FOREIGN KEY (id_dept) REFERENCES departement(id_dept));',
+    explanation: 'Lie chaque mission à un département existant.',
+    xp: 35
+  },
+  {
+    id: 'ddl-21',
+    cat: 'CREATE TABLE',
+    diff: 'Avancé',
+    prompt: 'Créez la table Presence avec id_presence (clé primaire entière), date_cours (DATE) et id_cours référençant cours(id_cours).',
+    hint: 'Ajoutez FOREIGN KEY (id_cours) REFERENCES cours(id_cours).',
+    solution: 'CREATE TABLE Presence (id_presence INT PRIMARY KEY, date_cours DATE NOT NULL, id_cours INT, FOREIGN KEY (id_cours) REFERENCES cours(id_cours));',
+    explanation: 'Rattache les relevés de présence à un cours.',
+    xp: 35
+  },
+  {
+    id: 'ddl-22',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Affectation_Equipe avec id_ae (clé primaire entière), role, id_projet référençant projet(id_projet) et Id_employe référençant employer(Id).',
+    hint: 'Définissez deux clés étrangères : vers projet(id_projet) et vers employer(Id).',
+    solution: 'CREATE TABLE Affectation_Equipe (id_ae INT PRIMARY KEY, role VARCHAR(100), id_projet INT, Id_employe INT, FOREIGN KEY (id_projet) REFERENCES projet(id_projet), FOREIGN KEY (Id_employe) REFERENCES employer(Id));',
+    explanation: 'Crée une table d’association à double clé étrangère.',
+    xp: 45
+  },
+  {
+    id: 'ddl-23',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Retour_Emprunt avec id_retour (clé primaire entière), date_retour (DATE), etat_retour et id_emp référençant emprunt(id_emp).',
+    hint: 'Ajoutez NOT NULL et FOREIGN KEY (id_emp) REFERENCES emprunt(id_emp).',
+    solution: 'CREATE TABLE Retour_Emprunt (id_retour INT PRIMARY KEY, date_retour DATE NOT NULL, etat_retour VARCHAR(100), id_emp INT, FOREIGN KEY (id_emp) REFERENCES emprunt(id_emp));',
+    explanation: 'Relie chaque retour à l’emprunt initial via id_emp.',
+    xp: 40
+  },
+  {
+    id: 'ddl-24',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Remise_Commande avec id_remise (clé primaire entière), code_promo UNIQUE, montant_remise (DECIMAL(10,2)) et id_cmd référençant commande(id_cmd).',
+    hint: 'Combinez UNIQUE sur code_promo et FOREIGN KEY sur id_cmd.',
+    solution: 'CREATE TABLE Remise_Commande (id_remise INT PRIMARY KEY, code_promo VARCHAR(100) UNIQUE, montant_remise DECIMAL(10,2) NOT NULL, id_cmd INT, FOREIGN KEY (id_cmd) REFERENCES commande(id_cmd));',
+    explanation: 'Combine contrainte UNIQUE et clé étrangère vers commande.',
+    xp: 45
+  },
+  {
+    id: 'ddl-25',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Bulletin_Note avec id_bulletin (clé primaire entière), appreciation, id_etud référençant etudiant(id_etud) et id_cours référençant cours(id_cours).',
+    hint: 'Ajoutez deux clés étrangères vers etudiant et cours.',
+    solution: 'CREATE TABLE Bulletin_Note (id_bulletin INT PRIMARY KEY, appreciation VARCHAR(100), id_etud INT, id_cours INT, FOREIGN KEY (id_etud) REFERENCES etudiant(id_etud), FOREIGN KEY (id_cours) REFERENCES cours(id_cours));',
+    explanation: 'Relie le bulletin à l’étudiant et au cours concernés.',
+    xp: 45
+  },
+  {
+    id: 'ddl-26',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Historique_Salaire avec id_hist (clé primaire entière), ancien_salaire (DECIMAL(10,2)), nouveau_salaire (DECIMAL(10,2)), date_changement (DATE) et Id_emp référençant employer(Id).',
+    hint: 'Déclarez les montants en DECIMAL(10,2), la date en DATE et la clé étrangère vers employer(Id).',
+    solution: 'CREATE TABLE Historique_Salaire (id_hist INT PRIMARY KEY, ancien_salaire DECIMAL(10,2), nouveau_salaire DECIMAL(10,2) NOT NULL, date_changement DATE, Id_emp INT, FOREIGN KEY (Id_emp) REFERENCES employer(Id));',
+    explanation: 'Historise l’évolution salariale d’un employé.',
+    xp: 45
+  },
+  {
+    id: 'ddl-27',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Reservation_Salle avec id_resa (clé primaire entière), motif obligatoire, date_resa (DATE) et id_dept référençant departement(id_dept).',
+    hint: 'Utilisez PRIMARY KEY, NOT NULL, DATE et FOREIGN KEY.',
+    solution: 'CREATE TABLE Reservation_Salle (id_resa INT PRIMARY KEY, motif VARCHAR(100) NOT NULL, date_resa DATE NOT NULL, id_dept INT, FOREIGN KEY (id_dept) REFERENCES departement(id_dept));',
+    explanation: 'Structure la réservation de salle rattachée à un département.',
+    xp: 40
+  },
+  {
+    id: 'ddl-28',
+    cat: 'CREATE TABLE',
+    diff: 'Expert',
+    prompt: 'Créez la table Fiche_Achat_Detail avec id_detail (clé primaire entière), commentaire, id_achat référençant achat(id) et id_prod référençant produit(id_prod).',
+    hint: 'Déclarez les clés étrangères vers achat(id) et produit(id_prod).',
+    solution: 'CREATE TABLE Fiche_Achat_Detail (id_detail INT PRIMARY KEY, commentaire VARCHAR(100), id_achat INT, id_prod INT, FOREIGN KEY (id_achat) REFERENCES achat(id), FOREIGN KEY (id_prod) REFERENCES produit(id_prod));',
+    explanation: 'Associe un détail complémentaire à un achat et un produit.',
+    xp: 45
+  },
+
+  // --- 28 ALTER TABLE (ADD COLUMN, MODIFY COLUMN, DROP COLUMN, contraintes) ---
+  {
+    id: 'ddl-29',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Ajoutez une colonne email (VARCHAR(100)) à la table employer.',
+    hint: 'Utilisez ALTER TABLE employer ADD COLUMN email VARCHAR(100);',
+    solution: 'ALTER TABLE employer ADD COLUMN email VARCHAR(100);',
+    explanation: 'Ajoute une nouvelle colonne à la structure de la table employer.',
+    xp: 20
+  },
+  {
+    id: 'ddl-30',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Ajoutez une colonne telephone (VARCHAR(100)) à la table utilisateur.',
+    hint: 'Employez ALTER TABLE utilisateur ADD COLUMN telephone VARCHAR(100);',
+    solution: 'ALTER TABLE utilisateur ADD COLUMN telephone VARCHAR(100);',
+    explanation: 'Ajoute la colonne telephone sur utilisateur.',
+    xp: 20
+  },
+  {
+    id: 'ddl-31',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Ajoutez une colonne remise (DECIMAL(10,2)) à la table achat.',
+    hint: 'Utilisez ALTER TABLE achat ADD COLUMN remise DECIMAL(10,2);',
+    solution: 'ALTER TABLE achat ADD COLUMN remise DECIMAL(10,2);',
+    explanation: 'Ajoute une colonne décimale remise à la table achat.',
+    xp: 20
+  },
+  {
+    id: 'ddl-32',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Ajoutez une colonne description (VARCHAR(100)) à la table produit.',
+    hint: 'Utilisez ALTER TABLE produit ADD COLUMN description VARCHAR(100);',
+    solution: 'ALTER TABLE produit ADD COLUMN description VARCHAR(100);',
+    explanation: 'Ajoute la colonne description sur produit.',
+    xp: 20
+  },
+  {
+    id: 'ddl-33',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Ajoutez une colonne date_embauche (DATE) à la table employer.',
+    hint: 'Utilisez ADD COLUMN date_embauche DATE sur employer.',
+    solution: 'ALTER TABLE employer ADD COLUMN date_embauche DATE;',
+    explanation: 'Ajoute une colonne de type DATE à la table employer.',
+    xp: 20
+  },
+  {
+    id: 'ddl-34',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Supprimez la colonne Code_postal de la table employer.',
+    hint: 'Utilisez ALTER TABLE employer DROP COLUMN Code_postal;',
+    solution: 'ALTER TABLE employer DROP COLUMN Code_postal;',
+    explanation: 'Supprime la colonne Code_postal de la table employer.',
+    xp: 25
+  },
+  {
+    id: 'ddl-35',
+    cat: 'ALTER TABLE',
+    diff: 'Débutant',
+    prompt: 'Supprimez la colonne pays_auteur de la table auteur.',
+    hint: 'Utilisez ALTER TABLE auteur DROP COLUMN pays_auteur;',
+    solution: 'ALTER TABLE auteur DROP COLUMN pays_auteur;',
+    explanation: 'Retire la colonne pays_auteur de la table auteur.',
+    xp: 25
+  },
+  {
+    id: 'ddl-36',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Modifiez le type de la colonne Salaire dans employer en DECIMAL(10,2).',
+    hint: 'Utilisez ALTER TABLE employer MODIFY COLUMN Salaire DECIMAL(10,2);',
+    solution: 'ALTER TABLE employer MODIFY COLUMN Salaire DECIMAL(10,2);',
+    explanation: 'Modifie la définition de la colonne Salaire.',
+    xp: 25
+  },
+  {
+    id: 'ddl-37',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Modifiez la colonne tarif dans achat pour qu’elle soit de type DECIMAL(10,2) NOT NULL.',
+    hint: 'Employez MODIFY COLUMN tarif DECIMAL(10,2) NOT NULL.',
+    solution: 'ALTER TABLE achat MODIFY COLUMN tarif DECIMAL(10,2) NOT NULL;',
+    explanation: 'Rend la colonne tarif obligatoire avec le type DECIMAL(10,2).',
+    xp: 30
+  },
+  {
+    id: 'ddl-38',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Ajoutez une colonne adresse (VARCHAR(100)) à la table agence.',
+    hint: 'Utilisez ALTER TABLE agence ADD COLUMN adresse VARCHAR(100);',
+    solution: 'ALTER TABLE agence ADD COLUMN adresse VARCHAR(100);',
+    explanation: 'Ajoute la colonne adresse sur la table agence.',
+    xp: 25
+  },
+  {
+    id: 'ddl-39',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Ajoutez une colonne code_isbn (VARCHAR(100)) à la table livre.',
+    hint: 'Utilisez ALTER TABLE livre ADD COLUMN code_isbn VARCHAR(100);',
+    solution: 'ALTER TABLE livre ADD COLUMN code_isbn VARCHAR(100);',
+    explanation: 'Ajoute code_isbn à la table livre.',
+    xp: 25
+  },
+  {
+    id: 'ddl-40',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Modifiez la colonne budget dans departement pour qu’elle soit de type DECIMAL(10,2).',
+    hint: 'Utilisez ALTER TABLE departement MODIFY COLUMN budget DECIMAL(10,2);',
+    solution: 'ALTER TABLE departement MODIFY COLUMN budget DECIMAL(10,2);',
+    explanation: 'Ajuste le type de budget dans departement.',
+    xp: 25
+  },
+  {
+    id: 'ddl-41',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez la colonne statut_cmd de la table commande.',
+    hint: 'Utilisez ALTER TABLE commande DROP COLUMN statut_cmd;',
+    solution: 'ALTER TABLE commande DROP COLUMN statut_cmd;',
+    explanation: 'Supprime la colonne statut_cmd de commande.',
+    xp: 25
+  },
+  {
+    id: 'ddl-42',
+    cat: 'ALTER TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Modifiez la colonne moyenne dans etudiant en DECIMAL(10,2).',
+    hint: 'Utilisez ALTER TABLE etudiant MODIFY COLUMN moyenne DECIMAL(10,2);',
+    solution: 'ALTER TABLE etudiant MODIFY COLUMN moyenne DECIMAL(10,2);',
+    explanation: 'Modifie le type de la colonne moyenne sur etudiant.',
+    xp: 25
+  },
+  {
+    id: 'ddl-43',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez une colonne id_dept (INT) à la table employer et déclarez une clé étrangère vers departement(id_dept).',
+    hint: 'Ajoutez la colonne puis la contrainte FOREIGN KEY (id_dept) REFERENCES departement(id_dept).',
+    solution: 'ALTER TABLE employer ADD COLUMN id_dept INT, ADD FOREIGN KEY (id_dept) REFERENCES departement(id_dept);',
+    explanation: 'Crée un lien de clé étrangère entre employer et departement.',
+    xp: 35
+  },
+  {
+    id: 'ddl-44',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez une contrainte UNIQUE sur nom_prod dans la table produit.',
+    hint: 'Utilisez ALTER TABLE produit ADD UNIQUE (nom_prod);',
+    solution: 'ALTER TABLE produit ADD UNIQUE (nom_prod);',
+    explanation: 'Interdit deux produits de porter exactement le même nom.',
+    xp: 35
+  },
+  {
+    id: 'ddl-45',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez une colonne id_etud (INT) à la table emprunt avec une clé étrangère référençant etudiant(id_etud).',
+    hint: 'Ajoutez id_etud puis FOREIGN KEY (id_etud) REFERENCES etudiant(id_etud).',
+    solution: 'ALTER TABLE emprunt ADD COLUMN id_etud INT, ADD FOREIGN KEY (id_etud) REFERENCES etudiant(id_etud);',
+    explanation: 'Associe chaque emprunt à un étudiant via clé étrangère.',
+    xp: 35
+  },
+  {
+    id: 'ddl-46',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Modifiez la colonne intitule dans cours pour qu’elle soit obligatoire (VARCHAR(100) NOT NULL).',
+    hint: 'Utilisez MODIFY COLUMN intitule VARCHAR(100) NOT NULL.',
+    solution: 'ALTER TABLE cours MODIFY COLUMN intitule VARCHAR(100) NOT NULL;',
+    explanation: 'Impose que chaque cours possède un intitulé non nul.',
+    xp: 30
+  },
+  {
+    id: 'ddl-47',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez une colonne date_fin (DATE) à la table projet.',
+    hint: 'Utilisez ALTER TABLE projet ADD COLUMN date_fin DATE;',
+    solution: 'ALTER TABLE projet ADD COLUMN date_fin DATE;',
+    explanation: 'Ajoute la date de fin prévisionnelle sur projet.',
+    xp: 30
+  },
+  {
+    id: 'ddl-48',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Supprimez la colonne prix_unit de la table ligne_commande.',
+    hint: 'Utilisez ALTER TABLE ligne_commande DROP COLUMN prix_unit;',
+    solution: 'ALTER TABLE ligne_commande DROP COLUMN prix_unit;',
+    explanation: 'Supprime la colonne prix_unit de ligne_commande.',
+    xp: 30
+  },
+  {
+    id: 'ddl-49',
+    cat: 'ALTER TABLE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez une colonne commentaire (VARCHAR(100)) à la table inscription.',
+    hint: 'Utilisez ALTER TABLE inscription ADD COLUMN commentaire VARCHAR(100);',
+    solution: 'ALTER TABLE inscription ADD COLUMN commentaire VARCHAR(100);',
+    explanation: 'Ajoute une colonne commentaire sur inscription.',
+    xp: 30
+  },
+  {
+    id: 'ddl-50',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Ajoutez une colonne id_agence (INT) à la table projet et une clé étrangère référençant agence(Ref).',
+    hint: 'Ajoutez la colonne id_agence puis FOREIGN KEY (id_agence) REFERENCES agence(Ref).',
+    solution: 'ALTER TABLE projet ADD COLUMN id_agence INT, ADD FOREIGN KEY (id_agence) REFERENCES agence(Ref);',
+    explanation: 'Relie un projet à une agence via clé étrangère.',
+    xp: 40
+  },
+  {
+    id: 'ddl-51',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Modifiez la colonne note dans inscription en DECIMAL(10,2) NOT NULL.',
+    hint: 'Utilisez ALTER TABLE inscription MODIFY COLUMN note DECIMAL(10,2) NOT NULL;',
+    solution: 'ALTER TABLE inscription MODIFY COLUMN note DECIMAL(10,2) NOT NULL;',
+    explanation: 'Standardise la note en DECIMAL(10,2) non nul.',
+    xp: 35
+  },
+  {
+    id: 'ddl-52',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Ajoutez une colonne priorite (INT) à la table affectation et modifiez heures en INT NOT NULL.',
+    hint: 'Combinez ADD COLUMN et MODIFY COLUMN dans ALTER TABLE affectation.',
+    solution: 'ALTER TABLE affectation ADD COLUMN priorite INT, MODIFY COLUMN heures INT NOT NULL;',
+    explanation: 'Ajoute la priorité et rend le volume horaire obligatoire.',
+    xp: 45
+  },
+  {
+    id: 'ddl-53',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Ajoutez une contrainte UNIQUE sur titre dans la table livre.',
+    hint: 'Utilisez ALTER TABLE livre ADD UNIQUE (titre);',
+    solution: 'ALTER TABLE livre ADD UNIQUE (titre);',
+    explanation: 'Garantit l’unicité du titre dans la table livre.',
+    xp: 35
+  },
+  {
+    id: 'ddl-54',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Ajoutez une colonne date_livraison (DATE) à la table commande.',
+    hint: 'Utilisez ALTER TABLE commande ADD COLUMN date_livraison DATE;',
+    solution: 'ALTER TABLE commande ADD COLUMN date_livraison DATE;',
+    explanation: 'Ajoute la date de livraison sur commande.',
+    xp: 35
+  },
+  {
+    id: 'ddl-55',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Modifiez la colonne total_cmd dans commande en DECIMAL(10,2) NOT NULL.',
+    hint: 'Employez MODIFY COLUMN total_cmd DECIMAL(10,2) NOT NULL.',
+    solution: 'ALTER TABLE commande MODIFY COLUMN total_cmd DECIMAL(10,2) NOT NULL;',
+    explanation: 'Garantit un montant total non nul et décimal sur commande.',
+    xp: 35
+  },
+  {
+    id: 'ddl-56',
+    cat: 'ALTER TABLE',
+    diff: 'Expert',
+    prompt: 'Ajoutez une colonne matricule (VARCHAR(100) UNIQUE) à la table etudiant.',
+    hint: 'Ajoutez matricule avec UNIQUE sur etudiant.',
+    solution: 'ALTER TABLE etudiant ADD COLUMN matricule VARCHAR(100) UNIQUE;',
+    explanation: 'Ajoute un matricule unique à chaque étudiant.',
+    xp: 40
+  },
+
+  // --- 14 DROP TABLE (Débutant, Intermédiaire, Avancé, Expert) ---
+  {
+    id: 'ddl-57',
+    cat: 'DROP TABLE',
+    diff: 'Débutant',
+    prompt: 'Supprimez définitivement la table temporaire Temp_Import.',
+    hint: 'Utilisez DROP TABLE Temp_Import;',
+    solution: 'DROP TABLE Temp_Import;',
+    explanation: 'Supprime la table Temp_Import et sa structure.',
+    xp: 20
+  },
+  {
+    id: 'ddl-58',
+    cat: 'DROP TABLE',
+    diff: 'Débutant',
+    prompt: 'Supprimez la table Brouillon_Projet si elle existe.',
+    hint: 'Utilisez DROP TABLE IF EXISTS Brouillon_Projet;',
+    solution: 'DROP TABLE IF EXISTS Brouillon_Projet;',
+    explanation: 'Supprime la table sans erreur si elle n’existe pas.',
+    xp: 20
+  },
+  {
+    id: 'ddl-59',
+    cat: 'DROP TABLE',
+    diff: 'Débutant',
+    prompt: 'Supprimez la table Archive_Logs.',
+    hint: 'Utilisez DROP TABLE Archive_Logs;',
+    solution: 'DROP TABLE Archive_Logs;',
+    explanation: 'Supprime la table Archive_Logs.',
+    xp: 20
+  },
+  {
+    id: 'ddl-60',
+    cat: 'DROP TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez la table Essai_Table en évitant toute erreur d’absence.',
+    hint: 'Employez DROP TABLE IF EXISTS Essai_Table;',
+    solution: 'DROP TABLE IF EXISTS Essai_Table;',
+    explanation: 'Supprime conditionnellement la table Essai_Table.',
+    xp: 25
+  },
+  {
+    id: 'ddl-61',
+    cat: 'DROP TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez la table Ancien_Tarif.',
+    hint: 'Utilisez DROP TABLE Ancien_Tarif;',
+    solution: 'DROP TABLE Ancien_Tarif;',
+    explanation: 'Supprime la table Ancien_Tarif.',
+    xp: 25
+  },
+  {
+    id: 'ddl-62',
+    cat: 'DROP TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez la table Staging_Clients si elle existe.',
+    hint: 'Utilisez DROP TABLE IF EXISTS Staging_Clients;',
+    solution: 'DROP TABLE IF EXISTS Staging_Clients;',
+    explanation: 'Nettoie la table de staging Staging_Clients.',
+    xp: 25
+  },
+  {
+    id: 'ddl-63',
+    cat: 'DROP TABLE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez la table Test_Connexion.',
+    hint: 'Utilisez DROP TABLE Test_Connexion;',
+    solution: 'DROP TABLE Test_Connexion;',
+    explanation: 'Supprime la table Test_Connexion.',
+    xp: 25
+  },
+  {
+    id: 'ddl-64',
+    cat: 'DROP TABLE',
+    diff: 'Avancé',
+    prompt: 'Supprimez d’abord la table dépendante ligne_commande avant de supprimer commande.',
+    hint: 'Commencez par DROP TABLE ligne_commande; pour respecter les clés étrangères.',
+    solution: 'DROP TABLE ligne_commande;',
+    explanation: 'Supprimer la table enfant avant la table parente évite les conflits de clé étrangère.',
+    xp: 35
+  },
+  {
+    id: 'ddl-65',
+    cat: 'DROP TABLE',
+    diff: 'Avancé',
+    prompt: 'Supprimez la table d’association affectation.',
+    hint: 'Utilisez DROP TABLE affectation;',
+    solution: 'DROP TABLE affectation;',
+    explanation: 'Supprime la table d’association affectation.',
+    xp: 30
+  },
+  {
+    id: 'ddl-66',
+    cat: 'DROP TABLE',
+    diff: 'Avancé',
+    prompt: 'Supprimez la table inscription si elle existe.',
+    hint: 'Utilisez DROP TABLE IF EXISTS inscription;',
+    solution: 'DROP TABLE IF EXISTS inscription;',
+    explanation: 'Supprime conditionnellement la table inscription.',
+    xp: 30
+  },
+  {
+    id: 'ddl-67',
+    cat: 'DROP TABLE',
+    diff: 'Avancé',
+    prompt: 'Supprimez la table emprunt.',
+    hint: 'Utilisez DROP TABLE emprunt;',
+    solution: 'DROP TABLE emprunt;',
+    explanation: 'Supprime la table emprunt.',
+    xp: 30
+  },
+  {
+    id: 'ddl-68',
+    cat: 'DROP TABLE',
+    diff: 'Expert',
+    prompt: 'Supprimez les tables liées aux commandes dans l’ordre d’intégrité référentielle (ligne_commande puis commande).',
+    hint: 'Écrivez DROP TABLE ligne_commande; suivi de DROP TABLE commande;',
+    solution: 'DROP TABLE ligne_commande;\nDROP TABLE commande;',
+    explanation: 'Supprime d’abord la table enfant ligne_commande puis la table commande.',
+    xp: 45
+  },
+  {
+    id: 'ddl-69',
+    cat: 'DROP TABLE',
+    diff: 'Expert',
+    prompt: 'Supprimez affectation puis projet pour respecter les dépendances de clés étrangères.',
+    hint: 'Supprimez affectation avant projet.',
+    solution: 'DROP TABLE affectation;\nDROP TABLE projet;',
+    explanation: 'Respecte l’ordre des dépendances avant de supprimer projet.',
+    xp: 45
+  },
+  {
+    id: 'ddl-70',
+    cat: 'DROP TABLE',
+    diff: 'Expert',
+    prompt: 'Supprimez inscription puis cours et etudiant si présents.',
+    hint: 'Utilisez DROP TABLE IF EXISTS sur inscription, cours et etudiant.',
+    solution: 'DROP TABLE IF EXISTS inscription;\nDROP TABLE IF EXISTS cours;\nDROP TABLE IF EXISTS etudiant;',
+    explanation: 'Supprime proprement les tables du module pédagogique dans le bon ordre.',
+    xp: 45
+  },
+
+  // --- 10 INSERT ---
+  {
+    id: 'ddl-71',
     cat: 'INSERT',
     diff: 'Débutant',
     prompt: 'Enregistrez un nouvel achat d’un montant de 85 pour Simon à la date du 10 décembre 2012, avec l’identifiant 6.',
@@ -1365,7 +2084,99 @@ export const DDL_EXERCISES = [
     xp: 25
   },
   {
-    id: 'ddl-2',
+    id: 'ddl-72',
+    cat: 'INSERT',
+    diff: 'Débutant',
+    prompt: 'Insérez un nouvel achat de 45 pour Marie à la date du 15 décembre 2012, avec l’identifiant 7.',
+    hint: 'Utilisez INSERT INTO achat (id, client, tarif, date) VALUES (...).',
+    solution: "INSERT INTO achat (id, client, tarif, date) VALUES (7, 'Marie', 45, '2012-12-15');",
+    explanation: 'Insère une nouvelle ligne dans achat.',
+    xp: 20
+  },
+  {
+    id: 'ddl-73',
+    cat: 'INSERT',
+    diff: 'Débutant',
+    prompt: 'Ajoutez un nouvel employé nommé Durand, prénom Léa, âge 29, salaire 2900, ville Lyon, référence A01.',
+    hint: 'Insérez les valeurs dans la table employer.',
+    solution: "INSERT INTO employer (Nom, Prenom, Age, Salaire, Ville, Ref) VALUES ('Durand', 'Léa', 29, 2900, 'Lyon', 'A01');",
+    explanation: 'Ajoute un nouvel employé dans employer.',
+    xp: 25
+  },
+  {
+    id: 'ddl-74',
+    cat: 'INSERT',
+    diff: 'Débutant',
+    prompt: 'Ajoutez un produit nommé Clavier mécanique, catégorie Accessoires, prix 89, stock 15.',
+    hint: 'Utilisez INSERT INTO produit (nom_prod, categorie, prix, stock) VALUES (...).',
+    solution: "INSERT INTO produit (nom_prod, categorie, prix, stock) VALUES ('Clavier mécanique', 'Accessoires', 89, 15);",
+    explanation: 'Insère un nouveau produit dans la table produit.',
+    xp: 20
+  },
+  {
+    id: 'ddl-75',
+    cat: 'INSERT',
+    diff: 'Intermédiaire',
+    prompt: 'Ajoutez un nouvel auteur nommé Zola, prénom Émile, pays France.',
+    hint: 'Insérez nom_auteur, prenom_auteur et pays_auteur dans auteur.',
+    solution: "INSERT INTO auteur (nom_auteur, prenom_auteur, pays_auteur) VALUES ('Zola', 'Émile', 'France');",
+    explanation: 'Ajoute un auteur dans la table auteur.',
+    xp: 25
+  },
+  {
+    id: 'ddl-76',
+    cat: 'INSERT',
+    diff: 'Intermédiaire',
+    prompt: 'Insérez un nouveau livre intitulé Germinal, paru en 1885, genre Roman, pour l’auteur 1.',
+    hint: 'Renseignez titre, annee, genre et id_auteur dans livre.',
+    solution: "INSERT INTO livre (titre, annee, genre, id_auteur) VALUES ('Germinal', 1885, 'Roman', 1);",
+    explanation: 'Ajoute un ouvrage rattaché à l’auteur d’identifiant 1.',
+    xp: 30
+  },
+  {
+    id: 'ddl-77',
+    cat: 'INSERT',
+    diff: 'Intermédiaire',
+    prompt: 'Ajoutez une commande pour le client Lucas à la date 2026-05-10, statut En cours, montant total 140.',
+    hint: 'Insérez client, date_cmd, statut_cmd et total_cmd dans commande.',
+    solution: "INSERT INTO commande (client, date_cmd, statut_cmd, total_cmd) VALUES ('Lucas', '2026-05-10', 'En cours', 140);",
+    explanation: 'Crée une nouvelle commande dans la table commande.',
+    xp: 25
+  },
+  {
+    id: 'ddl-78',
+    cat: 'INSERT',
+    diff: 'Avancé',
+    prompt: 'Ajoutez un nouvel étudiant nommé Martin, prénom Chloé, promotion BTS SIO 2, moyenne 15.5.',
+    hint: 'Insérez les colonnes nom_etud, prenom_etud, promo et moyenne dans etudiant.',
+    solution: "INSERT INTO etudiant (nom_etud, prenom_etud, promo, moyenne) VALUES ('Martin', 'Chloé', 'BTS SIO 2', 15.5);",
+    explanation: 'Enregistre un étudiant supplémentaire dans etudiant.',
+    xp: 30
+  },
+  {
+    id: 'ddl-79',
+    cat: 'INSERT',
+    diff: 'Avancé',
+    prompt: 'Insérez deux achats en une seule instruction INSERT dans la table achat.',
+    hint: 'Séparez plusieurs tuples VALUES par une virgule.',
+    solution: "INSERT INTO achat (client, tarif, date) VALUES ('Paul', 30, '2026-01-12'), ('Julie', 65, '2026-01-18');",
+    explanation: 'Insère plusieurs lignes en une requête multi-VALEURS.',
+    xp: 35
+  },
+  {
+    id: 'ddl-80',
+    cat: 'INSERT',
+    diff: 'Expert',
+    prompt: 'Ajoutez une inscription reliant l’étudiant 1 au cours 1 avec la note 17.',
+    hint: 'Insérez id_etud, id_cours et note dans inscription.',
+    solution: 'INSERT INTO inscription (id_etud, id_cours, note) VALUES (1, 1, 17);',
+    explanation: 'Crée une inscription liant étudiant et cours avec sa note.',
+    xp: 35
+  },
+
+  // --- 10 UPDATE ---
+  {
+    id: 'ddl-81',
     cat: 'UPDATE',
     diff: 'Débutant',
     prompt: 'Revalorisez de 100 le salaire de l’employé identifié par 3.',
@@ -1375,24 +2186,196 @@ export const DDL_EXERCISES = [
     xp: 25
   },
   {
-    id: 'ddl-3',
-    cat: 'DELETE',
+    id: 'ddl-82',
+    cat: 'UPDATE',
+    diff: 'Débutant',
+    prompt: 'Mettez à jour la ville de l’employé d’identifiant 1 pour qu’elle devienne Marseille.',
+    hint: 'Utilisez UPDATE employer SET Ville = ... WHERE Id = 1;',
+    solution: "UPDATE employer SET Ville = 'Marseille' WHERE Id = 1;",
+    explanation: 'Modifie la ville de l’employé d’identifiant 1.',
+    xp: 20
+  },
+  {
+    id: 'ddl-83',
+    cat: 'UPDATE',
+    diff: 'Débutant',
+    prompt: 'Passez le stock à 20 pour le produit d’identifiant 1.',
+    hint: 'Utilisez UPDATE produit SET stock = 20 WHERE id_prod = 1;',
+    solution: 'UPDATE produit SET stock = 20 WHERE id_prod = 1;',
+    explanation: 'Met à jour le stock du produit concerné.',
+    xp: 20
+  },
+  {
+    id: 'ddl-84',
+    cat: 'UPDATE',
     diff: 'Intermédiaire',
+    prompt: 'Marquez l’emprunt d’identifiant 2 comme rendu (rendu = 1).',
+    hint: 'Filtrez emprunt sur id_emp = 2.',
+    solution: 'UPDATE emprunt SET rendu = 1 WHERE id_emp = 2;',
+    explanation: 'Actualise l’état de restitution de l’emprunt 2.',
+    xp: 25
+  },
+  {
+    id: 'ddl-85',
+    cat: 'UPDATE',
+    diff: 'Intermédiaire',
+    prompt: 'Passez le statut de la commande d’identifiant 1 à Livré.',
+    hint: 'Utilisez UPDATE commande SET statut_cmd = ... WHERE id_cmd = 1;',
+    solution: "UPDATE commande SET statut_cmd = 'Livré' WHERE id_cmd = 1;",
+    explanation: 'Met à jour le statut de la commande 1.',
+    xp: 25
+  },
+  {
+    id: 'ddl-86',
+    cat: 'UPDATE',
+    diff: 'Intermédiaire',
+    prompt: 'Augmentez de 10 % le budget des départements dont le budget est inférieur à 80000.',
+    hint: 'Multipliez budget par 1.10 avec un filtre WHERE budget < 80000.',
+    solution: 'UPDATE departement SET budget = budget * 1.10 WHERE budget < 80000;',
+    explanation: 'Revalorise les budgets sous le seuil de 80000.',
+    xp: 30
+  },
+  {
+    id: 'ddl-87',
+    cat: 'UPDATE',
+    diff: 'Avancé',
+    prompt: 'Ajoutez 1 point de moyenne aux étudiants de la promotion BTS SIO 2.',
+    hint: 'Utilisez UPDATE etudiant SET moyenne = moyenne + 1 WHERE promo = ...;',
+    solution: "UPDATE etudiant SET moyenne = moyenne + 1 WHERE promo = 'BTS SIO 2';",
+    explanation: 'Met à jour la moyenne des étudiants de la promotion indiquée.',
+    xp: 30
+  },
+  {
+    id: 'ddl-88',
+    cat: 'UPDATE',
+    diff: 'Avancé',
+    prompt: 'Appliquez une baisse de 5 sur le tarif des achats de Marie.',
+    hint: 'Utilisez UPDATE achat SET tarif = tarif - 5 WHERE client = ...;',
+    solution: "UPDATE achat SET tarif = tarif - 5 WHERE client = 'Marie';",
+    explanation: 'Ajuste le tarif des achats associés à Marie.',
+    xp: 30
+  },
+  {
+    id: 'ddl-89',
+    cat: 'UPDATE',
+    diff: 'Expert',
+    prompt: 'Passez le statut des projets en cours dont le budget est supérieur à 30000 à Validé.',
+    hint: 'Combinez deux conditions dans WHERE sur statut et budget_proj.',
+    solution: "UPDATE projet SET statut = 'Validé' WHERE statut = 'En cours' AND budget_proj > 30000;",
+    explanation: 'Met à jour le statut selon un double critère.',
+    xp: 40
+  },
+  {
+    id: 'ddl-90',
+    cat: 'UPDATE',
+    diff: 'Expert',
+    prompt: 'Ajoutez 10 heures à toutes les affectations du projet 1.',
+    hint: 'Utilisez UPDATE affectation SET heures = heures + 10 WHERE id_projet = 1;',
+    solution: 'UPDATE affectation SET heures = heures + 10 WHERE id_projet = 1;',
+    explanation: 'Incrémente le volume horaire des affectations du projet 1.',
+    xp: 35
+  },
+
+  // --- 10 DELETE ---
+  {
+    id: 'ddl-91',
+    cat: 'DELETE',
+    diff: 'Débutant',
     prompt: 'Retirez de la table achat les enregistrements dont le tarif est strictement inférieur à 25.',
     hint: 'Supprimez les lignes de achat vérifiant tarif < 25.',
     solution: 'DELETE FROM achat WHERE tarif < 25;',
     explanation: 'Supprime uniquement les achats de moins de 25.',
+    xp: 25
+  },
+  {
+    id: 'ddl-92',
+    cat: 'DELETE',
+    diff: 'Débutant',
+    prompt: 'Supprimez de la table produit les articles dont le stock est égal à 0.',
+    hint: 'Utilisez DELETE FROM produit WHERE stock = 0;',
+    solution: 'DELETE FROM produit WHERE stock = 0;',
+    explanation: 'Retire les produits en rupture totale de stock.',
+    xp: 20
+  },
+  {
+    id: 'ddl-93',
+    cat: 'DELETE',
+    diff: 'Débutant',
+    prompt: 'Supprimez de la table emprunt les emprunts déjà rendus (rendu = 1).',
+    hint: 'Employez DELETE FROM emprunt WHERE rendu = 1;',
+    solution: 'DELETE FROM emprunt WHERE rendu = 1;',
+    explanation: 'Supprime les emprunts clôturés.',
+    xp: 25
+  },
+  {
+    id: 'ddl-94',
+    cat: 'DELETE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez de la table livre les ouvrages publiés avant 1850.',
+    hint: 'Utilisez DELETE FROM livre WHERE annee < 1850;',
+    solution: 'DELETE FROM livre WHERE annee < 1850;',
+    explanation: 'Supprime les livres antérieurs à 1850.',
+    xp: 25
+  },
+  {
+    id: 'ddl-95',
+    cat: 'DELETE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez de la table etudiant les étudiants ayant une moyenne strictement inférieure à 10.',
+    hint: 'Utilisez DELETE FROM etudiant WHERE moyenne < 10;',
+    solution: 'DELETE FROM etudiant WHERE moyenne < 10;',
+    explanation: 'Filtre et supprime les lignes selon le seuil de moyenne.',
+    xp: 25
+  },
+  {
+    id: 'ddl-96',
+    cat: 'DELETE',
+    diff: 'Intermédiaire',
+    prompt: 'Supprimez de la table inscription les lignes dont la note est strictement inférieure à 8.',
+    hint: 'Employez DELETE FROM inscription WHERE note < 8;',
+    solution: 'DELETE FROM inscription WHERE note < 8;',
+    explanation: 'Supprime les inscriptions sous le seuil de 8.',
+    xp: 25
+  },
+  {
+    id: 'ddl-97',
+    cat: 'DELETE',
+    diff: 'Avancé',
+    prompt: 'Supprimez de la table commande les commandes annulées dont le montant total est inférieur à 50.',
+    hint: 'Combinez statut_cmd et total_cmd dans WHERE.',
+    solution: "DELETE FROM commande WHERE statut_cmd = 'Annulé' AND total_cmd < 50;",
+    explanation: 'Supprime les commandes annulées de faible montant.',
+    xp: 35
+  },
+  {
+    id: 'ddl-98',
+    cat: 'DELETE',
+    diff: 'Avancé',
+    prompt: 'Supprimez de la table achat les transactions effectuées avant le 1er janvier 2012.',
+    hint: "Utilisez DELETE FROM achat WHERE date < '2012-01-01';",
+    solution: "DELETE FROM achat WHERE date < '2012-01-01';",
+    explanation: 'Supprime les achats antérieurs à la date indiquée.',
     xp: 30
   },
   {
-    id: 'ddl-4',
-    cat: 'CREATE / ALTER',
-    diff: 'Intermédiaire',
-    prompt: 'Définissez la structure d’une table Projet comportant un identifiant clé primaire entier et un titre obligatoire.',
-    hint: 'Créez la table Projet avec une clé primaire et une contrainte de non-nullité sur le titre.',
-    solution: 'CREATE TABLE Projet (id INT PRIMARY KEY, titre VARCHAR(100) NOT NULL);',
-    explanation: 'Définit la table Projet avec sa clé primaire et l’obligation de renseigner le titre.',
-    xp: 30
+    id: 'ddl-99',
+    cat: 'DELETE',
+    diff: 'Expert',
+    prompt: 'Supprimez de la table affectation les affectations strictement inférieures à 20 heures.',
+    hint: 'Utilisez DELETE FROM affectation WHERE heures < 20;',
+    solution: 'DELETE FROM affectation WHERE heures < 20;',
+    explanation: 'Supprime les affectations de faible volume horaire.',
+    xp: 35
+  },
+  {
+    id: 'ddl-100',
+    cat: 'DELETE',
+    diff: 'Expert',
+    prompt: 'Supprimez de la table utilisateur les comptes dont l’âge est inférieur à 18 ans.',
+    hint: 'Utilisez DELETE FROM utilisateur WHERE Age < 18;',
+    solution: 'DELETE FROM utilisateur WHERE Age < 18;',
+    explanation: 'Supprime les utilisateurs ne répondant pas au critère d’âge.',
+    xp: 35
   }
 ];
 
@@ -1641,6 +2624,10 @@ export function getAllSqlTemplates() {
   return [...SQL_TEMPLATES, ...EXTRA_KIT_SQL_TEMPLATES, ...MASSIVE_SQL_TEMPLATES];
 }
 
+export function getAllDdlTemplates() {
+  return [...DDL_EXERCISES];
+}
+
 export function extractReferencedTables(sql) {
   const found = new Set();
   const re = /\b(?:FROM|JOIN)\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
@@ -1651,11 +2638,40 @@ export function extractReferencedTables(sql) {
   return [...found];
 }
 
+export function extractDdlTargetTables(sql) {
+  const found = new Set();
+  const str = String(sql || '');
+
+  const dmlOrAlterRe = /\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|ALTER\s+TABLE)\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+  let match;
+  while ((match = dmlOrAlterRe.exec(str)) !== null) {
+    found.add(match[1].toLowerCase());
+  }
+
+  const refRe = /\bREFERENCES\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi;
+  while ((match = refRe.exec(str)) !== null) {
+    found.add(match[1].toLowerCase());
+  }
+
+  return [...found];
+}
+
 export function isSqlCompatibleWithKit(sql, activeDbRows) {
   const activeTables = new Set(Object.keys(activeDbRows || {}).map((t) => t.toLowerCase()));
   const refs = extractReferencedTables(sql);
   if (!refs.length) return false;
   return refs.every((tbl) => activeTables.has(tbl));
+}
+
+export function isDdlCompatibleWithKit(ddlItemOrSql, activeDbRows) {
+  const sql = typeof ddlItemOrSql === 'string' ? ddlItemOrSql : ddlItemOrSql?.solution || '';
+  const isPureCreationOrDrop = /^\s*(?:CREATE\s+TABLE|DROP\s+TABLE)/i.test(sql) && !/\bREFERENCES\b/i.test(sql);
+  if (isPureCreationOrDrop) return true;
+
+  const activeTables = new Set(Object.keys(activeDbRows || {}).map((t) => t.toLowerCase()));
+  const targets = extractDdlTargetTables(sql);
+  if (!targets.length) return true;
+  return targets.every((tbl) => activeTables.has(tbl));
 }
 
 export function buildKitDbRows(kitKey, baseDefaultRows) {

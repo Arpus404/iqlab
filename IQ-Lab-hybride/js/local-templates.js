@@ -1,4 +1,5 @@
 // js/local-templates.js — Gabarits locaux et helpers purs de filtrage (sans UI ni réseau)
+import { SCHEMA_KITS } from './schema-kits.js';
 
 export const SQL_KEYWORDS = [
   'SELECT', 'DISTINCT', '*', 'FROM', 'WHERE', 'AND', 'OR', 'BETWEEN',

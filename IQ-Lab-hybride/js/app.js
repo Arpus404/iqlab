@@ -434,7 +434,6 @@ const EXTRA_KIT_SQL_TEMPLATES = [
 ];
 
 const MASSIVE_SQL_TEMPLATES = [
-  // --- Kit Entreprise & RH (employer, agence, departement, projet, affectation) ---
   {
     id: 'sql-27',
     concept: 'SELECT',
@@ -675,8 +674,6 @@ const MASSIVE_SQL_TEMPLATES = [
     explanation: 'Filtre simultanément sur le budget et le statut d’exécution.',
     xp: 35
   },
-
-  // --- Kit E-commerce (utilisateur, achat, produit, commande, ligne_commande) ---
   {
     id: 'sql-51',
     concept: 'SELECT',
@@ -917,8 +914,6 @@ const MASSIVE_SQL_TEMPLATES = [
     explanation: 'Affiche une vue détaillée des commandes, de leur statut et des produits.',
     xp: 45
   },
-
-  // --- Kit Bibliothèque (auteur, livre, emprunt) ---
   {
     id: 'sql-75',
     concept: 'SELECT',
@@ -1099,8 +1094,6 @@ const MASSIVE_SQL_TEMPLATES = [
     explanation: 'Filtre sur l’auteur et la date de publication.',
     xp: 35
   },
-
-  // --- Kit Scolarité (etudiant, cours, inscription) ---
   {
     id: 'sql-93',
     concept: 'SELECT',
@@ -1261,8 +1254,6 @@ const MASSIVE_SQL_TEMPLATES = [
     explanation: 'Compte le nombre de cours suivis par chaque étudiant.',
     xp: 35
   },
-
-  // --- Compléments multi-concepts & variantes supplémentaires (sql-109 à sql-130) ---
   {
     id: 'sql-109',
     concept: 'SELECT',
@@ -3252,7 +3243,6 @@ function getFilteredSqlTemplates({ strictFilters = true } = {}) {
   });
   if (exact.length) return exact;
 
-  // Assouplit la difficulté sans sortir du concept ni du kit actif
   const sameConcept = basePool.filter(
     (q) => state.concept === 'Toutes' || q.concept === state.concept
   );
@@ -3487,7 +3477,9 @@ function renderDdlLiveTable(dmlRes = null) {
     $('ddlStateTag').className = dmlRes ? 'pill ai' : 'pill';
   }
   if ($('ddlTableDesc')) {
-    $('ddlTableDesc').textContent = dmlRes ? dmlRes.summary : `Tables actives (${Object.keys(dbRows).length}) : ${Object.keys(dbRows).join(', ')}.`;
+    $('ddlTableDesc').textContent = dmlRes
+      ? dmlRes.summary
+      : `Tables actives (${Object.keys(dbRows).length}) : ${Object.keys(dbRows).join(', ')}.`;
   }
   const wrap = $('ddlLiveTableWrap');
   if (!wrap) return;

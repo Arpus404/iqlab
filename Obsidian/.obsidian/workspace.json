@@ -1,0 +1,298 @@
+{
+  "main": {
+    "id": "a076f418332be0e4",
+    "type": "split",
+    "children": [
+      {
+        "id": "97586658fa65b9c0",
+        "type": "tabs",
+        "dimension": 47.42857142857143,
+        "children": [
+          {
+            "id": "7e6e23edc82cf40d",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "iqlab/01 - SQL & Bases de Données/04 - Moteur SQL, Kits & Gabarits.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "04 - Moteur SQL, Kits & Gabarits"
+            }
+          },
+          {
+            "id": "9a40224bdde940db",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "iqlab/00 - Socle & Architecture/08 - Journal & Déploiements.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "08 - Journal & Déploiements"
+            }
+          },
+          {
+            "id": "b702faf1658922b7",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "iqlab/IQ Lab — Cerveau Projet.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "IQ Lab — Cerveau Projet"
+            }
+          }
+        ],
+        "currentTab": 2
+      },
+      {
+        "id": "42c8e4d368e3a4c4",
+        "type": "tabs",
+        "dimension": 52.57142857142857,
+        "children": [
+          {
+            "id": "f61382ffce084e9c",
+            "type": "leaf",
+            "state": {
+              "type": "localgraph",
+              "state": {
+                "file": "iqlab/IQ Lab — Cerveau Projet.md",
+                "options": {
+                  "collapse-filter": true,
+                  "search": "",
+                  "localJumps": 1,
+                  "localBacklinks": true,
+                  "localForelinks": true,
+                  "localInterlinks": false,
+                  "showTags": false,
+                  "showAttachments": false,
+                  "hideUnresolved": false,
+                  "collapse-color-groups": false,
+                  "colorGroups": [],
+                  "collapse-display": false,
+                  "showArrow": false,
+                  "textFadeMultiplier": -0.9,
+                  "nodeSizeMultiplier": 1.2368,
+                  "lineSizeMultiplier": 1.5427512195122,
+                  "collapse-forces": false,
+                  "centerStrength": 0.425560975609756,
+                  "repelStrength": 2.26731707317073,
+                  "linkStrength": 1,
+                  "linkDistance": 142,
+                  "scale": 0.7132754626224408,
+                  "close": true
+                }
+              },
+              "icon": "lucide-git-fork",
+              "title": "Graphe local"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "e703171d0b431ffd",
+    "type": "split",
+    "children": [
+      {
+        "id": "9e697d72ad4dc8d2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c3494ba29d78ee0d",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Explorateur de fichiers"
+            }
+          },
+          {
+            "id": "79f26addd76d018e",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Rechercher"
+            }
+          },
+          {
+            "id": "97823bd3a516ba15",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Signets"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 323.5
+  },
+  "right": {
+    "id": "a89b0a8b62477c7e",
+    "type": "split",
+    "children": [
+      {
+        "id": "41c1f38782b43d25",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "d02884c19997c01d",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Rétroliens"
+            }
+          },
+          {
+            "id": "85be494a16e746bb",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Liens sortants"
+            }
+          },
+          {
+            "id": "70b88a20dbe40772",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Mots-clés"
+            }
+          },
+          {
+            "id": "2002cc14eaf423dc",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Toutes les propriétés"
+            }
+          },
+          {
+            "id": "b3feb881dd748029",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Sans titre.base",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Plan"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Ouvrir le sélecteur rapide": false,
+      "graph:Ouvrir la vue graphique": false,
+      "canvas:Créer un nouveau canvas": false,
+      "daily-notes:Ouvrir la note quotidienne": false,
+      "templates:Insérer le modèle": false,
+      "command-palette:Ouvrir la palette de commandes": false,
+      "bases:Créer une nouvelle base": false
+    }
+  },
+  "active": "b702faf1658922b7",
+  "lastOpenFiles": [
+    "iqlab/00 - Socle & Architecture/06 - Worker IA, Quotas & Tests.md",
+    "iqlab/00 - Socle & Architecture/03 - Chantiers & Décisions.md",
+    "iqlab/00 - Socle & Architecture/01 - Architecture & Fichiers.md",
+    "iqlab/IQ Lab — Cerveau Projet.md",
+    "iqlab/00 - Socle & Architecture/08 - Journal & Déploiements.md",
+    "iqlab/02 - Domaines Programmation/14 - Flask & Jinja2.md",
+    "iqlab/02 - Domaines Programmation/13 - PHP & AJAX.md",
+    "iqlab/02 - Domaines Programmation/12 - HTML CSS JS.md",
+    "iqlab/02 - Domaines Programmation/11 - Python.md",
+    "iqlab/02 - Domaines Programmation/10 - MicroPython.md",
+    "iqlab/02 - Domaines Programmation/09 - C++ POO.md",
+    "iqlab/01 - SQL & Bases de Données/04 - Moteur SQL, Kits & Gabarits.md",
+    "iqlab/02 - Domaines Programmation",
+    "iqlab/01 - SQL & Bases de Données",
+    "iqlab/01 - SQL & Bases de Données/07 - Référentiel Cours SQL.md",
+    "iqlab/00 - Socle & Architecture",
+    "IQLAB/03 - Chantiers & Décisions.md",
+    "IQLAB/02 - Règles & Sécurité.md",
+    "IQLAB/01 - Architecture & Fichiers.md",
+    "IQLAB/IQ Lab — Cerveau Projet.md",
+    "IQLAB/06 - Worker IA, Quotas & Tests.md",
+    "IQLAB/05 - UI, Progression & Comptes.md",
+    "IQLAB/04 - Moteur SQL, Kits & Gabarits.md",
+    "IQLAB/01 - Architecture & Fichiers.md.md",
+    "IQLAB/03 - Chantiers & Décisions.md.md",
+    "IQLAB/02 - Règles & Sécurité.md.md",
+    "IQLAB",
+    "Sans titre/Sans titre/00 - Cerveau IQ Lab.md",
+    "Sans titre/Sans titre",
+    "Sans titre.base",
+    "gemini-code-1797444061069.md",
+    "00 - Cerveau IQ Lab.md.md"
+  ]
+}

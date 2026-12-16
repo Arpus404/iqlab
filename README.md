@@ -4,12 +4,16 @@ IQ Lab conserve son interface statique GitHub Pages et son moteur pédagogique l
 
 ## Arborescence
 
+Le code de l'application se trouve dans `IQ-Lab-hybride/` (avec le coffre de documentation Obsidian dans `Obsidian/` et le workflow GitHub Pages dans `.github/workflows/pages.yml`) :
+
 - `index.html` : interface HTML.
 - `css/styles.css` : styles et thèmes.
-- `js/app.js` : logique de l'application et appels à l'API IQ Lab.
+- `js/app.js` : logique de l'application, progression, comptes et appels à l'API IQ Lab.
 - `js/sql-engine.js` : moteur SQL pédagogique en mémoire partagé avec les tests.
-- `worker/src/index.js` : API Cloudflare Worker, routage des fournisseurs, validation des réponses et compatibilité SQL.
-- `wrangler.jsonc` : nom du Worker, binding Workers AI, modèle et origines autorisées.
+- `js/schema-kits.js` : 5 kits de schémas (`complet`, `entreprise_rh`, `ecommerce`, `bibliotheque`, `scolarite`).
+- `js/local-templates.js` : gabarits locaux SQL, DDL/DML, modélisation, cours et programmation.
+- `worker/src/index.js` : API Cloudflare Worker, routage des fournisseurs, authentification D1, feedback Discord et validation SQL.
+- `wrangler.jsonc` : nom du Worker, bindings (`AI`, `DB`, `API_RATE_LIMITER`, `ASSETS`), modèles et origines autorisées.
 - `tests/check-project.mjs` : contrôles statiques et tests d'intégration simulés.
 
 ## Architecture d'exécution
@@ -70,7 +74,7 @@ CORS limite les appels depuis les navigateurs mais ne constitue pas une authenti
 
 ## Publication GitHub Pages
 
-Publie à la racine du dépôt les fichiers et dossiers du répertoire `IQ-Lab-hybride/` (`index.html`, `css/`, `js/`, `worker/`, `wrangler.jsonc`, `package.json`, `tests/`, `README.md`) — ou configure le répertoire racine du déploiement Cloudflare/GitHub Pages sur `IQ-Lab-hybride/`. GitHub Pages continue à servir `index.html`. Le Worker est un déploiement distinct, même si les deux projets résident dans le même dépôt.
+Le workflow `.github/workflows/pages.yml` publie automatiquement le contenu de `IQ-Lab-hybride/` sur GitHub Pages (`https://arpus404.github.io/iqlab/`) à chaque push sur `main`. Le Worker Cloudflare (`https://iqlab.arpus.workers.dev`) reste un déploiement distinct via `npx wrangler deploy` depuis `IQ-Lab-hybride/`.
 
 ## Vérifications locales
 
@@ -106,8 +110,11 @@ Attention : les appels Workers AI en développement local utilisent le service d
 
 ## Endpoints
 
-- `GET /api/health` : indique si le Worker répond et quels fournisseurs sont configurés (ce n'est pas un test d'inférence réel).
-- `POST /api/generate` : accepte `{"type":"sql","diff":"Débutant","concept":"WHERE"}` ou `{"type":"code","diff":"Intermédiaire","domain":"PYTHON"}`.
+- `GET /api/health` : indique si le Worker répond, quels fournisseurs IA sont configurés et l'état du binding D1 (`db`).
+- `POST /api/generate` : accepte `{"type":"sql","diff":"Débutant","concept":"WHERE"}`, `{"type":"ddl",...}` ou `{"type":"code","diff":"Intermédiaire","domain":"PYTHON"}`.
+- `POST /api/auth/register` & `POST /api/auth/login` : création de compte et connexion (hachage PBKDF2-SHA256 + jeton HMAC-SHA256 via `AUTH_SECRET`, base D1 `iqlab_db`).
+- `GET / PUT /api/progress` : lecture et sauvegarde de la progression utilisateur (`Authorization: Bearer <token>`).
+- `POST /api/feedback` : relais de la boîte à idées vers Discord (`DISCORD_WEBHOOK_URL`).
 
 Les réponses de génération contiennent `exercise` et `provider`. Les erreurs sont renvoyées avec un statut HTTP explicite.
 

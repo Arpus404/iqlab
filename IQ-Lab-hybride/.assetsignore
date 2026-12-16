@@ -1,1 +1,10 @@
-
+node_modules
+worker
+tests
+.git
+.wrangler
+package.json
+package-lock.json
+bun.lock
+wrangler.jsonc
+README.md

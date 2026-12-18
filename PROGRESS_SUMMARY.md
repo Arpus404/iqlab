@@ -1,40 +1,40 @@
-# Project Progress Summary - Engine Overhaul
+# Résumé de l'avancement du projet - Refonte du moteur
 
-## Goal
-Refactor and correct logic errors within the `js/engine/validator.js` file as part of a broader engine overhaul.
+## Objectif
+Refactoriser et corriger les erreurs de logique dans le fichier `js/engine/validator.js` dans le cadre d'une refonte globale du moteur.
 
-## Actions Performed
-- **Initial Implementations**: Inserted initial implementations of core logic functions into `js/engine/validator.js`:
-    - `evalHavingExpr`: Handles HAVING clause evaluation.
-    - `sameSelectResult`: Compares results of SELECT queries.
-    - `sameDmlResult`: Compares results of DML queries (INSERT, UPDATE, DELETE).
+## Actions effectuées
+- **Implémentations initiales** : Insertion des premières implémentations des fonctions logiques de base dans `js/engine/validator.js` :
+    - `evalHavingExpr` : Gère l'évaluation de la clause HAVING.
+    - `sameSelectResult` : Compare les résultats des requêtes SELECT.
+    - `sameDmlResult` : Compare les résultats des requêtes DML (INSERT, UPDATE, DELETE).
 
-- **Logic Refinement**: Drafted and attempted to integrate revised logic for expression evaluation, including support for:
+- **Affinement de la logique** : Rédaction et tentative d'intégration de la logique révisée pour l'évaluation d'expressions, incluant la prise en charge de :
     - `IS NULL` / `IS NOT NULL`
     - `BETWEEN`
     - `IN` / `NOT IN`
     - `LIKE` / `NOT LIKE`
-    - Comparison operators (`=`, `!=`, `<`, `>`, etc.)
+    - Opérateurs de comparaison (`=`, `!=`, `<`, `>`, etc.)
 
-## Technical Issues Encountered
-- **Tool Limitation**: Attempted to overwrite the entire `validator.js` file in one go.
-- **Failure**: The `editor` tool failed because the content exceeded the 6,000-character limit (the file is ~9,400 characters).
-- **Consequence**: The file is currently in a partially updated/fragmented state due to failed bulk edits.
+## Problèmes techniques rencontrés
+- **Limitation de l'outil** : Tentative de remplacement de l'intégralité du fichier `validator.js` en une seule fois.
+- **Échec** : L'outil `editor` a échoué car le contenu dépassait la limite de 6 000 caractères (le fichier fait environ 9 400 caractères).
+- **Conséquence** : Le fichier est actuellement dans un état partiellement mis à jour/fragmenté en raison des modifications groupées qui ont échoué.
 
-## Current Status
-- The file `js/engine/validator.js` is in a "dirty" state with overlapping or incomplete function definitions.
-- The logic for `evalHavingExpr` and result comparison functions is drafted but needs clean integration.
+## État actuel
+- Le fichier `js/engine/validator.js` est dans un état "sale" avec des définitions de fonctions chevauchantes ou incomplètes.
+- La logique pour `evalHavingExpr` et les fonctions de comparaison de résultats est rédigée mais nécessite une intégration propre.
 
-## Next Steps
-- **Incremental Updates**: Instead of bulk overwriting, I will perform targeted edits to the file, function by function.
-- **Verification**: Each update will be followed by a check to ensure the logic is correct and the file structure is intact.
-- **Cleanup**: Fix the fragmented `validator.js` by systematically replacing the broken sections with the correct implementations.
+## Prochaines étapes
+- **Mises à jour incrémentales** : Au lieu d'un remplacement groupé, j'effectuerai des modifications ciblées sur le fichier, fonction par fonction.
+- **Vérification** : Chaque mise à jour sera suivie d'une vérification pour s'assurer que la logique est correcte et que la structure du fichier est intacte.
+- **Nettoyage** : Corriger le fichier `validator.js` fragmenté en remplaçant systématiquement les sections brisées par les implémentations correctes.
 
-## Relevant Files
-- `js/engine/validator.js` (Main target)
-- `js/engine/executor.js` (Dependency for `computeAgg`)
-- `js/engine/parser.js` (Dependency for `stripOuterParens`, `splitBooleanTopLevel`)
-- `js/engine/utils.js` (Dependency for `resolveCol`, `parseLit`, `isQuotedOrNumericOrNull`)
+## Fichiers pertinents
+- `js/engine/validator.js` (Cible principale)
+- `js/engine/executor.js` (Dépendance pour `computeAgg`)
+- `js/engine/parser.js` (Dépendance pour `stripOuterParens`, `splitBooleanTopLevel`)
+- `js/engine/utils.js` (Dépendance pour `resolveCol`, `parseLit`, `isQuotedOrNumericOrNull`)
 
 ---
-*Updated on: 2026-12-18*
+*Mis à jour le : 2026-12-18*

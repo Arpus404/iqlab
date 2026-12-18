@@ -218,7 +218,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -231,10 +232,11 @@
       "bases:Créer une nouvelle base": false
     }
   },
-  "active": "f61382ffce084e9c",
+  "active": "b702faf1658922b7",
   "lastOpenFiles": [
-    "iqlab/00 - Socle & Architecture/05 - UI, Progression & Comptes.md",
+    "iqlab/00 - Socle & Architecture/07 - Discord & Feedback.md",
     "iqlab/IQ Lab — Cerveau Projet.md",
+    "iqlab/00 - Socle & Architecture/05 - UI, Progression & Comptes.md",
     "iqlab/00 - Socle & Architecture/08 - Journal & Déploiements.md",
     "iqlab/00 - Socle & Architecture/06 - Worker IA, Quotas & Tests.md",
     "iqlab/00 - Socle & Architecture/03 - Chantiers & Décisions.md",
@@ -263,7 +265,6 @@
     "IQLAB",
     "Sans titre/Sans titre/00 - Cerveau IQ Lab.md",
     "Sans titre/Sans titre",
-    "Sans titre.base",
-    "gemini-code-1797444061069.md"
+    "Sans titre.base"
   ]
 }

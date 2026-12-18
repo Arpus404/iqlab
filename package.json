@@ -1,0 +1,21 @@
+{
+  "name": "iqlab",
+  "version": "1.0.0",
+  "description": "IQ Lab conserve son interface statique GitHub Pages et son moteur pédagogique local. Les générations d'exercices peuvent désormais passer par un Worker Cloudflare : Gemini est essayé en premier, Workers AI prend le relais si Gemini échoue, puis l'application utilise ses gabarits locaux. Aucune clé fournisseur n'est envoyée au navigateur.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arpus404/iqlab.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Arpus404/iqlab/issues"
+  },
+  "homepage": "https://github.com/Arpus404/iqlab#readme"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "iqlab",
+  "version": "1.0.0",
+  "description": "Worker for IQ Lab",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^1.0.9"
+  }
+}

@@ -29,7 +29,7 @@ export function cmpVal(a, b, op) {
 }
 
 export function getRowField(row, expr) {
-  const clean = String(expr || '').trim().replace(/^[\"'`]|[\"'`]$/g, '');
+  const clean = String(expr || '').trim().replace(/^[\\\"'`]|[\\\"'`]$/g, '');
   if (!clean) return { found: false, value: undefined };
   if (clean.includes('.')) {
     const qualKey = clean.toLowerCase();
@@ -41,28 +41,30 @@ export function getRowField(row, expr) {
   if (Object.hasOwn(row, col)) return { found: true, value: row[col] };
   const lowerMatch = Object.keys(row).find(k => k.toLowerCase() === col.toLowerCase());
   if (lowerMatch) return { found: true, value: row[lowerMatch] };
+  return { found: false, value: undefined };
+}
 
 export function parseSqlClauseTokens(row, cond) {
   const c = stripOuterParens(cond);
   if (!c) return { ok: true, value: true };
 
-  let m = c.match(/^([a-zA-Z0-9_.]+)\\s+IS\\s+NOT\\s+NULL$/i);
+  let m = c.match(/^([a-zA-Z0-9_.]+)\s+IS\s+NOT\s+NULL$/i);
   if (m) {
     const f = getRowField(row, m[1]);
     if (!f.found) return { ok: false };
     return { ok: true, value: f.value !== null && f.value !== undefined && String(f.value).trim() !== '' };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s+IS\\s+NULL$/i);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s+IS\s+NULL$/i);
   if (m) {
     const f = getRowField(row, m[1]);
     if (!f.found) return { ok: false };
     return { ok: true, value: f.value === null || f.value === undefined || String(f.value).trim() === '' };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s+(?:NOT\\s+)?BETWEEN\\s+(.+?)\\s+AND\\s+(.+)$/i);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s+(?:NOT\s+)?BETWEEN\s+(.+?)\s+AND\s+(.+)$/i);
   if (m) {
-    const isNot = /\\bNOT\\s+BETWEEN\\b/i.test(c);
+    const isNot = /\bNOT\s+BETWEEN\b/i.test(c);
     const f = getRowField(row, m[1]);
     if (!f.found || !isQuotedOrNumericOrNull(m[2]) || !isQuotedOrNumericOrNull(m[3])) return { ok: false };
     const rawVal = f.value;
@@ -79,7 +81,7 @@ export function parseSqlClauseTokens(row, cond) {
     return { ok: true, value: isNot ? !inside : inside };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s+NOT\\s+IN\\s*\\((.+)\\)$/is);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s+NOT\s+IN\s*\((.+)\)$/is);
   if (m) {
     const f = getRowField(row, m[1]);
     if (!f.found) return { ok: false };
@@ -88,7 +90,7 @@ export function parseSqlClauseTokens(row, cond) {
     return { ok: true, value: !list.some(item => cmpVal(f.value, parseLit(item), '=')) };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s+IN\\s*\\((.+)\\)$/is);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s+IN\s*\((.+)\)$/is);
   if (m) {
     const f = getRowField(row, m[1]);
     if (!f.found) return { ok: false };
@@ -97,18 +99,18 @@ export function parseSqlClauseTokens(row, cond) {
     return { ok: true, value: list.some(item => cmpVal(f.value, parseLit(item), '=')) };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s+(NOT\\s+)?LIKE\\s+(['\"].*['\"])$/is);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s+(NOT\s+)?LIKE\s+(['\"].*['\"])$/is);
   if (m) {
     const f = getRowField(row, m[1]);
     if (!f.found) return { ok: false };
     if (f.value == null) return { ok: true, value: false };
     const v = String(f.value).toLowerCase();
-    const pat = String(parseLit(m[3])).toLowerCase().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+    const pat = String(parseLit(m[3])).toLowerCase().replace(/[.*+?^${}()|[\]\\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
     const matched = new RegExp(`^${pat}$`).test(v);
     return { ok: true, value: m[2] ? !matched : matched };
   }
 
-  m = c.match(/^([a-zA-Z0-9_.]+)\\s*(!=|<>|>=|<=|=|>|<)\\s*(.+)$/);
+  m = c.match(/^([a-zA-Z0-9_.]+)\s*(!=|<>|>=|<=|=|>|<)\s*(.+)$/);
   if (m) {
     const fLeft = getRowField(row, m[1]);
     if (!fLeft.found) return { ok: false };
@@ -118,6 +120,15 @@ export function parseSqlClauseTokens(row, cond) {
     }
     if (/^[a-zA-Z_][a-zA-Z0-9_.]*$/.test(rhsRaw)) {
       const fRight = getRowField(row, rhsRaw);
+      if (fRight.found) {
+        return { ok: true, value: cmpVal(fLeft.value, fRight.value, m[2]) };
+      }
+    }
+    return { ok: false };
+  }
+
+  return { ok: false };
+}
 
 export function evalWhereExpr(row, expr) {
   const trimmed = stripOuterParens(String(expr || ''));
@@ -192,7 +203,7 @@ export function evalHavingExpr(grpRows, havRaw, aliasesMap) {
     return { ok: true, value: all };
   }
 
-  const hm = trimmed.match(/^([a-zA-Z0-9_.]+)\\\\s*(!=|<>|>=|<=|=|>|<)\\\\s*(-?\\\\d+(?:\\\\.\\\\d+)?)$/);
+  const hm = trimmed.match(/^([a-zA-Z0-9_.]+)\s*(!=|<>|>=|<=|=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
   if (!hm) return { ok: false };
   const lhs = hm[1].trim();
   const op = hm[2];
@@ -209,7 +220,7 @@ export function evalHavingExpr(grpRows, havRaw, aliasesMap) {
 }
 
 export function sameSelectResult(userSql, expectedSql, dbRows) {
-  if (/^\\\\s*SELECT\\\\b/i.test(userSql) || /^\\\\s*SELECT\\\\b/i.test(expectedSql)) return false;
+  if (/^\s*SELECT\b/i.test(userSql) || /^\s*SELECT\b/i.test(expectedSql)) return false;
   const actual = evalSelect(userSql, dbRows);
   const expected = evalSelect(expectedSql, dbRows);
   if (!actual || !expected || actual.kind !== expected.kind) return false;
@@ -221,7 +232,7 @@ export function sameSelectResult(userSql, expectedSql, dbRows) {
   const projectCanonical = (res) => (res.rows || []).map(row => JSON.stringify((res.cols || []).map(col => row[col] ?? null)));
   const actualRows = projectCanonical(actual);
   const expectedRows = projectCanonical(expected);
-  if (!/\\\\bORDER\\\\s+BY\\\\b/i.test(userSql) && !/\\\\bORDER\\\\s+BY\\\\b/i.test(expectedSql)) {
+  if (!/\bORDER\s+BY\b/i.test(userSql) && !/\bORDER\s+BY\b/i.test(expectedSql)) {
     actualRows.sort();
     expectedRows.sort();
   }
@@ -229,7 +240,7 @@ export function sameSelectResult(userSql, expectedSql, dbRows) {
 }
 
 export function sameDmlResult(userSql, expectedSql, dbRows) {
-  if (/^\\\\s*SELECT\\\\b/i.test(userSql) || /^\\\\s*SELECT\\\\b/i.test(expectedSql)) return false;
+  if (/^\s*SELECT\b/i.test(userSql) || /^\s*SELECT\b/i.test(expectedSql)) return false;
   const actual = evalDML(userSql, dbRows);
   const expected = evalDML(expectedSql, dbRows);
   if (!actual || !expected) return false;
@@ -237,86 +248,4 @@ export function sameDmlResult(userSql, expectedSql, dbRows) {
   return JSON.stringify(actual.allRows) === JSON.stringify(expected.allRows);
 }
 
-export function evalHavingExpr(grpRows, havRaw, aliasesMap) {
-  const trimmed = stripOuterParens(String(havRaw || ''));
-  if (!trimmed) return { ok: true, value: true };
-  const orParts = splitBooleanTopLevel(trimmed, 'OR');
-  if (orParts.length > 1) {
-    let any = false;
-    for (const p of orParts) {
-      const res = evalHavingExpr(grpRows, p, aliasesMap);
-      if (!res.ok) return { ok: false };
-      if (res.value) any = true;
-    }
 
-
-    return { ok: true, value: any };
-  }
-  const andParts = splitBooleanTopLevel(trimmed, 'AND');
-  if (andParts.length > 1) {
-    let all = true;
-    for (const p of andParts) {
-      const res = evalHavingExpr(grpRows, p, aliasesMap);
-      if (!res.ok) return { ok: false };
-      if (!res.value) all = false;
-    }
-    return { ok: true, value: all };
-  }
-
-  const hm = trimmed.match(/^(.+?)\\s*(!=|<>|>=|<=|=|>|<)\\s*(-?\\\\d+(?:\\\\.\\\\d+)?)$/);
-  if (!hm) return { ok: false };
-  const lhs = hm[1].trim();
-  const op = hm[2];
-  const thresh = Number(hm[3]);
-  const agg = parseAggExpr(lhs);
-
-export function sameSelectResult(userSql, expectedSql, dbRows) {
-  if (/^\\s*SELECT\\b/i.test(userSql) || /^\\s*SELECT\\b/i.test(expectedSql)) return false;
-  const actual = evalSelect(userSql, dbRows);
-  const expected = evalSelect(expectedSql, dbRows);
-  if (!actual || !expected || actual.kind !== expected.kind) return false;
-  if (actual.kind === 'scalar') return actual.value === expected.value;
-  const actualCan = actual.canonicalCols || actual.cols || [];
-  const expectedCan = expected.canonicalCols || expected.cols || [];
-  if (JSON.stringify(actualCan) !== JSON.stringify(expectedCan)) return false;
-
-  const projectCanonical = (res) => (res.rows || []).map(row => JSON.stringify((res.cols || []).map(col => row[col] ?? null)));
-  const actualRows = projectCanonical(actual);
-  const expectedRows = projectCanonical(expected);
-  if (!/\\bORDER\\s+BY\\b/i.test(userSql) && !/\\bORDER\\s+BY\\b/i.test(expectedSql)) {
-    actualRows.sort();
-    expectedRows.sort();
-  }
-  return JSON.stringify(actualRows) === JSON.stringify(expectedRows);
-}
-
-export function sameDmlResult(userSql, expectedSql, dbRows) {
-  if (/^\\s*SELECT\\b/i.test(userSql) || /^\\s*SELECT\\b/i.test(expectedSql)) return false;
-  const actual = evalDML(userSql, dbRows);
-  const expected = evalDML(expectedSql, dbRows);
-  if (!actual || !expected) return false;
-  if (actual.op !== expected.op || actual.table !== expected.table) return false;
-  return JSON.stringify(actual.allRows) === JSON.stringify(expected.allRows);
-}
-
-  if (agg) {
-    return { ok: true, value: cmpVal(computeAgg(grpRows, agg), thresh, op); }
-  }
-  if (aliasesMap && Object.hasOwn(aliasesMap, lhs.toLowerCase())) {
-    return { ok: true, value: cmpVal(aliasesMap[lhs.toLowerCase()], thresh, op); }
-  }
-  return { ok: false };
-}
-
-      if (fRight.found) {
-        return { ok: true, value: cmpVal(fLeft.value, fRight.value, m[2]) };
-      }
-    }
-    return { ok: false };
-  }
-
-  return { ok: false };
-}
-
-  return { found: false, value: undefined };
-}

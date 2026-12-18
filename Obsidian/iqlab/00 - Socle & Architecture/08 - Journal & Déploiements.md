@@ -12,3 +12,7 @@ Retour : [[IQ Lab — Cerveau Projet]] | Voir aussi : [[03 - Chantiers & Décisi
 - **2026-12 — Comptes, base D1 & secrets serveur** : création de la base Cloudflare D1 `iqlab_db` (tables `users` et `user_progress`), configuration de `AUTH_SECRET` via `npx wrangler secret put AUTH_SECRET --name iqlab`, et déploiement des routes `/api/auth/register`, `/api/auth/login` et `/api/progress`.
 - **2026-12 — Modularisation & kits de schémas** : extraction des jeux de données dans `js/schema-kits.js` (`complet`, `entreprise_rh`, `ecommerce`, `bibliotheque`, `scolarite`) et des gabarits déclaratifs dans `js/local-templates.js`.
 - **2026-12 — Socle hybride & boîte à idées** : mise en place du Worker `iqlab` (`Gemini -> Workers AI -> repli local`), de la boîte à idées (`POST /api/feedback` vers Discord `#feedbacks`) et de la suite de contrôle `tests/check-project.mjs`.
+
+## 3. Automatisation CI/CD
+- **GitHub Actions** : Le workflow `.github/workflows/pages.yml` automatise le déploiement vers GitHub Pages à chaque push sur `main`.
+- **Wrangler** : Déploiement du Worker via `npx wrangler deploy`.

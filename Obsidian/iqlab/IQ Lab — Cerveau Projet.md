@@ -10,6 +10,8 @@
 - [[05 - UI, Progression & Comptes]]
 - [[06 - Worker IA, Quotas & Tests]]
 - [[08 - Journal & Déploiements]]
+- [[07 - Discord & Feedback]]
+
 
 ### 01 - SQL & Bases de Données
 - [[04 - Moteur SQL, Kits & Gabarits]]

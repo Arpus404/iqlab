@@ -22,6 +22,12 @@ Retour : [[IQ Lab — Cerveau Projet]] | Voir aussi : [[01 - Architecture & Fich
   - `.assetsignore` doit exclure `node_modules/`, `.git/`, `.wrangler/`, `.dev.vars`, `tests/` et `*.md` pour éviter de dépasser la limite de **25 MiB** par asset lors du déploiement Wrangler.
 
 ## Suite de tests et vérifications (`tests/check-project.mjs`)
+
+## Spécifications des modèles IA
+- **Modèle Gemini** : `gemini-3.5-flash-lite` (Configuration par défaut dans `wrangler.jsonc`).
+- **Modèle Workers AI** : `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+- **Repli local** : Utilise les gabarits de `js/local-templates.js` en cas d'échec des appels API (timeout > 18s ou erreur serveur).
+
 - **Commande** : `npm run check` (doit retourner le code `0`).
 - **Contrôles couverts** :
   - Présence et syntaxe (`node --check`) de `js/app.js`, `js/sql-engine.js`, `worker/src/index.js`.

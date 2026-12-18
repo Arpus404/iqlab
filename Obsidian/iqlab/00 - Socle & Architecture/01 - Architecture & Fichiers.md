@@ -4,6 +4,8 @@ Retour : [[IQ Lab — Cerveau Projet]] | Voir aussi : [[02 - Règles & Sécurit�
 - `IQ-Lab-hybride/` : racine de l'application (frontend statique + Worker Cloudflare + tests).
 - `Obsidian/` : coffre de documentation du projet (`IQ Lab — Cerveau Projet` + notes `01` à `14`).
 - `.github/workflows/pages.yml` : déploiement automatique du contenu de `IQ-Lab-hybride/` vers GitHub Pages (`https://arpus404.github.io/iqlab/`) à chaque push sur `main`.
+- [[05 - Base de données D1 (Schema)]]
+
 - `README.md` : documentation publique à la racine du dépôt.
 ## 1. Frontend statique (GitHub Pages : https://arpus404.github.io/iqlab/)
 - **`index.html`** :

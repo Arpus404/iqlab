@@ -54,158 +54,38 @@ const FONT_STYLES = {
     style: 'normal',
     letterSpacing: '-0.01em',
     lineHeight: '1.55'
-  },
-  serif: {
-    label: 'Éditorial (Serif)',
-    sans: 'Georgia, Cambria, "Times New Roman", Times, serif',
-    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    weight: '400',
-    style: 'normal',
-    letterSpacing: '0em',
-    lineHeight: '1.58'
-  },
-  rounded: {
-    label: 'Doux & Arrondi',
-    sans: '"Nunito", "Quicksand", "Trebuchet MS", system-ui, sans-serif',
-    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    weight: '500',
-    style: 'normal',
-    letterSpacing: '0.01em',
-    lineHeight: '1.55'
-  },
-  slab: {
-    label: 'Atelier Slab',
-    sans: '"Rockwell", "Roboto Slab", Georgia, serif',
-    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    weight: '500',
-    style: 'normal',
-    letterSpacing: '0em',
-    lineHeight: '1.52'
-  },
-  display: {
-    label: 'Impact & Titres',
-    sans: '"Arial Black", "Impact", system-ui, sans-serif',
-    mono: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    weight: '700',
-    style: 'normal',
-    letterSpacing: '0.015em',
-    lineHeight: '1.45'
   }
 };
 
 const FONT_COLOR_PATTERNS = [
   {
-    id: 'auto',
-    label: 'Auto (Thème actif)',
-    swatches: ['#38bdf8', '#c084fc', '#fbbf24'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      ['--tx', '--tx2', '--sky', '--ind', '--ok', '--warn', '--tok-kw', '--tok-str', '--tok-num']
-        .forEach((v) => root.style.removeProperty(v));
-    }
-  },
-  {
-    id: 'contrast',
-    label: 'Contraste Max (Blanc / Or)',
+    id: 'clair',
+    label: 'Mode Clair',
     swatches: ['#ffffff', '#fde047', '#38bdf8'],
     apply: (root) => {
       root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#ffffff');
-      root.style.setProperty('--tx2', '#e2e8f0');
-      root.style.setProperty('--sky', '#fde047');
-      root.style.setProperty('--tok-kw', '#fde047');
-      root.style.setProperty('--tok-str', '#4ade80');
-      root.style.setProperty('--tok-num', '#38bdf8');
-    }
-  },
-  {
-    id: 'aurora',
-    label: 'Aurore Menthe & Glacier',
-    swatches: ['#5eead4', '#7dd3fc'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#ecfeff');
-      root.style.setProperty('--tx2', '#99f6e4');
-      root.style.setProperty('--sky', '#5eead4');
-      root.style.setProperty('--ind', '#7dd3fc');
-      root.style.setProperty('--tok-kw', '#5eead4');
-      root.style.setProperty('--tok-str', '#7dd3fc');
-      root.style.setProperty('--tok-num', '#fde68a');
-    }
-  },
-  {
-    id: 'sunset',
-    label: 'Coucher Soleil (Corail / Ambre)',
-    swatches: ['#fb7185', '#fbbf24', '#f472b6'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#fff1f2');
-      root.style.setProperty('--tx2', '#fecdd3');
-      root.style.setProperty('--sky', '#fb7185');
-      root.style.setProperty('--ind', '#fbbf24');
-      root.style.setProperty('--tok-kw', '#fb7185');
-      root.style.setProperty('--tok-str', '#fbbf24');
-      root.style.setProperty('--tok-num', '#f472b6');
-    }
-  },
-  {
-    id: 'cyber',
-    label: 'Néon Cyber (Cyan / Magenta)',
-    swatches: ['#22d3ee', '#e879f9'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#f0f9ff');
-      root.style.setProperty('--tx2', '#bae6fd');
-      root.style.setProperty('--sky', '#22d3ee');
-      root.style.setProperty('--ind', '#e879f9');
-      root.style.setProperty('--tok-kw', '#22d3ee');
-      root.style.setProperty('--tok-str', '#e879f9');
-      root.style.setProperty('--tok-num', '#facc15');
-    }
-  },
-  {
-    id: 'royal',
-    label: 'Lavande & Or Royal',
-    swatches: ['#c4b5fd', '#facc15'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#faf5ff');
-      root.style.setProperty('--tx2', '#e9d5ff');
-      root.style.setProperty('--sky', '#c4b5fd');
-      root.style.setProperty('--ind', '#facc15');
-      root.style.setProperty('--tok-kw', '#c4b5fd');
-      root.style.setProperty('--tok-str', '#facc15');
-      root.style.setProperty('--tok-num', '#86efac');
-    }
-  },
-  {
-    id: 'copper',
-    label: 'Terre & Cuivre Brut',
-    swatches: ['#fdba74', '#f97316', '#fbbf24'],
-    apply: (root) => {
-      root.classList.remove('font-pattern-prism');
-      root.style.setProperty('--tx', '#ffedd5');
-      root.style.setProperty('--tx2', '#fed7aa');
-      root.style.setProperty('--sky', '#fb923c');
-      root.style.setProperty('--ind', '#fbbf24');
-      root.style.setProperty('--tok-kw', '#fb923c');
-      root.style.setProperty('--tok-str', '#fde047');
-      root.style.setProperty('--tok-num', '#4ade80');
-    }
-  },
-  {
-    id: 'prism',
-    label: 'Paterne Prisme Dégradé',
-    swatches: ['#38bdf8', '#c084fc', '#4ade80', '#fbbf24'],
-    apply: (root) => {
-      root.classList.add('font-pattern-prism');
-      root.style.setProperty('--tx', '#f8fafc');
-      root.style.setProperty('--tx2', '#cbd5e1');
+      root.style.setProperty('--tx', '#1e293b');
+      root.style.setProperty('--tx2', '#64748b');
       root.style.setProperty('--sky', '#38bdf8');
-      root.style.setProperty('--ind', '#c084fc');
+      root.style.setProperty('--ind', '#fde047');
       root.style.setProperty('--tok-kw', '#38bdf8');
       root.style.setProperty('--tok-str', '#4ade80');
       root.style.setProperty('--tok-num', '#fbbf24');
+    }
+  },
+  {
+    id: 'sombre',
+    label: 'Mode Sombre',
+    swatches: ['#1e293b', '#94a3b8', '#c084fc'],
+    apply: (root) => {
+      root.classList.remove('font-pattern-prism');
+      root.style.setProperty('--tx', '#f8fafc');
+      root.style.setProperty('--tx2', '#cbd5e1');
+      root.style.setProperty('--sky', '#c084fc');
+      root.style.setProperty('--ind', '#94a3b8');
+      root.style.setProperty('--tok-kw', '#c084fc');
+      root.style.setProperty('--tok-str', '#a78bfa');
+      root.style.setProperty('--tok-num', '#fde047');
     }
   }
 ];
@@ -286,7 +166,7 @@ function defaultState() {
     mStep2Text: '',
     mStep3Text: '',
     ui: {
-      theme: 'nuit-ardoise',
+      theme: 'sombre',
       scale: 100,
       fontSize: 15,
       fontStyle: 'sans',
@@ -1262,7 +1142,7 @@ function ensureFontCustomizerControls() {
 function applyUiSettings() {
   const ui = state.ui;
   const root = document.documentElement;
-  root.setAttribute('data-theme', ui.theme || 'nuit-ardoise');
+  root.setAttribute('data-theme', ui.theme || 'sombre');
   root.style.setProperty('--ui-scale', String((ui.scale || 100) / 100));
   root.style.setProperty('--font-size', `${ui.fontSize || 15}px`);
   root.style.setProperty('--code-size', `${Math.max(12, (ui.fontSize || 15) - 1)}px`);
@@ -1285,7 +1165,7 @@ function applyUiSettings() {
     root.style.setProperty('--tx2', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.78)`);
   }
 
-  if ($('themeSel')) $('themeSel').value = ui.theme || 'nuit-ardoise';
+  if ($('themeSel')) $('themeSel').value = ui.theme || 'sombre';
   if ($('scaleRange')) $('scaleRange').value = String(ui.scale || 100);
   if ($('scaleVal')) $('scaleVal').textContent = `${ui.scale || 100}%`;
   if ($('fontRange')) $('fontRange').value = String(ui.fontSize || 15);
